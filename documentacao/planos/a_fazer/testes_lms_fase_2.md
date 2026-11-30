@@ -15,6 +15,11 @@
 > executado nesta rodada. As contas disponíveis estão registradas no relatório
 > da checklist, sem senhas.
 
+> **Execução E2E 2026-11-30:** a infraestrutura Playwright foi instalada e os
+> smoke tests autenticados de admin (`/programacao_atividades`) e aluno
+> (`/minhas_atividades`) passaram. O login do docente retornou `Invalid login
+> credentials`; os testes dependentes do docente ainda não foram executados.
+
 ---
 
 ## 0. Pré-requisitos
@@ -22,7 +27,8 @@
 - [ ] Um usuário **aluno** (matriculado num programa/ciclo com conteúdos distribuídos).
 - [ ] Um usuário **gestor** (acesso a `Programação de Atividades`).
 - [ ] Um usuário **docente** (com login no Portal Docente) — de preferência o **criador** de pelo menos um conteúdo, para testar correção.
-- [ ] Credenciais autorizadas para os usuários de teste, ou autorização explícita para provisionar contas de teste no Auth.
+- [x] Credenciais autorizadas para admin e aluno, usadas nos smoke tests.
+- [ ] Confirmar/corrigir a senha de `docente-roteiro@educlick.com.br` para executar os testes do docente.
 - [ ] Pelo menos 1 **material**, 1 **atividade** e 1 **avaliação** já distribuídos/associados ao programa do aluno.
 - [ ] Ao menos uma **avaliação** com ambiente seguro, outra com autoavaliação, e outra com `tentativas_permitidas > 1`.
 

@@ -6,6 +6,9 @@
     "build": "nuxt build",
     "dev": "nuxt dev",
     "generate": "nuxt generate",
+    "test:e2e": ". \"$HOME/.env_secrets\" && playwright test",
+    "test:e2e:headed": ". \"$HOME/.env_secrets\" && playwright test --headed",
+    "test:e2e:ui": ". \"$HOME/.env_secrets\" && playwright test --ui",
     "preview": "nuxt preview",
     "typecheck": "nuxt typecheck",
     "postinstall": "nuxt prepare"

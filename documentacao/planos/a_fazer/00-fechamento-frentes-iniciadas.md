@@ -72,9 +72,8 @@ Plano relacionado: [`02-criar-architecture-check.md`](./02-criar-architecture-ch
 
 - [x] Registrar que as fases 2.0–2.4 foram implementadas.
 - [x] Confirmar remotamente os pré-requisitos de entidade, produto, programa e conteúdos.
-- [ ] Obter acesso autorizado às contas operacionais `aluno@educlick.com.br`,
-  `docente-roteiro@educlick.com.br` e `martin@educlick.com.br`, ou autorização
-  explícita para provisionar contas separadas.
+- [x] Obter acesso autorizado às contas de admin e aluno e validar os dois smoke tests.
+- [ ] Confirmar/corrigir a senha de `docente-roteiro@educlick.com.br` e validar o smoke test docente.
 - [ ] Executar a bateria de testes da Fase 2.
 - [ ] Registrar falhas, correções e evidências de runtime.
 - [ ] Só então decidir se o plano pode ser movido para `realizados` ou se a Fase 2.5 continua aberta.
