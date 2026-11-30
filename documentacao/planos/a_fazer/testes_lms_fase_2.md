@@ -6,6 +6,13 @@
 >
 > **Ambiente:** `npm run dev` no `front_end` + banco remoto já com as migrations aplicadas até `20260827173000`.
 
+> **Diagnóstico remoto 2026-11-30:** a entidade de referência possui o produto
+> `academico` ativo; o programa de referência possui 4 conteúdos operacionais
+> ativos; existem 2 matrículas ativas nesse programa. O banco possui 1 usuário
+> com papel `aca_estudante` e 1 com papel `aca_docente`, mas não foi encontrado
+> usuário com email identificável como conta de teste. Nenhum login, criação de
+> usuário, matrícula ou alteração remota foi executado nesta rodada.
+
 ---
 
 ## 0. Pré-requisitos
@@ -13,6 +20,7 @@
 - [ ] Um usuário **aluno** (matriculado num programa/ciclo com conteúdos distribuídos).
 - [ ] Um usuário **gestor** (acesso a `Programação de Atividades`).
 - [ ] Um usuário **docente** (com login no Portal Docente) — de preferência o **criador** de pelo menos um conteúdo, para testar correção.
+- [ ] Credenciais autorizadas para os usuários de teste, ou autorização explícita para provisionar contas de teste no Auth.
 - [ ] Pelo menos 1 **material**, 1 **atividade** e 1 **avaliação** já distribuídos/associados ao programa do aluno.
 - [ ] Ao menos uma **avaliação** com ambiente seguro, outra com autoavaliação, e outra com `tentativas_permitidas > 1`.
 

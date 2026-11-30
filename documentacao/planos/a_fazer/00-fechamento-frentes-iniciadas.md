@@ -71,6 +71,8 @@ Plano relacionado: [`02-criar-architecture-check.md`](./02-criar-architecture-ch
 ### 7. LMS Fase 2
 
 - [x] Registrar que as fases 2.0–2.4 foram implementadas.
+- [x] Confirmar remotamente os pré-requisitos de entidade, produto, programa e conteúdos.
+- [ ] Obter credenciais autorizadas ou autorização explícita para provisionar contas de teste.
 - [ ] Executar a bateria de testes da Fase 2.
 - [ ] Registrar falhas, correções e evidências de runtime.
 - [ ] Só então decidir se o plano pode ser movido para `realizados` ou se a Fase 2.5 continua aberta.
