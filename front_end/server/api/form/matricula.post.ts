@@ -1,4 +1,4 @@
-import { serverSupabaseClient } from '#supabase/server'
+import { serverSupabaseClient, serverSupabaseUser } from '#supabase/server'
 
 /**
  * POST /api/form/matricula
@@ -18,18 +18,40 @@ export default defineEventHandler(async (event) => {
     return { success: false, message: 'id_entidade, id_programa e id_usuario são obrigatórios', matricula: null }
   }
 
-  const { data: sessionData } = await client.auth.getSession()
-  const user = sessionData?.session?.user
-  if (!user?.id) {
+  const user = await serverSupabaseUser(event)
+  if (!user) {
     return { success: false, message: 'Usuário não autenticado', matricula: null }
+  }
+
+  const { data: userEx, error: userExError } = await client
+    .from('user_expandido')
+    .select('id')
+    .eq('id_user', user.id)
+    .maybeSingle() as any
+
+  if (userExError) {
+    console.error('Erro ao localizar usuário expandido:', userExError)
+    return { success: false, message: userExError.message, matricula: null }
+  }
+
+  if (!userEx?.id) {
+    return { success: false, message: 'Usuário não encontrado', matricula: null }
+  }
+
+  if (id_usuario !== userEx.id) {
+    return {
+      success: false,
+      message: 'Usuário informado não corresponde ao usuário autenticado',
+      matricula: null,
+    }
   }
 
   const { data, error } = await client.rpc('aca_criar_matricula', {
     p_id_entidade: id_entidade,
     p_id_programa: id_programa,
-    p_id_usuario: id_usuario,
+    p_id_usuario: userEx.id,
     p_id_pedido: null,
-    p_usuario_id: id_usuario,
+    p_usuario_id: userEx.id,
   } as any)
 
   if (error) {

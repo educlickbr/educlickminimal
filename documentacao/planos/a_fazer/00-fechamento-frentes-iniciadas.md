@@ -50,11 +50,12 @@ Registro relacionado: [`multientidade-permissoes-pontos-1-2/27-inventario-gate-p
 
 ### 5. Correção de identidade nos BFFs
 
-- [ ] Revisar os quatro BFFs que ainda usam `getSession().user`.
-- [ ] Migrar a identidade autoritativa para `serverSupabaseUser(event)` ou `auth.getUser()` quando necessário.
-- [ ] Preservar contratos HTTP, respostas e vínculos ao usuário expandido/entidade.
+- [x] Revisar os quatro BFFs que usavam `getSession().user`.
+- [x] Migrar a identidade autoritativa para `serverSupabaseUser(event)`.
+- [x] Preservar contratos HTTP, respostas e vínculos ao usuário expandido/entidade.
+- [x] Validar no POST de matrícula que `id_usuario` pertence ao usuário autenticado.
 - [ ] Testar sessão válida, ausência de sessão e token inválido/expirado.
-- [ ] Executar typecheck após a alteração.
+- [x] Executar typecheck após a alteração.
 
 Plano relacionado: [`01-corrigir-getsession-user.md`](./01-corrigir-getsession-user.md)
 

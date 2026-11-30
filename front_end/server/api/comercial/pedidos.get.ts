@@ -1,4 +1,4 @@
-import { serverSupabaseClient } from '#supabase/server'
+import { serverSupabaseClient, serverSupabaseUser } from '#supabase/server'
 
 export default defineEventHandler(async (event) => {
   const client = await serverSupabaseClient(event)
@@ -15,13 +15,12 @@ export default defineEventHandler(async (event) => {
 
   // Se o usuário está logado, busca o user_expandido.id dele
   let id_usuario: string | null = null
-  const { data: sessionData } = await client.auth.getSession()
-  const userId = sessionData?.session?.user?.id
-  if (userId) {
+  const user = await serverSupabaseUser(event)
+  if (user?.id) {
     const { data: userEx } = await client
       .from('user_expandido')
       .select('id')
-      .eq('id_user', userId)
+      .eq('id_user', user.id)
       .maybeSingle() as any
     if (userEx?.id) {
       id_usuario = userEx.id

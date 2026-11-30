@@ -1,6 +1,13 @@
 # Plano — Corrigir `getSession().user` nos BFFs
 
-**Status:** 🔴 A fazer
+**Status:** 🟡 Implementado localmente; testes funcionais de sessão pendentes
+
+> **Atualização 2026-11-30:** os quatro BFFs foram migrados para
+> `serverSupabaseUser(event)`. O POST de matrícula mantém o parâmetro HTTP
+> legado, mas valida que ele corresponde ao `user_expandido` derivado da sessão.
+> A busca global não encontrou mais `getSession().user` em `front_end/server`.
+> `npm --prefix front_end run typecheck` passou. Ainda faltam testes runtime
+> com sessão válida, ausente e token inválido/expirado.
 
 ## Objetivo
 
@@ -23,18 +30,18 @@ Os quatro BFFs encontrados usam `getSession()` e extraem `session.user`:
 
 ## Execução
 
-- [ ] Revisar cada rota e confirmar se ela é autenticada, pública ou de
+- [x] Revisar cada rota e confirmar se ela é autenticada, pública ou de
   onboarding.
-- [ ] Trocar a leitura autoritativa por `serverSupabaseUser(event)`.
-- [ ] Preservar os contratos HTTP atuais, inclusive status e mensagens de erro,
+- [x] Trocar a leitura autoritativa por `serverSupabaseUser(event)`.
+- [x] Preservar os contratos HTTP atuais, inclusive status e mensagens de erro,
   salvo quando a rota estiver devolvendo dados sem autenticação válida.
-- [ ] Confirmar que os IDs usados nas RPCs continuam vinculados ao usuário
+- [x] Confirmar que os IDs usados nas RPCs continuam vinculados ao usuário
   autenticado e à entidade correta.
-- [ ] Fazer busca global por `auth.getSession()` seguido de `.user` ou
+- [x] Fazer busca global por `auth.getSession()` seguido de `.user` ou
   `sessionData?.session?.user`.
 - [ ] Adicionar/atualizar testes dos fluxos autenticado, sem sessão e com token
   inválido/expirado.
-- [ ] Executar `npm --prefix front_end run typecheck`.
+- [x] Executar `npm --prefix front_end run typecheck`.
 
 ## Critério de conclusão
 

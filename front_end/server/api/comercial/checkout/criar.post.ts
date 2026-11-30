@@ -1,4 +1,4 @@
-import { serverSupabaseClient } from "#supabase/server"
+import { serverSupabaseClient, serverSupabaseUser } from "#supabase/server"
 
 export default defineEventHandler(async (event) => {
   const client = await serverSupabaseClient(event)
@@ -10,9 +10,8 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, message: "id_oferta é obrigatório" })
   }
 
-  const { data: sessionData } = await client.auth.getSession()
-  const user = sessionData?.session?.user
-  if (!user?.id) {
+  const user = await serverSupabaseUser(event)
+  if (!user) {
     throw createError({ statusCode: 401, message: "Usuário não autenticado" })
   }
 

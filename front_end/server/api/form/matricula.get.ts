@@ -1,4 +1,4 @@
-import { serverSupabaseClient } from '#supabase/server'
+import { serverSupabaseClient, serverSupabaseUser } from '#supabase/server'
 
 /**
  * GET /api/form/matricula
@@ -14,9 +14,8 @@ export default defineEventHandler(async (event) => {
     return { success: false, message: 'id_programa e id_entidade são obrigatórios', matricula: null }
   }
 
-  const { data: sessionData } = await client.auth.getSession()
-  const user = sessionData?.session?.user
-  if (!user?.id) {
+  const user = await serverSupabaseUser(event)
+  if (!user) {
     return { success: false, message: 'Usuário não autenticado', matricula: null }
   }
 
