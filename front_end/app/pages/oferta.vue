@@ -199,7 +199,7 @@ const nomeEntidade = computed(() => entidadePublica.value?.nome || "EduClick");
                 </nav>
                 <NuxtLink
                     v-if="!user"
-                    to="/login"
+                    to="/auth/login"
                     class="text-xs font-black uppercase tracking-widest text-primary hover:text-primary/80 transition-colors"
                     >Entrar</NuxtLink
                 >

@@ -1,6 +1,6 @@
 # Arquitetura do Banco de Dados — EduClick
 
-> Stack: **PostgreSQL (via Supabase)** | Migrações versionadas via CLI | RPCs `SECURITY INVOKER` | RLS
+> Stack: **PostgreSQL (via Supabase)** | Migrações versionadas via CLI | RPCs `SECURITY INVOKER` por padrão | RLS
 
 ---
 
@@ -10,6 +10,7 @@
   - [1.1 Configuração Inicial da CLI Supabase](#11-configuração-inicial-da-cli-supabase)
   - [1.2 Fluxo de Migrations](#12-fluxo-de-migrations)
   - [1.3 Ferramental Recomendado](#13-ferramental-recomendado)
+  - [1.4 Guardrails de Segurança](#14-guardrails-de-segurança)
 - [2. Modelo de Dados — Entidades e Produtos](#2-modelo-de-dados--entidades-e-produtos)
   - [2.1 Diagrama de Relacionamentos (ER)](#21-diagrama-de-relacionamentos-er)
   - [2.2 Principais Mudanças Arquiteturais](#22-principais-mudanças-arquiteturais)
@@ -101,7 +102,10 @@ flowchart LR
 
 #### Convenções
 
-- Toda RPC: `SECURITY INVOKER` (exceção: hooks de auth).
+- Toda RPC para fluxo autenticado deve ser `SECURITY INVOKER` por padrão.
+- `SECURITY DEFINER` não é permitido para abrir fluxo anônimo. Só pode existir
+  em uma exceção autenticada, quando atravessar a RLS for indispensável, com
+  justificativa registrada na migration e no contrato do fluxo.
 - Segurança via **RLS** nas tabelas, não na função.
 - Migrations com timestamp: `YYYYMMDDHHMMSS_descricao.sql`.
 
@@ -133,6 +137,58 @@ npx supabase db push
 | **Supabase Studio Local** | `localhost:54323` após `npx supabase start` |
 
 > **Dica**: Se a extensão do VS Code desconectar, tente usar o comando `PostgreSQL: Connect` ou reinicie a sessão dando Refresh no servidor. Use o Docker Desktop apenas quando for rodar o Supabase localmente ou fazer `db pull`. Para apenas codar o frontend, ele não precisa estar ligado.
+
+### 1.4 Guardrails de Segurança
+
+Estas regras são parte do contrato da arquitetura e valem para RPCs novas,
+migrations novas e alterações de fluxos existentes.
+
+#### Contexto de execução da RPC
+
+- O padrão é `SECURITY INVOKER`: a função executa no contexto do usuário
+  autenticado e fica sujeita às policies RLS desse usuário.
+- `SECURITY DEFINER` é uma exceção autenticada e documentada. Não usar
+  `DEFINER` para conceder acesso anônimo ou para contornar uma RLS sem motivo
+  explícito.
+- Toda função `SECURITY DEFINER` deve declarar o `search_path` protegido:
+  `SET search_path = public, pg_temp`.
+- A exceção deve restringir a identidade e o escopo do usuário dentro da
+  função. Receber um UUID em parâmetro nunca substitui a validação por
+  `auth.uid()` nem a validação de entidade/papel.
+- `service_role` não participa do contrato da aplicação: não deve receber
+  `GRANT EXECUTE` em RPCs, não deve ser usado como contexto de autorização e
+  não representa um usuário válido para benchmark de RLS.
+
+#### Fronteira BFF e cliente
+
+- A aplicação usa `BFF → RPC → banco`. O frontend nunca chama RPC diretamente.
+- O BFF não faz leitura ou escrita relacional por `.from(...)`; persistência e
+  consultas de domínio passam por RPC.
+- Nunca usar `getSession().user` como validação autoritativa. No servidor,
+  usar `serverSupabaseUser(event)`; quando a API do cliente for necessária,
+  usar `auth.getUser()`. `getSession()` pode indicar a existência de sessão,
+  mas o usuário retornado pelo token não é a fonte autoritativa.
+
+#### RLS e policies
+
+- Toda tabela sensível deve permanecer com RLS habilitada; RPC não substitui
+  essa defesa contra acesso direto via PostgREST.
+- Policies devem declarar explicitamente o papel alvo (`TO authenticated`,
+  `TO anon`, etc.). Policy sem `TO` alcança `PUBLIC`.
+- `USING (true)` ou `WITH CHECK (true)` em tabela sensível é achado de
+  segurança: pode permitir todas as linhas ou todas as gravações para o papel
+  alcançado pela policy. Só é aceitável em dado realmente público e com o
+  escopo documentado.
+- A auditoria deve conferir, por página, a cadeia
+  `BFF → RPC → tabelas → policies → perfis`, incluindo ownership, entidade,
+  operações cobertas, grants e índices das colunas usadas no escopo.
+
+O plano de correção de `getSession().user`, o plano do guardrail automatizado e
+o plano da auditoria página por página estão em:
+
+- [`01-corrigir-getsession-user.md`](../planos/a_fazer/01-corrigir-getsession-user.md)
+- [`02-criar-architecture-check.md`](../planos/a_fazer/02-criar-architecture-check.md)
+- [`03-auditoria-pagina-por-pagina-bff-rpc-rls.md`](../planos/a_fazer/03-auditoria-pagina-por-pagina-bff-rpc-rls.md)
 
 ---
 
@@ -256,6 +312,7 @@ Foram implementados os primeiros CRUDs utilizando o padrão de RPCs com retorno 
 
 | Data | Descrição |
 |---|---|
+| 2026-11-30 | Formalizados os guardrails de `INVOKER` por padrão, `DEFINER` somente em exceção autenticada com `search_path` protegido, proibição de `service_role` como consumidor, validação autoritativa por `getUser`, fronteira BFF/RPC e auditoria de RLS/policies |
 | 2026-08-21 | Adicionada referência ao modelo de permissões (`documentacao/arquitetura/permissoes.md`) — Fase A de multientidade |
 | 2026-07-23 | Consolidação dos documentos: `SUPABASE_SETUP.md`, `SUPABASE_WORKFLOW.md`, `arquitetura_sistema.md`, `jwt.md` (vazio/placeholder) em documento único de arquitetura de banco de dados |
 

@@ -18,7 +18,7 @@
 
 ## 🚀 Agora (ordem de execução)
 
-1. ~~**Entidade define o tema claro/escuro por padrão**~~ — **✅ FEITO (2026-08-26).** Coluna `user_entidades.tema`; RPCs retornando `tema`; BFF `/api/me`; store `aplicarTemaDaEntidade`. **Auth (login/cadastro/recuperar/trocar) também segue o tema da entidade** via endpoint BFF `/api/entidade/dominio` + composable `useTemaEntidade` (dívida #1 do plano-tema resolvida). Segurança: RPCs de resolução viraram `SECURITY DEFINER` chamadas via BFF (grant só service_role). Botões/accent bars sólidos em `var(--color-primary)`. Falta apenas **validar em runtime** (`supabase db push` + nuxt).
+1. ~~**Entidade define o tema claro/escuro por padrão**~~ — **✅ FEITO (2026-08-26).** Coluna `user_entidades.tema`; RPCs retornando `tema`; BFF `/api/me`; store `aplicarTemaDaEntidade`. **Auth (login/cadastro/recuperar/trocar) também segue o tema da entidade** via endpoint BFF `/api/entidade/dominio` + composable `useTemaEntidade` (dívida #1 do plano-tema resolvida). Segurança atualizada no Lote 1: sem sessão, o endpoint usa resolvers públicos mínimos `DEFINER` somente para `anon`; com sessão, usa resolvers `*_auth` `INVOKER` somente para `authenticated`, com `produtos[]` sob RLS. Botões/accent bars sólidos em `var(--color-primary)`.
 2. ~~**"Selecione..." nos dropdowns (`BaseField`)**~~ — **✅ FEITO (2026-08-26).** Nova prop `emptyLabel` no `BaseField` type="select" (com fallback para o `placeholder` via $attrs); opção vazia fica `disabled` quando `required`. Aplicado em selects de `academico_oferta`, `formularios` e modais. Aplica o novo padrão: `empty-label="Selecione..."`.
 
 ---

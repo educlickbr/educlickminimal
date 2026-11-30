@@ -632,13 +632,13 @@ Cada entidade (`user_entidades.tema`) define o **tema padrão** (`dark` | `light
 
 **Fluxo (quem aplica):**
 - Migration `20260822090000_entidade_tema.sql` → coluna `user_entidades.tema` (default `dark`; ENSI = `light`).
-- Migration `20260822090100_rpc_entidade_tema.sql` → `app_resolver_entidade_por_dominio` e `app_get_minha_sessao` retornam `tema` no objeto da entidade/branding.
+- Migration `20260822090100_rpc_entidade_tema.sql` → `app_resolver_entidade_por_dominio` e `app_get_minha_sessao` passaram a retornar `tema` no objeto da entidade/branding. No contrato atual do Lote 1, o resolver público retorna somente branding mínimo; o fluxo autenticado usa `app_resolver_entidade_por_dominio_auth`/`app_resolver_entidade_por_id_auth` como `SECURITY INVOKER` e mantém `produtos[]` sob RLS.
 - `server/api/me.ts` → expõe `tema` (usa sempre a entidade ativa resolvida, seja por domínio ou fallback).
 - Store `app.ts` → `aplicarTemaDaEntidade(tema)` é chamado no `initSession`, **apenas se `localStorage.theme` estiver vazio** (respeita escolha manual). Seta `data-theme` no `<html>` e `isDark`.
 
 **Regra de precedência:** `localStorage.theme` (escolha manual) **>** tema da entidade **>** default `dark`.
 
-**Fallback de dev (`localhost`):** quem manda qual entidade resolve no localhost é `EDUCLICK_FALLBACK_ENTIDADE_ID` no `.env` da `front_end` (default `00ca60ea-…` = `educlick_modelo`, tema `dark`). Em dev, ao setar esse ID, o `/api/me` **prioriza o fallback sobre o domínio** e, se o usuário não pertencer à entidade, entra em modo **bypass** (trata como admin só para testar branding/tema localmente). A resolução de entidade por domínio/id acontece **no BFF via RPC `SECURITY DEFINER`** (`app_resolver_entidade_por_dominio` / `app_resolver_entidade_por_id`), com `GRANT` **só para `service_role`** — não é exposta a `anon`/`authenticated` e o `me.ts` **não usa query direta** (ver `servidor_ssr_bff.md` §5.2). A policy de **leitura de `user_entidades` permanece pública** (outras RPCs `SECURITY INVOKER` leem essa tabela e dependem disso); a resolução DEFINER é que não depende mais dessa policy.
+**Fallback de dev (`localhost`):** quem manda qual entidade resolve no localhost é `EDUCLICK_FALLBACK_ENTIDADE_ID` no `.env` da `front_end` (default `00ca60ea-…` = `educlick_modelo`, tema `dark`). Em dev, ao setar esse ID, o `/api/me` **prioriza o fallback sobre o domínio** e, se o usuário não pertencer à entidade, entra em modo **bypass** (trata como admin só para testar branding/tema localmente). O endpoint público ainda possui resolvers `DEFINER` legados para `anon`, com retorno mínimo de branding; eles estão em revisão e não autorizam novos fluxos anônimos. Com sessão, a rota usa `app_resolver_entidade_por_dominio_auth`/`app_resolver_entidade_por_id_auth` como `SECURITY INVOKER`, `GRANT` somente para `authenticated`, respeitando RLS e preservando `produtos[]` para o gate autenticado. O `/api/me` usa apenas os resolvers `*_auth` após confirmar a sessão; não há dependência de `service_role` nesse fluxo.
 
 ### Cores de marca: sempre derivar, nunca fixar o violeta
 

@@ -1,6 +1,11 @@
-import { serverSupabaseClient } from '#supabase/server'
+import { serverSupabaseClient, serverSupabaseUser } from '#supabase/server'
 
 export default defineEventHandler(async (event) => {
+  const user = await serverSupabaseUser(event)
+  if (!user) {
+    throw createError({ statusCode: 401, message: 'Usuário não autenticado' })
+  }
+
   const client = await serverSupabaseClient(event)
   const { id_programa, id_entidade, escopo_tipo, escopo_id, incluir_catalogo } = getQuery(event)
 

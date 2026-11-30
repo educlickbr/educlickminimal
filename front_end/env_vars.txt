@@ -5,3 +5,7 @@ SUPABASE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZi
 # Em localhost: vazio = educlick_modelo (default); preencha outro id para testar outra entidade.
 # Fora de localhost: o domínio/url resolve a entidade (este valor é ignorado).
 EDUCLICK_FALLBACK_ENTIDADE_ID=00ca60ea-6667-482d-8a96-09b877707b08
+
+# Gate server-side opcional: sobrescreve/estende o produto esperado por host.
+# O browser não escolhe o produto. Exemplo:
+# EDUCLICK_PRODUCT_BY_HOST={"educlick.com.br":"academico","financeiro.exemplo.com":"financeiro"}

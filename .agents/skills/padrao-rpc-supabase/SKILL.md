@@ -8,9 +8,11 @@ description: Padrão obrigatório para criar funções (RPCs) PostgreSQL no Supa
 ## MCP Supabase Configurado (Exclusivo Antigravity)
 
 > **Nota de ambiente (Antigravity):**
-> O acesso remoto via MCP está configurado exclusivamente para o Antigravity sob o servidor **`supabase_edk`**.
+> O acesso via MCP está isolado neste workspace por meio de um plugin local em `.agents/plugins/supabase_edk/` (ignorado pelo Git em `.gitignore`), sem entrada duplicada na configuração global `~/.gemini/config/mcp_config.json`.
+> - **Nome exposto pelo Antigravity:** `supabase_edk_supabase_edk` (plugin `supabase_edk` + servidor `supabase_edk`)
+> - **Transporte e modo:** Stdio local em modo `--read-only` via `/home/eikmeier/.local/bin/mcp-server-supabase --project-ref=uipgyvlmcvvvadguyjsa --read-only`
+> - **Autenticação:** Lê a variável de ambiente `$SUPABASE_EDK_ACCESS_TOKEN` exportada no Linux (nunca gravar o token em texto puro)
 > - **Project Ref:** `uipgyvlmcvvvadguyjsa` (EduClick Minimal)
-> - **Configuração global:** `~/.gemini/config/mcp_config.json`
 > - **Atenção:** Este acesso é exclusivo da stack Antigravity / Gemini CLI. O assistente Codex não utiliza nem deve ter acesso a esse MCP.
 
 ---

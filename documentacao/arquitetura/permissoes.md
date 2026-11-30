@@ -187,9 +187,10 @@ Catálogo **constante no front + seed** (decisão 2026-08-21 — sem tabela `app
 **Fluxo de validação (porta):**
 
 ```
-1. Resolve a entidade pelo host → app_resolver_entidade_por_dominio(p_dominio)
-   → retorna entidade + produtos[] (de entidade_produto)
-2. Valida que o usuário pertence à entidade → app_get_minha_sessao
+1. `/api/entidade/dominio` verifica a sessão e resolve a entidade pelo host:
+   - sem sessão → usa o resolver público legado `app_resolver_entidade_por_dominio(p_dominio)`, `DEFINER` para `anon`, retorno mínimo sem `produtos[]`; esse caminho está em revisão e não deve ser replicado em novos fluxos;
+   - com sessão → `app_resolver_entidade_por_dominio_auth(p_dominio)`, `INVOKER` somente `authenticated`, com `produtos[]` sob RLS.
+2. `/api/me` usa os resolvers `*_auth` e valida que o usuário pertence à entidade → `app_get_minha_sessao`
 3. Gate: entidade tem o produto que o domínio espera?
    - Sim  → segue (entidade_ativa + permissões)
    - Não  → /api/me retorna sem_acesso → front avisa e desloga
@@ -210,7 +211,8 @@ Catálogo **constante no front + seed** (decisão 2026-08-21 — sem tabela `app
 
 ```
 BFF /api/me (server/api/me.ts)
-  → resolve entidade ativa pelo host → app_resolver_entidade_por_dominio(p_dominio)
+  → confirma sessão e resolve entidade ativa pelo host → app_resolver_entidade_por_dominio_auth(p_dominio)
+      (ou app_resolver_entidade_por_id_auth no fallback de desenvolvimento)
   → app_get_minha_sessao(p_id_entidade)  [SECURITY INVOKER, usuário via auth.uid()]
       { entidade_ativa, papeis, permissoes, rota_inicial, branding }
   → gate: entidade tem o produto do domínio? senão sem_acesso (avisa+desloga)
@@ -226,6 +228,25 @@ BFF /api/me (server/api/me.ts)
 
 - `app_permissoes`: SELECT p/ autenticados; sem escrita.
 - Hoje somente `noticias` e `leads` usam o papel global do JWT (`auth.jwt() -> 'claims'`) — escopo real da Fase E (evolução para papel por entidade) é pequeno.
+- Toda tabela sensível deve manter RLS habilitada, mesmo quando o acesso normal
+  passa por RPC.
+- Policies novas devem declarar explicitamente o alvo (`TO authenticated`,
+  `TO anon`, etc.). Sem `TO`, a policy vale para `PUBLIC`.
+- `USING (true)` significa que toda linha fica visível para o papel alcançado
+  pela policy; `WITH CHECK (true)` permite qualquer linha em INSERT/UPDATE.
+  Em uma tabela sensível, `TO authenticated USING (true)` ainda libera todas
+  as linhas para qualquer usuário logado e, portanto, não substitui o escopo
+  por entidade/ownership. Só usar condição `true` quando o dado for realmente
+  público e registrar a exceção.
+- A auditoria página por página deve revisar a cadeia
+  `BFF → RPC → tabelas → policies → perfis`, incluindo `USING`, `WITH CHECK`,
+  grants e índices. O roteiro está em
+  [`03-auditoria-pagina-por-pagina-bff-rpc-rls.md`](../planos/a_fazer/03-auditoria-pagina-por-pagina-bff-rpc-rls.md).
+
+**Decisão de 2026-11-30:** `SECURITY DEFINER` não será aprovado para novos
+fluxos `anon`; o alvo é sempre um contexto autenticado. Os resolvers públicos
+existentes permanecem apenas como dívida de compatibilidade até a auditoria
+definir sua substituição ou revogação.
 
 ---
 
@@ -263,4 +284,5 @@ BFF /api/me (server/api/me.ts)
 
 | Data | Descrição |
 |---|---|
+| 2026-11-30 | Registrados os guardrails de RLS: alvo explícito nas policies, cuidado com `PUBLIC`/`USING (true)` e auditoria página por página da cadeia BFF → RPC → tabelas → policies → perfis |
 | 2026-08-21 | Criado a partir das decisões do plano de multientidade; registra modelo de permissões, catálogo de recursos e fases |

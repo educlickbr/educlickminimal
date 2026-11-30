@@ -1,21 +1,24 @@
 import { serverSupabaseClient, serverSupabaseUser } from "#supabase/server";
 import { getRequestHost, getRequestURL } from "h3";
+import {
+    activeProductForSlug,
+    expectedProductSlugForHost,
+    normalizeRequestHost,
+} from "../utils/productGate";
 
 /**
  * Resolve o domínio (host) da requisição.
  * Em dev/localhost sem entidade mapeada, cai no fallback (primeira entidade do usuário).
  */
-async function resolveEntidadeAtiva(event: any, client: any, userId: string) {
+async function resolveEntidadeAtiva(event: any, client: any) {
     const url = getRequestURL(event);
-    const host = (getRequestHost(event) || url.hostname || "").replace(
-        /:\d+$/,
-        "",
-    ); // remove porta
+    const host = normalizeRequestHost(getRequestHost(event) || url.hostname);
 
     if (!host) return null;
 
+    // Usuário já confirmado: usar somente o resolver INVOKER autenticado.
     const { data: res } = await (client.rpc as any)(
-        "app_resolver_entidade_por_dominio",
+        "app_resolver_entidade_por_dominio_auth",
         { p_dominio: host },
     );
     const resolved = (res as any) || {};
@@ -24,13 +27,14 @@ async function resolveEntidadeAtiva(event: any, client: any, userId: string) {
 }
 
 /**
- * Resolve uma entidade pelo ID via RPC (SECURITY DEFINER, chamada no BFF).
- * Não exige vínculo com o usuário. Usado apenas no bypass de dev/localhost.
+ * Resolve uma entidade pelo ID via RPC SECURITY INVOKER autenticada.
+ * O fallback de dev continua podendo mirar entidade não pertencente, mas a
+ * RLS pode retornar branding sem produtos[] para esse usuário.
  * Acordo (servidor_ssr_bff.md): BFF → RPC, nunca query direta em tabela.
  */
 async function buscarEntidadePorId(client: any, id: string) {
     const { data, error } = await (client.rpc as any)(
-        "app_resolver_entidade_por_id",
+        "app_resolver_entidade_por_id_auth",
         { p_id: id },
     );
     const r = (data as any) || {};
@@ -60,7 +64,7 @@ export default defineEventHandler(async (event) => {
         // 2. Fetch Full Session Data from DB (legado — não quebra compat)
         const { data: sessionData, error: rpcError } =
             await (client.rpc as any)(
-                "nxt_get_user_session_v1",
+                "nxt_get_user_session_v2",
                 { p_auth_id: userId },
             );
 
@@ -77,7 +81,7 @@ export default defineEventHandler(async (event) => {
         const sobrenome_str = parts.length > 1 ? parts.slice(1).join(" ") : null;
 
         // 3. Resolve entidade ativa pelo domínio (host)
-        const entidadePorDominio = await resolveEntidadeAtiva(event, client, userId);
+        const entidadePorDominio = await resolveEntidadeAtiva(event, client);
 
         // Entidades do usuário (legado) — usadas como fallback p/ dev/localhost
         const entidades = session.entidades || [];
@@ -91,11 +95,11 @@ export default defineEventHandler(async (event) => {
         //     sempre venceria e o fallback de dev nunca rodaria.
         //  3. Último recurso: 1ª empresa do usuário.
         const config = useRuntimeConfig();
+        const host = normalizeRequestHost(
+            getRequestHost(event) || getRequestURL(event).hostname,
+        );
         const isLocalhost =
-            !getRequestHost(event) ||
-            getRequestHost(event) === "localhost" ||
-            getRequestHost(event)?.startsWith("localhost:") ||
-            getRequestHost(event)?.startsWith("127.0.0.1");
+            !host || host === "localhost" || host === "127.0.0.1";
 
         let entidadeAtivaId = (entidadePorDominio?.id as string) || null;
         let entidadeAtivaObj = entidadePorDominio || null;
@@ -125,8 +129,22 @@ export default defineEventHandler(async (event) => {
             }
         }
 
-        // domínio (produção / white label) ou 1ª empresa se ainda não resolveu
-        if (!entidadeAtivaId) {
+        // Em produção, domínio desconhecido não pode cair silenciosamente na
+        // primeira entidade do usuário. O fallback legado fica restrito ao
+        // localhost para preservar o desenvolvimento.
+        if (!entidadeAtivaId && !isLocalhost) {
+            return {
+                success: false,
+                sem_acesso: true,
+                code: "DOMAIN_NOT_REGISTERED",
+                message: "Este domínio não está associado a uma entidade ativa.",
+                usuario: { id: usuario.id, email: user.email },
+            };
+        }
+
+        // Em localhost, mantém compatibilidade com o fallback legado de
+        // desenvolvimento quando não houve resolução por domínio/ID.
+        if (!entidadeAtivaId && isLocalhost) {
             entidadeAtivaObj =
                 (entidades as any[]).find((e: any) => e.tipo === "empresa") ||
                 (entidades as any[])[0] ||
@@ -135,21 +153,30 @@ export default defineEventHandler(async (event) => {
             entidadeAtivaId = entidadeAtivaObj?.id || null;
         }
 
-        // 3.1 Gate de acesso por produto (Fase F):
-        // a entidade tem ao menos 1 produto ativo em entidade_produto?
-        // se não, sem_acesso (front avisa + desloga).
-        // O bypass de dev NÃO bloqueia (é ferramenta local de teste).
+        // 3.1 Gate de acesso por produto:
+        // host -> produto esperado -> vínculo ativo entidade x produto.
+        // Nunca aceitar apenas o primeiro produto ativo da entidade.
         const produtosEntidade = entidadeAtivaObj?.produtos || [];
-        const temProdutoAtivo = Array.isArray(produtosEntidade)
-            ? produtosEntidade.some((p: any) => p.ativo === true)
-            : false;
+        const produtoEsperado = expectedProductSlugForHost(host, config);
+        const produtoAtivo = activeProductForSlug(
+            produtosEntidade,
+            produtoEsperado,
+        );
 
-        if (entidadeAtivaId && !temProdutoAtivo && !isDevBypass) {
+        if (
+            entidadeAtivaId &&
+            (!produtoEsperado || !produtoAtivo) &&
+            !isDevBypass
+        ) {
             return {
                 success: false,
                 sem_acesso: true,
+                code: !produtoEsperado
+                    ? "PRODUCT_CONTEXT_NOT_CONFIGURED"
+                    : "PRODUCT_NOT_ACTIVE_FOR_DOMAIN",
                 message: "Seu acesso a este produto não está ativo nesta entidade.",
                 usuario: { id: usuario.id, email: user.email },
+                produto_esperado: produtoEsperado,
             };
         }
 
@@ -224,11 +251,19 @@ export default defineEventHandler(async (event) => {
             rota_inicial: permissoesData?.rota_inicial || "/",
             // Tema padrão da entidade (claro/escuro) — item 2
             tema: permissoesData?.tema || null,
-            // Gate de produto: lista de produtos ativos da entidade (Fase F)
+            // Gate de produto: lista de produtos ativos da entidade
             sem_acesso: false,
             produtos: produtosEntidade
                 .filter((p: any) => p.ativo === true)
                 .map((p: any) => ({ id: p.id, slug: p.slug, nome: p.nome })),
+            produto_esperado: produtoEsperado,
+            produto_ativo: produtoAtivo
+                ? {
+                      id: produtoAtivo.id,
+                      slug: produtoAtivo.slug,
+                      nome: produtoAtivo.nome,
+                  }
+                : null,
             // Papel por entidade ativa (corrige o bug do store.role)
             role: primeiroPapel
                 ? { papel_id: primeiroPapel.id, nome: primeiroPapel.nome }

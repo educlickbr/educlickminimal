@@ -5455,7 +5455,12 @@ export type Database = {
         Args: { p_dominio: string }
         Returns: Json
       }
+      app_resolver_entidade_por_dominio_auth: {
+        Args: { p_dominio: string }
+        Returns: Json
+      }
       app_resolver_entidade_por_id: { Args: { p_id: string }; Returns: Json }
+      app_resolver_entidade_por_id_auth: { Args: { p_id: string }; Returns: Json }
       auth_verificar_email: { Args: { p_email: string }; Returns: Json }
       com_criar_pedido: {
         Args: {

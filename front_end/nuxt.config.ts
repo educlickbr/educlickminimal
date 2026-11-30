@@ -1,4 +1,5 @@
 export default defineNuxtConfig({
+  compatibilityDate: "2025-07-15",
   // 1. Registro de Módulos (A tríade sagrada)
   app: {
     head: {
@@ -60,6 +61,9 @@ export default defineNuxtConfig({
     // Dev: força qual entidade renderiza como ativa no localhost
     // (ambiente EDUCLICK_FALLBACK_ENTIDADE_ID), para ver branding/permissões.
     fallbackEntidadeId: process.env.EDUCLICK_FALLBACK_ENTIDADE_ID || "",
+    // Gate server-side: host -> slug do produto esperado. O mapa pode ser
+    // estendido sem alterar código via JSON em EDUCLICK_PRODUCT_BY_HOST.
+    expectedProductByHostJson: process.env.EDUCLICK_PRODUCT_BY_HOST || "",
   },
 
   // 5. Vite - permitir hosts externos (ngrok)

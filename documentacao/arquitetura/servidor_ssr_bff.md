@@ -361,9 +361,22 @@ As páginas e o endpoint `/api/entidade/dominio` aceitam o identificador da enti
 - `?id=<uuid>`
 
 #### Ordem de Precedência na Resolução (`server/api/entidade/dominio.get.ts`):
-1. **Query Param (`?id_entidade=`, `?id_empresa=`, `?id=`):** Se fornecido na URL, chama a RPC `app_resolver_entidade_por_id(p_id)`.
-2. **Fallback de Desenvolvimento (`localhost`):** Se estiver em localhost/dev e configurado `EDUCLICK_FALLBACK_ENTIDADE_ID` no `.env`, resolve por esse ID.
-3. **Domínio/Host da Requisição:** Em produção/white-label, resolve o domínio do host via `app_resolver_entidade_por_dominio(p_dominio)`.
+1. O endpoint verifica `serverSupabaseUser(event)`, pois uma rota pública também pode receber cookie de sessão.
+2. Sem sessão, a query `?id_entidade=`, `?id_empresa=` ou `?id=` chama `app_resolver_entidade_por_id(p_id)`; o fallback configurado de localhost usa o mesmo resolver.
+3. Com sessão, esses dois caminhos usam `app_resolver_entidade_por_id_auth(p_id)`, `SECURITY INVOKER`, executado somente por `authenticated` e sujeito às policies RLS.
+4. Sem sessão e sem ID, o domínio do host ainda usa o resolver público legado
+   `app_resolver_entidade_por_dominio(p_dominio)`. Esse caminho `DEFINER` para
+   `anon` está em revisão e não autoriza novos fluxos anônimos.
+5. Com sessão e sem ID, o domínio chama `app_resolver_entidade_por_dominio_auth(p_dominio)`, `SECURITY INVOKER`, somente `authenticated` e sob RLS.
+
+Os resolvers públicos legados retornam apenas `id`, `nome`/`nome_entidade`,
+`url`, `tema` e `branding`; não retornam `dominios`, `rota_inicial` ou
+`produtos[]`. Os resolvers autenticados mantêm o retorno compatível com
+`/api/me`, incluindo `produtos[]` para o gate, sempre no contexto RLS do
+usuário. A decisão arquitetural de 2026-11-30 é não criar nem aprovar novos
+`SECURITY DEFINER` para `anon`; a substituição ou revogação dos caminhos
+legados será tratada na auditoria página por página. O `/api/me` usa
+exclusivamente os resolvers `*_auth` depois de confirmar a sessão.
 
 #### Fluxo no Autocadastro (`/auth/cadastro`):
 1. No `onMounted`, a página obtém o parâmetro da URL (`route.query.id_entidade || route.query.id_empresa || route.query.id`) e chama `useTemaEntidade().aplicarTemaDaEntidadePublica(idDaUrl)`.
@@ -407,6 +420,27 @@ A única exceção são fluxos de **onboarding** (ex: `/convite`) onde o usuári
 - RPCs com `SECURITY INVOKER` respeitam o RLS
 - Centraliza a lógica de negócio no banco
 - Evita exposição acidental de dados sensíveis via PostgREST
+
+### 5.2.1 Guardrails de autenticação e autorização
+
+Estas regras complementam o padrão RPC e são obrigatórias nos BFFs novos e nas
+alterações de BFFs existentes:
+
+- O frontend nunca chama RPC diretamente. A única fronteira de dados do app é
+  `frontend → BFF → RPC`; autenticação do Supabase no frontend continua
+  permitida para login, cadastro, recuperação e encerramento de sessão.
+- O BFF deve validar a identidade com `serverSupabaseUser(event)`. Não usar
+  `client.auth.getSession().session.user` como fonte autoritativa. O plano de
+  correção dos quatro usos existentes está em
+  [`01-corrigir-getsession-user.md`](../planos/a_fazer/01-corrigir-getsession-user.md).
+- RPCs autenticadas usam `SECURITY INVOKER` por padrão. `SECURITY DEFINER` não
+  é mecanismo de acesso anônimo; só pode ser aprovado para exceção autenticada,
+  com justificativa e `SET search_path = public, pg_temp`.
+- `service_role` não é perfil da aplicação: não deve receber `GRANT EXECUTE`,
+  não deve ser usado para decidir autorização e não deve ser usado para medir
+  comportamento de RLS.
+- A autorização real fica na RPC/RLS. Middleware, store e flags locais apenas
+  protegem a experiência de navegação.
 
 ### 5.3 Validação no Front Antes do BFF
 
@@ -776,6 +810,7 @@ const ctx = inject('meuContexto', {
 
 | Data | Descrição |
 |---|---|
+| 2026-11-30 | Formalizados os guardrails de BFF: sem `.from()` relacional, sem RPC direta no frontend, sem `getSession().user`, `INVOKER` por padrão e sem `service_role` como perfil da aplicação |
 | 2026-07-23 | Consolidação dos documentos: `README.md`, `arquitetura_sistema.md`, `planos/guia_refatoracao_desacoplamento.md` em documento único de arquitetura do servidor SSR e BFF |
 | 2026-07-23 | Adicionados: padrão `useAsyncData` + `ofetch` + Ref de entidade, template de BFF com normalização, refinamento da regra do `ofetch` |
 

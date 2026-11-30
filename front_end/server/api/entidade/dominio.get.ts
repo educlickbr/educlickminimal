@@ -1,19 +1,19 @@
-import { serverSupabaseClient } from "#supabase/server";
+import { serverSupabaseClient, serverSupabaseUser } from "#supabase/server";
 import { getRequestHost, getRequestURL } from "h3";
 
 /**
  * BFF público: resolve a entidade pelo domínio (host) da requisição ou ID via query.
  *
- * Usado por páginas DESLOGADAS (auth/landing) para aplicar o tema e o
- * branding da entidade (ex.: ensi abre claro + laranja).
+ * Usado por páginas públicas para aplicar o tema e o branding da entidade
+ * (ex.: ensi abre claro + laranja). A mesma rota pode receber cookie de
+ * sessão: nesse caso usa os resolvers INVOKER autenticados.
  *
  * Suporta parâmetro de query (?id=, ?id_entidade= ou ?id_empresa=) para páginas
  * que recebem a entidade diretamente na URL (ex: oferta, cadastro).
  *
- * Segurança (acordo servidor_ssr_bff.md §5.2): o client anônimo NUNCA
- * chama a RPC direto. Aqui o BFF (service_role) chama
- * `app_resolver_entidade_por_dominio` (SECURITY DEFINER, grant só
- * service_role) e expõe apenas o necessário para a página pública.
+ * Segurança: sem sessão, usa os resolvers SECURITY DEFINER concedidos
+ * somente a anon. Com sessão, usa os resolvers SECURITY INVOKER concedidos
+ * somente a authenticated. A resposta HTTP continua pública e mínima.
  */
 export default defineEventHandler(async (event) => {
     // 0. Query params — página pode já saber a entidade (ex.: oferta?id_entidade=..., cadastro?id_empresa=...)
@@ -28,6 +28,13 @@ export default defineEventHandler(async (event) => {
     );
 
     const client = await serverSupabaseClient(event);
+    const user = await serverSupabaseUser(event);
+    const resolverPorId = user
+        ? "app_resolver_entidade_por_id_auth"
+        : "app_resolver_entidade_por_id";
+    const resolverPorDominio = user
+        ? "app_resolver_entidade_por_dominio_auth"
+        : "app_resolver_entidade_por_dominio";
 
     // 2. Em dev (localhost), permite forçar uma entidade via env p/ teste.
     //    Fora isso, resolve pelo domínio (white label).
@@ -44,21 +51,21 @@ export default defineEventHandler(async (event) => {
 
     // prioridade: query id > fallback de dev > domínio
     if (p_id) {
-        const rpc = await (client.rpc as any)("app_resolver_entidade_por_id", {
+        const rpc = await (client.rpc as any)(resolverPorId, {
             p_id,
         });
         entidade = (rpc.data as any) || null;
         error = rpc.error;
     } else if (isLocalhost && fallbackId) {
         // dev: força a entidade do .env (ex.: ensi) p/ visualizar deslogado
-        const rpc = await (client.rpc as any)("app_resolver_entidade_por_id", {
+        const rpc = await (client.rpc as any)(resolverPorId, {
             p_id: fallbackId,
         });
         entidade = (rpc.data as any) || null;
         error = rpc.error;
     } else if (host) {
         const rpc = await (client.rpc as any)(
-            "app_resolver_entidade_por_dominio",
+            resolverPorDominio,
             { p_dominio: host },
         );
         entidade = (rpc.data as any) || null;
