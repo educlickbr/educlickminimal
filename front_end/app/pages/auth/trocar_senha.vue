@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useToast } from '~/composables/useToast'
 const supabase = useSupabaseClient()
+const route = useRoute()
 const router = useRouter()
 import { useAppStore } from '~~/stores/app'
 const store = useAppStore()
@@ -11,16 +12,89 @@ const confirmPassword = ref('')
 const showPassword = ref(false)
 const showConfirmPassword = ref(false)
 const loading = ref(false)
+const authChecking = ref(true)
+const authReady = ref(false)
+const authError = ref('')
+let authSubscription: { unsubscribe: () => void } | null = null
+
+const queryString = (value: unknown) =>
+    typeof value === 'string' ? value : ''
+
+const prepareRecoverySession = async () => {
+    try {
+        const { data: currentSession } = await supabase.auth.getSession()
+        const code = queryString(route.query.code)
+        const flowId = queryString(route.query.sb_flow_id)
+
+        if (!currentSession.session) {
+            if (!code) {
+                throw new Error('Link de recuperação sem código de validação.')
+            }
+
+            const { error } = await supabase.auth.exchangeCodeForSession(
+                code,
+                flowId ? { flowId } : undefined,
+            )
+
+            if (error) throw error
+        }
+
+        const { data: resolvedSession } = await supabase.auth.getSession()
+
+        if (!resolvedSession.session) {
+            throw new Error('A sessão de recuperação não foi estabelecida.')
+        }
+
+        if (code || flowId) {
+            const cleanQuery = { ...route.query }
+            delete cleanQuery.code
+            delete cleanQuery.sb_flow_id
+            await router.replace({ path: route.path, query: cleanQuery })
+        }
+
+        authReady.value = true
+        authError.value = ''
+    } catch (error) {
+        console.error('Recovery session error:', error)
+        authReady.value = false
+        authError.value =
+            'Não foi possível validar este link. Solicite um novo link de recuperação e abra-o no mesmo navegador.'
+    } finally {
+        authChecking.value = false
+    }
+}
 
 // Aplica o tema/branding da entidade (via BFF) quando deslogado;
 // se não houver entidade resolvida, respeita a preferência manual.
 onMounted(async () => {
-    const { aplicarTemaDaEntidadePublica } = useTemaEntidade();
-    const aplicouEntidade = await aplicarTemaDaEntidadePublica();
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+        if ((event === 'PASSWORD_RECOVERY' || event === 'SIGNED_IN') && session) {
+            authReady.value = true
+            authError.value = ''
+            authChecking.value = false
+        }
+    })
+    authSubscription = data.subscription
+
+    const { aplicarTemaDaEntidadePublica } = useTemaEntidade()
+    const [, aplicouEntidade] = await Promise.all([
+        prepareRecoverySession(),
+        aplicarTemaDaEntidadePublica(),
+    ])
+
     if (!aplicouEntidade?.success) store.initTheme()
 })
 
+onBeforeUnmount(() => {
+    authSubscription?.unsubscribe()
+})
+
 const handleUpdate = async () => {
+    if (!authReady.value) {
+        showToast('O link de recuperação não está mais válido.', { type: 'error' })
+        return
+    }
+
     if (!password.value || !confirmPassword.value) {
         showToast('Preencha todos os campos.', { type: 'error' })
         return
@@ -85,7 +159,26 @@ const handleUpdate = async () => {
                 </p>
             </div>
 
-            <form @submit.prevent="handleUpdate" class="space-y-4">
+            <div v-if="authChecking" class="space-y-3 py-6 text-center">
+                <span class="mx-auto block w-6 h-6 border-2 border-primary/30 border-t-primary rounded-full animate-spin"></span>
+                <p class="text-xs font-bold text-secondary/60 uppercase tracking-widest">
+                    Validando link de recuperação...
+                </p>
+            </div>
+
+            <div v-else-if="authError" class="space-y-5 py-4 text-center">
+                <p class="text-sm font-bold text-secondary/80 leading-relaxed">
+                    {{ authError }}
+                </p>
+                <NuxtLink
+                    to="/auth/recuperar_senha"
+                    class="inline-block text-[10px] font-black uppercase tracking-widest text-primary hover:text-primary-dark transition-colors"
+                >
+                    Solicitar novo link
+                </NuxtLink>
+            </div>
+
+            <form v-else @submit.prevent="handleUpdate" class="space-y-4">
                 
                 <!-- Password Field -->
                 <div class="space-y-2">
