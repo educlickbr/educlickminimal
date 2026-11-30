@@ -3,13 +3,6 @@ import { useSupabaseClient } from "#imports";
 import { $fetch } from "ofetch";
 import { recursoDaRota, CATALOGO_PERMISSOES } from "../app/utils/catalogoPermissoes";
 
-// Role Definitions (legado — pendurou-se por nome de papel dinâmico; mantidos para compat)
-export const ROLES = {
-    ADMIN: "admin",
-    PROFESSOR: "aca_docente",
-    ALUNO: "aca_estudante",
-};
-
 interface Permissao {
     ilha: string;
     botao: string | null;

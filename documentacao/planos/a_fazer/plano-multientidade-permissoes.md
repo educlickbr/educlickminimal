@@ -288,4 +288,4 @@ RETORNA {
 | 9 | Seed por entidade vs. global | **Por entidade** já no compat (poucos usuários hoje) — `id_entidade` da entidade ativa, não global; afinar por entidade continua depois |
 | 10 | Gate de acesso por produto | Acesso a um produto = **licença da entidade** em `entidade_produto` (sem tabela nova). Valida no `/api/me`: entidade tem o produto do domínio? senão `sem_acesso` (avisa+desloga). Cobre white label (domínio→entidade→produto) e URL única multi-tenant (seletor de entidade). **Fase F**; `user_produto` vira redundante (drop) |
 
-**Dívidas registradas:** seletor de entidade no menu (§11.6) e `ROLES` hardcoded no store (paga na Fase C).
+**Dívidas registradas:** seletor de entidade no menu (§11.6). O `ROLES` hardcoded do store foi removido em 2026-11-30; o papel é derivado dinamicamente da sessão e da entidade ativa.

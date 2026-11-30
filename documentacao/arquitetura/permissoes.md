@@ -263,7 +263,7 @@ definir sua substituição ou revogação.
 
 **Dívidas:**
 - Seletor de entidade no menu (multi-entidade na mesma sessão) — **em pauta na Fase F**, necessário p/ o caso de URL única multi-tenant (Financeiro Família).
-- `ROLES` hardcoded no store — pago na Fase C (papel dinâmico por entidade ativa). ✅
+- `ROLES` hardcoded no store — removido em 2026-11-30; o papel permanece dinâmico por entidade ativa. ✅
 
 ---
 
