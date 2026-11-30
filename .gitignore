@@ -13,6 +13,11 @@ node_modules
 front_end/logs
 front_end/*.log
 
+# Playwright: estados autenticados e relatórios locais
+front_end/playwright/.auth/
+front_end/test-results/
+front_end/playwright-report/
+
 # Misc
 .DS_Store
 .fleet
