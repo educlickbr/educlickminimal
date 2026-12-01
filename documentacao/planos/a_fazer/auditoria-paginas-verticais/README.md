@@ -59,6 +59,7 @@ componentização e o comportamento no navegador tiverem evidência registrada.
 | `/minhas_atividades` | LMS aluno | [`03-minhas-atividades.md`](./03-minhas-atividades.md) | inventário revisado; ownership pendente |
 | `/academico_oferta` | acadêmico | [`04-academico-oferta.md`](./04-academico-oferta.md) | inventário revisado; entidade/identidade pendente |
 | `/oferta` | catálogo/comercial | [`05-oferta.md`](./05-oferta.md) | implementação fechada; migrations aplicadas; validação real de domínios pendente |
+| `/formularios` | configuração de formulários | [`07-formularios.md`](./07-formularios.md) | inventário revisado; contexto, ACL/RLS e callers pendentes |
 
 Revisão consolidada: [`06-revisao-primeiro-lote.md`](./06-revisao-primeiro-lote.md)
 
