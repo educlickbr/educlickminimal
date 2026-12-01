@@ -1,6 +1,6 @@
 # Checklist de fechamento das frentes já iniciadas
 
-**Status:** em execução  
+**Status:** em execução — smoke E2E dos três perfis aprovado; bateria funcional ainda pendente
 **Data:** 2026-11-30  
 **Objetivo:** concluir, documentar e testar as frentes já abertas antes de iniciar a auditoria página por página.
 
@@ -46,7 +46,7 @@ Registro relacionado: [`multientidade-permissoes-pontos-1-2/27-inventario-gate-p
 - [x] Remover a constante sem migration ou alteração de banco.
 - [x] Atualizar a documentação de permissões e do plano de multientidade.
 - [x] Executar `npm run typecheck`.
-- [ ] Commitar a correção junto com a documentação desta rodada.
+- [x] Commitar a correção junto com a documentação desta rodada (`e181a80`).
 
 ### 5. Correção de identidade nos BFFs
 
@@ -73,7 +73,7 @@ Plano relacionado: [`02-criar-architecture-check.md`](./02-criar-architecture-ch
 - [x] Registrar que as fases 2.0–2.4 foram implementadas.
 - [x] Confirmar remotamente os pré-requisitos de entidade, produto, programa e conteúdos.
 - [x] Obter acesso autorizado às contas de admin e aluno e validar os dois smoke tests.
-- [ ] Confirmar/corrigir a senha de `docente-roteiro@educlick.com.br` e validar o smoke test docente.
+- [x] Confirmar/corrigir a senha de `docente-roteiro@educlick.com.br` e validar o smoke test docente.
 - [ ] Executar a bateria de testes da Fase 2.
 - [ ] Registrar falhas, correções e evidências de runtime.
 - [ ] Só então decidir se o plano pode ser movido para `realizados` ou se a Fase 2.5 continua aberta.
@@ -95,6 +95,7 @@ Planos relacionados: [`lms_fase_2.md`](./lms_fase_2.md) e [`testes_lms_fase_2.md
 - [ ] Implementar e testar os lotes de componentização.
 
 Registro relacionado: [`auditoria-componentizacao-desacoplamento.md`](./auditoria-componentizacao-desacoplamento.md)
+Relatórios por fluxo e revisão: [`auditoria-componentizacao-fluxos/README.md`](./auditoria-componentizacao-fluxos/README.md)
 
 ### 10. Auditoria página por página BFF → RPC → RLS
 
@@ -106,9 +107,9 @@ Plano relacionado: [`03-auditoria-pagina-por-pagina-bff-rpc-rls.md`](./03-audito
 
 ## Próxima sequência proposta
 
-1. Commitar o fechamento do `ROLES` e esta checklist.
-2. Corrigir os quatro usos de `getSession().user`.
-3. Executar a bateria de testes do LMS Fase 2.
-4. Atualizar os status documentais do lote de RPCs já aplicado.
-5. Executar os smoke tests do gate de produto.
+1. Executar a bateria funcional das Fases 2.0–2.4 do LMS, começando pelos fluxos do aluno e do Portal Docente.
+2. Registrar falhas, correções e evidências de runtime.
+3. Atualizar os status documentais do lote de RPCs já aplicado.
+4. Executar os smoke tests do gate de produto nos domínios previstos.
+5. Fechar a documentação das frentes concluídas e mover somente planos integralmente encerrados.
 6. Retomar a auditoria página por página.

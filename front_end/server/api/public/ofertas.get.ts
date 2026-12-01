@@ -1,15 +1,12 @@
 import { serverSupabaseClient } from '#supabase/server'
+import { resolvePublicCatalogEntity } from '../../utils/publicCatalogEntity'
 
 export default defineEventHandler(async (event) => {
   const client = await serverSupabaseClient(event)
   const query = getQuery(event)
 
-  const id_entidade = typeof query.id_entidade === 'string' ? query.id_entidade : undefined
+  const id_entidade = await resolvePublicCatalogEntity(event)
   const id_area = typeof query.id_area === 'string' ? query.id_area : undefined
-
-  if (!id_entidade) {
-    throw createError({ statusCode: 400, message: 'id_entidade é obrigatório' })
-  }
 
   const { data, error } = await client.rpc('com_get_ofertas_publicas', {
     p_id_entidade: id_entidade,

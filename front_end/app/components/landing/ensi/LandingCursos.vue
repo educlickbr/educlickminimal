@@ -30,12 +30,10 @@ async function fetchCursosData() {
         const { aplicarTemaDaEntidadePublica } = useTemaEntidade();
         const resTema = await aplicarTemaDaEntidadePublica();
         
-        let idEnt = resTema.success ? resTema.entidade?.id : null;
-        if (!idEnt) {
-            // fallback se não resolvido
-            idEnt = "00ca60ea-6667-482d-8a96-09b877707b08";
-        }
-        idEntidadeResolved.value = idEnt;
+        const idEnt = resTema.success ? resTema.entidade?.id : null;
+        idEntidadeResolved.value = idEnt ?? null;
+
+        if (!idEnt) return;
 
         const results = await Promise.allSettled([
             $fetch("/api/public/programas", { params: { id_entidade: idEnt } }),

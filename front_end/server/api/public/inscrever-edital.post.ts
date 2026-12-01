@@ -16,6 +16,41 @@ export default defineEventHandler(async (event) => {
         throw createError({ statusCode: 400, message: "Dados incompletos." });
     }
 
+    let criadoPor: string | null = null;
+
+    if (user?.id) {
+        const { data: atores, error: atorError } = await (client as any)
+            .from("user_expandido")
+            .select("id")
+            .eq("id_user", user.id)
+            .limit(2);
+
+        if (atorError) {
+            throw createError({
+                statusCode: 500,
+                message: "Não foi possível resolver a identidade da sessão.",
+            });
+        }
+
+        if (!atores || atores.length === 0) {
+            throw createError({
+                statusCode: 409,
+                message: "A sessão autenticada não está vinculada a um usuário expandido.",
+            });
+        }
+
+        if (atores.length > 1) {
+            throw createError({
+                statusCode: 409,
+                message: "A sessão autenticada está vinculada a mais de um usuário expandido.",
+            });
+        }
+
+        // Este UUID é user_expandido.id. Nunca usamos auth.users.id como
+        // criado_por, pois a coluna de auditoria referencia user_expandido.
+        criadoPor = atores[0].id;
+    }
+
     // Verifica se o edital existe e está aberto
     // Usa RPC pública (SECURITY DEFINER) para não ser bloqueado por RLS
     const { data: edital } = await (client as any).rpc("aca_get_editais_publicos", {
@@ -40,15 +75,16 @@ export default defineEventHandler(async (event) => {
         throw createError({ statusCode: 400, message: "Nome e email são obrigatórios." });
     }
 
-    // Chama RPC que já valida CPF duplicado internamente
-    // Passa criado_por = auth user ID (null se não logado = fluxo público)
+    // Chama RPC que valida identidade, edital, período, perguntas e CPF.
+    // Para anon, criadoPor permanece null; para sessão autenticada, ele foi
+    // resolvido no servidor pela relação user_expandido.id_user = auth.uid().
     const { data, error } = await (client as any).rpc("aca_inscrever_edital_publico", {
         p_id_edital: body.id_edital,
         p_id_entidade: body.id_entidade,
         p_nome: nome,
         p_email: email,
         p_respostas: respostas,
-        p_criado_por: user?.id || null,
+        p_criado_por: criadoPor,
     });
 
     if (error) {

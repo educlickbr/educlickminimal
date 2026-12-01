@@ -1,6 +1,6 @@
 # Auditoria de componentização e desacoplamento do front-end
 
-**Status:** inventário inicial concluído; aguardando revisão antes de refatorar  
+**Status:** inventário por fluxos concluído e revisado; implementação pendente
 **Data do inventário:** 2026-11-30  
 **Escopo:** `front_end/app/pages`, `front_end/app/components` e `front_end/app/composables`
 
@@ -201,4 +201,12 @@ Nem toda chamada é necessariamente indevida. Páginas públicas de bootstrap, s
 
 ## Decisão pendente
 
-Este inventário ainda não autoriza implementação. A próxima etapa é revisar a classificação e aprovar o primeiro lote. A recomendação é começar pelo **Lote A — autenticação e identidade**, porque há um composable existente (`useAuth.ts`) e o desalinhamento é claro, limitado e transversal.
+O inventário por fluxos e a revisão consolidada estão em
+[`auditoria-componentizacao-fluxos/README.md`](./auditoria-componentizacao-fluxos/README.md)
+e [`auditoria-componentizacao-fluxos/06-revisao-dos-inventarios.md`](./auditoria-componentizacao-fluxos/06-revisao-dos-inventarios.md).
+
+Este inventário ainda não autoriza implementação ampla. A próxima etapa é
+fechar as matrizes de contrato e, depois, aprovar um sublote disjunto. A
+recomendação inicial é escolher entre a extração controlada de recuperação de
+senha ou a centralização do dono de carregamento em `OfertaTabComponentes` e
+`/docentes`, sempre preservando os contratos existentes.

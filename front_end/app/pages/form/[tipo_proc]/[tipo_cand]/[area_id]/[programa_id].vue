@@ -24,11 +24,12 @@ const { tipo_proc, tipo_cand, area_id, programa_id } = route.params as {
 const store = useAppStore();
 const { showToast } = useToast();
 
-// ── Fallback de Entidade ──────────────────────────────────
+// ── Entidade do contexto autenticado ou da URL já validada pelo host ───────
 const idEntidade = computed(
     () =>
         (route.query.id_entidade as string) ||
-        "00ca60ea-6667-482d-8a96-09b877707b08",
+        store.company?.id ||
+        null,
 );
 
 // ── Composables ───────────────────────────────────────────

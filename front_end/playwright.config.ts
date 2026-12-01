@@ -37,6 +37,22 @@ export default defineConfig({
       }),
   projects: [
     {
+      name: 'public',
+      use: {
+        ...devices['Desktop Chrome'],
+      },
+      testMatch: /oferta\.smoke\.spec\.ts/,
+    },
+    {
+      name: 'authenticated-public',
+      use: {
+        ...devices['Desktop Chrome'],
+        storageState: 'playwright/.auth/aluno.json',
+      },
+      dependencies: ['setup'],
+      testMatch: /oferta\.auth\.smoke\.spec\.ts/,
+    },
+    {
       name: 'setup',
       testMatch: /auth\.setup\.ts/,
     },

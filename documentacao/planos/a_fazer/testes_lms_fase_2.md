@@ -16,9 +16,11 @@
 > da checklist, sem senhas.
 
 > **Execução E2E 2026-11-30:** a infraestrutura Playwright foi instalada e os
-> smoke tests autenticados de admin (`/programacao_atividades`) e aluno
-> (`/minhas_atividades`) passaram. O login do docente retornou `Invalid login
-> credentials`; os testes dependentes do docente ainda não foram executados.
+> smoke tests autenticados de admin (`/programacao_atividades`), aluno
+> (`/minhas_atividades`) e docente (`/portal-docente/entregas`) passaram. A
+> execução do projeto docente rodou 4 testes: autenticação dos três perfis e
+> acesso à rota protegida do Portal Docente. Isso valida o caminho mínimo de
+> entrada, mas não substitui a bateria funcional das Fases 2.0–2.4.
 
 ---
 
@@ -28,7 +30,7 @@
 - [ ] Um usuário **gestor** (acesso a `Programação de Atividades`).
 - [ ] Um usuário **docente** (com login no Portal Docente) — de preferência o **criador** de pelo menos um conteúdo, para testar correção.
 - [x] Credenciais autorizadas para admin e aluno, usadas nos smoke tests.
-- [ ] Confirmar/corrigir a senha de `docente-roteiro@educlick.com.br` para executar os testes do docente.
+- [x] Confirmar/corrigir a senha de `docente-roteiro@educlick.com.br` para executar os testes do docente.
 - [ ] Pelo menos 1 **material**, 1 **atividade** e 1 **avaliação** já distribuídos/associados ao programa do aluno.
 - [ ] Ao menos uma **avaliação** com ambiente seguro, outra com autoavaliação, e outra com `tentativas_permitidas > 1`.
 
@@ -177,3 +179,4 @@ Console/Rede:    (status + mensagem)
 | Data | Descrição |
 |---|---|
 | 2026-10-05 | Criação do roteiro (retomada do projeto após pausa). |
+| 2026-11-30 | Smoke E2E autenticado de admin, aluno e docente aprovado; bateria funcional permanece pendente. |
