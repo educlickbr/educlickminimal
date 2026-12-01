@@ -4,7 +4,7 @@
 **Rota:** `/formularios`  
 **Fluxo:** banco de perguntas → configuração de formulários → builder drag-and-drop  
 **Data:** 2026-12-01  
-**Etapa:** inventário revisado; implementação ainda não autorizada
+**Etapa:** implementação local aplicada; migration não aplicada no remoto
 
 ## 1. Contrato local observado
 
@@ -38,6 +38,11 @@ entidade.
 **Risco:** leitura, edição ou exclusão de perguntas/configurações no tenant
 errado, especialmente em usuários com mais de uma entidade.
 
+**Correção local:** `useFormulariosCore` agora usa somente
+`store.entidade_ativa.id`, e os BFFs administrativos resolvem a entidade pela
+sessão/domínio. Um `id_entidade` legado, quando enviado, é apenas comparado
+com o contexto resolvido; nunca escolhe o tenant.
+
 ### P0 — BFFs administrativos aceitam `id_entidade` controlado pelo cliente
 
 Os handlers de `server/api/formularios/*` usam `serverSupabaseClient(event)` e
@@ -67,6 +72,13 @@ As RPCs administrativas devem ser corrigidas em migration separada, preservando
 todas as assinaturas e overloads: `authenticated`, `search_path = public, pg_temp`
 e sem `PUBLIC`, `anon` ou `service_role` quando não houver caller legítimo.
 
+**Correção local:** as migrations
+`20261201110000_harden_formularios_admin_acl.sql` e
+`20261201111000_add_frm_admin_read_rpc.sql` foram criadas com esse escopo.
+O builder usa a RPC de nome único `frm_get_form_config_admin`, evitando a
+ambiguidade do PostgREST entre overloads com parâmetros `DEFAULT`. Elas ainda
+não foram aplicadas ao banco remoto.
+
 A overload `frm_get_form_config(..., text)` é uma exceção pública real: é usada
 por inscrição/formulário pré-login e permanece `SECURITY DEFINER` até existir uma
 alternativa pública equivalente com o mesmo contrato.
@@ -82,6 +94,11 @@ O fechamento deve decidir entre reutilizar uma RPC de áreas autenticada ou cria
 uma alteração local compatível, sem remover o BFF antigo nem afetar outros
 sistemas.
 
+**Correção local:** o fluxo de formulários passou a usar o novo BFF
+`/api/formularios/contextos`, que consulta RPCs autenticadas para áreas e
+programas. O endpoint genérico `/api/areas` não foi alterado para não quebrar
+callers compartilhados.
+
 ### P1 — responsabilidades duplicadas entre página e tab
 
 `/formularios` cria `core` e `perguntasCtx`, enquanto
@@ -92,6 +109,10 @@ executa `init()` com outra resolução de entidade.
 A correção deve manter a página como orquestradora e passar um contexto único,
 ou expor uma API de domínio única no composable, sem deixar a tab decidir tenant
 ou sessão por conta própria.
+
+**Correção local:** `useFormularios` agora monta um contexto único com core,
+perguntas, lista e builder. `FormulariosTabConfiguracoes` não cria mais
+composables nem expõe métodos imperativos para a página.
 
 ### P2 — superfície e tipagem do builder
 
@@ -126,13 +147,15 @@ em etapas após o contexto único estar correto.
    documentada e RLS/escopo equivalente.
 5. A tab de configurações reutiliza o contexto da página; não duplica resolução
    de entidade nem dispara fetch redundante sem necessidade.
-6. Typecheck, parser do Playwright e testes autenticados de admin passam.
+6. Typecheck e parser do Playwright passam; os testes autenticados de admin
+   ainda precisam ser executados.
 7. Testes cobrem: acesso permitido, entidade errada, anon, troca de aba, criar/
    editar/excluir pergunta, criar/editar formulário e caminho público de leitura
    da configuração.
 
 ## 5. Estado
 
-Nenhuma alteração de código, RPC, RLS, migration ou banco foi feita nesta
-auditoria. A próxima etapa é revisar e aprovar este inventário; só então criar
-migrations locais separadas para ACL/search_path e corrigir o contexto dos BFFs.
+As correções de código e a migration local foram criadas, mas nenhuma migration
+foi aplicada ao banco remoto. Typecheck e parser do Playwright passaram. Faltam
+o teste funcional autenticado da página, a revisão final da migration e a
+aplicação remota autorizada.

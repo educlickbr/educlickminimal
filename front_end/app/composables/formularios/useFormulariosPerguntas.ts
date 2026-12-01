@@ -39,10 +39,9 @@ export function useFormulariosPerguntas(deps: {
   async function fetchPerguntas() {
     loading.value = true;
     try {
-      const id_entidade = await deps.garantirEntidade();
+      await deps.garantirEntidade();
       const res = (await $fetch("/api/formularios/perguntas", {
         method: "GET",
-        params: { id_entidade },
       })) as any;
 
       perguntas.value = Array.isArray(res?.data) ? res.data : [];
@@ -73,13 +72,13 @@ export function useFormulariosPerguntas(deps: {
   }
 
   async function handleDelete(id: string) {
-    if (!confirm("Tem certeza? Isso apagará a pergunta do banco globalmente."))
+    if (!confirm("Tem certeza? Isso apagará a pergunta desta entidade."))
       return;
     try {
-      const id_entidade = await deps.garantirEntidade();
+      await deps.garantirEntidade();
       const res = (await $fetch("/api/formularios/perguntas", {
         method: "DELETE",
-        params: { id, id_entidade },
+        params: { id },
       })) as any;
 
       if (res?.success) {
@@ -95,7 +94,6 @@ export function useFormulariosPerguntas(deps: {
 
   async function handleSave(data: {
     id: string | null;
-    id_entidade: string;
     nome_interno: string;
     label: string;
     placeholder: string;
@@ -109,6 +107,7 @@ export function useFormulariosPerguntas(deps: {
       return false;
     }
     try {
+      await deps.garantirEntidade();
       const res = (await $fetch("/api/formularios/perguntas", {
         method: "POST",
         body: data,

@@ -1,9 +1,7 @@
 <script setup lang="ts">
 definePageMeta({ layout: "wide" });
 
-import { useFormulariosCore } from "~/composables/formularios/useFormulariosCore";
-import { useFormulariosPerguntas } from "~/composables/formularios/useFormulariosPerguntas";
-import { useToast } from "~/composables/useToast";
+import { useFormularios } from "~/composables/formularios/useFormularios";
 
 const tabs = [
     { key: "perguntas", label: "Banco de Perguntas" },
@@ -22,28 +20,19 @@ function setActiveTab(k: string) {
     router.replace({ query: { ...route.query, tab: k } });
 }
 
-const core = useFormulariosCore();
-const idEntidade = computed(() => core.getEntidadeAtivaId());
-const toast = useToast();
-
-// ── Perguntas (compartilhado entre as duas tabs) ────────
-const perguntasCtx = useFormulariosPerguntas({
-    garantirEntidade: core.garantirEntidade,
-    toast,
-});
-
-const tabConfigRef = ref<any>(null);
+const formulariosCtx = useFormularios();
 
 onMounted(async () => {
     const q = typeof route.query.tab === "string" ? route.query.tab : null;
     if (q && tabs.some((t) => t.key === q)) activeTab.value = q;
-    await perguntasCtx.fetchPerguntas();
-    if (activeTab.value === "configuracoes") await tabConfigRef.value?.init();
+    await formulariosCtx.init();
+    if (activeTab.value === "configuracoes") {
+        await formulariosCtx.initConfiguracoes();
+    }
 });
 
 watch(activeTab, async (val) => {
-    await perguntasCtx.fetchPerguntas();
-    if (val === "configuracoes") await tabConfigRef.value?.init();
+    if (val === "configuracoes") await formulariosCtx.initConfiguracoes();
 });
 </script>
 
@@ -65,7 +54,7 @@ watch(activeTab, async (val) => {
             </nav>
             <button
                 v-if="activeTab === 'perguntas'"
-                @click="perguntasCtx.openNova()"
+                @click="formulariosCtx.perguntasCtx.openNova()"
                 class="ds-btn-primary"
             >
                 <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M6 1v10M1 6h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
@@ -73,7 +62,7 @@ watch(activeTab, async (val) => {
             </button>
             <button
                 v-if="activeTab === 'configuracoes'"
-                @click="tabConfigRef?.novoFormulario()"
+                @click="formulariosCtx.novoFormulario()"
                 class="ds-btn-primary"
             >
                 <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M6 1v10M1 6h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
@@ -84,14 +73,11 @@ watch(activeTab, async (val) => {
         <div>
             <FormulariosTabPerguntas
                 v-if="activeTab === 'perguntas'"
-                :perguntasCtx="perguntasCtx"
-                :idEntidade="idEntidade"
+                :perguntasCtx="formulariosCtx.perguntasCtx"
             />
             <FormulariosTabConfiguracoes
                 v-if="activeTab === 'configuracoes'"
-                ref="tabConfigRef"
-                :perguntasCtx="perguntasCtx"
-                :idEntidade="idEntidade"
+                :ctx="formulariosCtx"
             />
         </div>
     </div>

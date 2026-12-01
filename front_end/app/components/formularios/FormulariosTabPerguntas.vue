@@ -81,7 +81,6 @@
             v-model="perguntasCtx.showModal.value"
             :isEdit="perguntasCtx.isEdit.value"
             :initialData="perguntasCtx.editData.value"
-            :idEntidade="idEntidade"
             :onSave="perguntasCtx.handleSave"
             @saved="perguntasCtx.handleSaved"
         />
@@ -93,7 +92,6 @@ import type { useFormulariosPerguntas } from "~/composables/formularios/useFormu
 
 defineProps<{
     perguntasCtx: ReturnType<typeof useFormulariosPerguntas>;
-    idEntidade: string | null;
 }>();
 </script>
 

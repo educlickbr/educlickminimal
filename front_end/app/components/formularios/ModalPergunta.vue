@@ -6,7 +6,6 @@ const props = defineProps<{
     modelValue: boolean;
     isEdit: boolean;
     initialData?: any;
-    idEntidade: string | null;
     onSave: (data: any) => Promise<boolean>;
 }>();
 
@@ -100,16 +99,10 @@ async function salvar() {
         return;
     }
 
-    if (!props.idEntidade) {
-        toast.showToast("Entidade não identificada", { type: "error" });
-        return;
-    }
-
     loading.value = true;
     try {
         const success = await props.onSave({
             id: form.value.id,
-            id_entidade: props.idEntidade,
             nome_interno: form.value.nome_interno,
             label: form.value.label,
             placeholder: form.value.placeholder,

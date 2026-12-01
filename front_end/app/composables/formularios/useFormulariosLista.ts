@@ -4,9 +4,9 @@
  * Composable para a lista de formulários salvos + context fetching.
  */
 
-import { ref, computed } from "vue";
+import { ref } from "vue";
 
-interface FormularioSalvo {
+export interface FormularioSalvo {
   area_id: string | null;
   programa_id: string | null;
   tipo_proc: string;
@@ -41,9 +41,8 @@ export function useFormulariosLista(deps: {
   async function fetchFormulariosSalvos() {
     loading.value = true;
     try {
-      const id_entidade = await deps.garantirEntidade();
+      await deps.garantirEntidade();
       const res = (await $fetch("/api/formularios", {
-        params: { id_entidade },
       })) as any;
       formulariosSalvos.value = Array.isArray(res?.data) ? res.data : [];
     } catch {
@@ -56,13 +55,10 @@ export function useFormulariosLista(deps: {
   async function fetchContexts() {
     loadingContexts.value = true;
     try {
-      const id_entidade = await deps.garantirEntidade();
-      const [resAreas, resProgramas] = await Promise.all([
-        $fetch("/api/areas", { params: { id_entidade } }) as any,
-        $fetch("/api/programas", { params: { id_entidade } }) as any,
-      ]);
-      areas.value = resAreas?.itens || [];
-      programas.value = resProgramas?.itens || [];
+      await deps.garantirEntidade();
+      const res = (await $fetch("/api/formularios/contextos")) as any;
+      areas.value = res?.areas || [];
+      programas.value = res?.programas || [];
     } catch {
       // silently fail
     } finally {

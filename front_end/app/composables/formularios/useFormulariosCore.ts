@@ -15,15 +15,7 @@ export function useFormulariosCore() {
   const store = useAppStore()
 
   function getEntidadeAtivaId(): string | null {
-    const entidades = (store as any).entidades || []
-    for (const ent of entidades) {
-      if (ent.tipo === "empresa" && Array.isArray(ent.produtos)) {
-        if (ent.produtos.some((p: any) => p.slug === "academico")) return ent.id
-      }
-    }
-    if (entidades[0]?.id) return entidades[0].id
-    if ((store as any).company?.id) return (store as any).company.id
-    return null
+    return store.entidade_ativa?.id || null
   }
 
   async function garantirEntidade(): Promise<string> {

@@ -687,76 +687,24 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from "vue";
 import {
-    useFormulariosLista,
-    labelTipoProc,
     labelTipoCand,
+    labelTipoProc,
 } from "~/composables/formularios/useFormulariosLista";
-import { useFormulariosBuilder } from "~/composables/formularios/useFormulariosBuilder";
-import { useFormulariosCore } from "~/composables/formularios/useFormulariosCore";
-import { useToast } from "~/composables/useToast";
-import type { Pergunta } from "~/composables/formularios/useFormulariosPerguntas";
-import type { Ref } from "vue";
+import type { FormulariosContext } from "~/composables/formularios/useFormularios";
 
-const props = defineProps<{
-    perguntasCtx: { perguntas: Ref<Pergunta[]> };
-    idEntidade: string | null;
-}>();
-
-const emit = defineEmits<{ (e: "dataChanged"): void }>();
-
-const formView = ref<"list" | "builder">("list");
-const toast = useToast();
-const core = useFormulariosCore();
-
-const listaCtx = useFormulariosLista({
-    garantirEntidade: core.garantirEntidade,
-});
-const builderCtx = useFormulariosBuilder({
-    getEntidadeAtivaId: core.getEntidadeAtivaId,
-    garantirEntidade: core.garantirEntidade,
-    perguntas: props.perguntasCtx.perguntas,
-    toast,
-    fetchFormulariosSalvos: listaCtx.fetchFormulariosSalvos,
-});
-
-const baseItems = [
-    {
-        label: "Nome Completo",
-        tipo_pergunta: "text",
-        largura: "2",
-        isLocked: true,
-    },
-    { label: "E-mail", tipo_pergunta: "email", largura: "2", isLocked: true },
-];
-
-function novoFormulario() {
-    builderCtx.novoFormulario();
-    formView.value = "builder";
-}
-
-function abrirFormulario(f: any) {
-    builderCtx.abrirFormulario(
-        f,
-        listaCtx.areas.value,
-        listaCtx.programas.value,
-    );
-    formView.value = "builder";
-}
-
-function voltarParaLista() {
-    formView.value = "list";
-    listaCtx.fetchFormulariosSalvos();
-}
-
-defineExpose({
-    init: async () => {
-        await listaCtx.fetchContexts();
-        await listaCtx.fetchFormulariosSalvos();
-    },
+const props = defineProps<{ ctx: FormulariosContext }>();
+const {
+    formView,
+    perguntasCtx,
+    listaCtx,
+    builderCtx,
+    core,
+    baseItems,
+    abrirFormulario,
     novoFormulario,
-});
+    voltarParaLista,
+} = props.ctx;
 </script>
 
 <style scoped>

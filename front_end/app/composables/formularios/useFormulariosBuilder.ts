@@ -8,7 +8,6 @@
 import { ref, computed, watch, type Ref } from "vue";
 import { CEP_DEPENDENT_FIELDS } from "~/utils/viacep";
 import type { Pergunta } from "./useFormulariosPerguntas";
-import { labelTipoProc, labelTipoCand } from "./useFormulariosLista";
 
 interface BuilderItem extends Pergunta {
   pergunta_id: string;
@@ -18,7 +17,6 @@ interface BuilderItem extends Pergunta {
 }
 
 export function useFormulariosBuilder(deps: {
-  getEntidadeAtivaId: () => string | null;
   garantirEntidade: () => Promise<string>;
   perguntas: Ref<Pergunta[]>;
   toast: {
@@ -455,11 +453,10 @@ export function useFormulariosBuilder(deps: {
     }
     loadingBuilder.value = true;
     try {
-      const id_entidade = await deps.garantirEntidade();
-      const res = (await $fetch("/api/formularios/form_config", {
+      await deps.garantirEntidade();
+      const res = (await $fetch("/api/formularios/admin/form_config", {
         method: "GET",
         params: {
-          id_entidade,
           escopo: contextType.value,
           area_id:
             contextType.value === "area" ? selectedContextId.value : undefined,
@@ -509,7 +506,7 @@ export function useFormulariosBuilder(deps: {
     }
     savingBuilder.value = true;
     try {
-      const id_entidade = await deps.garantirEntidade();
+      await deps.garantirEntidade();
       const itemsToSave = builderItems.value.map((b, index) => {
         let bOrdem = builderBlocos.value.indexOf(b.bloco_nome) + 1;
         if (bOrdem <= 0) bOrdem = 1;
@@ -522,17 +519,9 @@ export function useFormulariosBuilder(deps: {
           obrigatorio: !!b.obrigatorio,
         };
       });
-      console.log(
-        "SAVE items com obrigatorio:",
-        itemsToSave.map((i: any) => ({
-          label: i.bloco_nome,
-          obrigatorio: i.obrigatorio,
-        })),
-      );
       const res = (await $fetch("/api/formularios/form_config", {
         method: "POST",
         body: {
-          id_entidade,
           escopo: contextType.value,
           area_id:
             contextType.value === "area" ? selectedContextId.value : null,
@@ -560,7 +549,7 @@ export function useFormulariosBuilder(deps: {
   }
 
   // ─── Abrir / Novo / Voltar ───
-  function abrirFormulario(f: any, areas: any[], programas: any[]) {
+  function abrirFormulario(f: any) {
     contextType.value = f.contexto_tipo === "area" ? "area" : f.contexto_tipo === "global" ? "global" : "programa";
     selectedContextId.value = (f.area_id || f.programa_id) || "";
     selectedTipoProc.value = f.tipo_proc || "matricula";

@@ -1,13 +1,16 @@
-import { serverSupabaseClient } from '#supabase/server'
+import { requireAuthenticatedEntity } from '../../utils/authenticatedEntity'
 
 export default defineEventHandler(async (event) => {
-  const client = await serverSupabaseClient(event)
   const body = await readBody(event)
+  const { client, idEntidade } = await requireAuthenticatedEntity(
+    event,
+    typeof body?.id_entidade === 'string' ? body.id_entidade : null,
+  )
 
   const { data, error } = await client
     .rpc('frm_upsert_pergunta', {
       p_id: body.id || null,
-      p_id_entidade: body.id_entidade,
+      p_id_entidade: idEntidade,
       p_nome_interno: body.nome_interno,
       p_label: body.label,
       p_placeholder: body.placeholder || '',
