@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { computed, watch } from "vue";
 import type { useMatriculas } from "~/composables/matriculas/useMatriculas";
 
 const props = defineProps<{
@@ -14,58 +13,9 @@ const emit = defineEmits<{
     (e: "inativar", idMatricula: string, dados: any): void;
 }>();
 
-const inscricoesVisiveis = computed(() => props.ctx.matriculasVisiveis.value);
+const ctx = props.ctx;
+const inscricoesVisiveis = ctx.matriculasVisiveis;
 
-watch(
-    [
-        () => props.activeTab,
-        props.ctx.filtroAnoSemestre,
-        props.ctx.filtroBusca,
-        props.ctx.filtroStatus,
-        props.ctx.pagina,
-    ],
-    () => {
-        const areaId = props.activeTab === "todas" ? null : props.activeTab;
-        props.ctx.fetchMatriculas(areaId);
-    },
-    { immediate: true },
-);
-
-watch(
-    [
-        () => props.activeTab,
-        props.ctx.filtroAnoSemestre,
-        props.ctx.filtroBusca,
-        props.ctx.filtroStatus,
-    ],
-    () => { props.ctx.pagina.value = 1; },
-);
-
-function getInitial(nome: string) {
-    return (nome || "?").charAt(0).toUpperCase();
-}
-
-function formatDateTime(dateStr: string) {
-    if (!dateStr) return "-";
-    try {
-        const d = new Date(dateStr);
-        if (isNaN(d.getTime())) return dateStr;
-        return new Intl.DateTimeFormat("pt-BR", {
-            timeZone: "America/Sao_Paulo",
-            day: "2-digit", month: "2-digit", year: "numeric",
-            hour: "2-digit", minute: "2-digit",
-        }).format(d);
-    } catch { return dateStr; }
-}
-
-function statusConfig(status: string | undefined) {
-    switch (status) {
-        case "ativa":    return { cls: "status--ativa",    dot: "#34d399", label: "Ativa" };
-        case "inativa":  return { cls: "status--inativa",  dot: "var(--color-secondary)", label: "Inativa" };
-        case "cancelada":return { cls: "status--cancelada",dot: "#f87171", label: "Cancelada" };
-        default:         return { cls: "status--pendente", dot: "#fbbf24", label: status || "—" };
-    }
-}
 </script>
 
 <template>
@@ -153,7 +103,7 @@ function statusConfig(status: string | undefined) {
                                 :alt="mat.nome_completo"
                                 class="w-full h-full object-cover"
                             />
-                            <span v-else>{{ getInitial(mat.nome_completo) }}</span>
+                            <span v-else>{{ ctx.getInitial(mat.nome_completo) }}</span>
                         </div>
 
                         <!-- Nome + email -->
@@ -198,14 +148,14 @@ function statusConfig(status: string | undefined) {
                     <div class="person-footer">
                         <div
                             class="person-status"
-                            :class="statusConfig(mat.status).cls"
+                            :class="ctx.statusConfig(mat.status).cls"
                         >
-                            <div class="status-dot" :style="{ background: statusConfig(mat.status).dot }" />
-                            {{ statusConfig(mat.status).label }}
+                            <div class="status-dot" :style="{ background: ctx.statusConfig(mat.status).dot }" />
+                            {{ ctx.statusConfig(mat.status).label }}
                         </div>
                         <div class="person-date">
                             <span class="date-label">Matrícula em</span>
-                            <span class="date-value">{{ formatDateTime(mat.criado_em) }}</span>
+                            <span class="date-value">{{ ctx.formatDateTime(mat.criado_em) }}</span>
                         </div>
                     </div>
                 </div>

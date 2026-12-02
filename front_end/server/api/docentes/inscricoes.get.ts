@@ -1,4 +1,4 @@
-import { serverSupabaseClient } from "#supabase/server";
+import { requireAuthenticatedEntity } from "../../utils/authenticatedEntity";
 
 /**
  * GET /api/docentes/inscricoes?id_edital=X&pagina=1&limite=20
@@ -6,8 +6,8 @@ import { serverSupabaseClient } from "#supabase/server";
  * Retorna inscrições de um edital.
  */
 export default defineEventHandler(async (event) => {
-    const client = await serverSupabaseClient(event);
     const query = getQuery(event);
+    const { client } = await requireAuthenticatedEntity(event);
 
     const pagina = parseInt(query.pagina as string) || 1;
     const limite = parseInt(query.limite as string) || 20;

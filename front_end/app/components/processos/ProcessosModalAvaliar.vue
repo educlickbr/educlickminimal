@@ -1,68 +1,17 @@
 <script setup lang="ts">
-import { ref, watch, computed } from "vue";
+import type { ProcessosAvaliacaoContext } from "~/composables/processos/useProcessosAvaliacao";
 
-const props = defineProps<{
-    modelValue: boolean;
-    idInscricao: string;
-    /** Dados do inscrito do card (nome, status atuais) */
-    inscricaoData?: {
-        nome_completo?: string;
-        nome_display?: string;
-        status_dados?: string;
-        status_documentacao?: string;
-        status_candidatura?: string;
-    };
-}>();
-
-const emit = defineEmits<{
-    (e: "update:modelValue", v: boolean): void;
-    (e: "avaliado", dados: { campo: string; valor: string }): void;
-}>();
-
-const loading = ref(false);
-const statusDados = ref("pendente");
-const statusDocumentacao = ref("pendente");
-const statusCandidatura = ref("pendente");
-
-function fechar() {
-    emit("update:modelValue", false);
-}
-
-watch(
-    () => props.modelValue,
-    (aberto) => {
-        if (!aberto) return;
-        statusDados.value = props.inscricaoData?.status_dados || "pendente";
-        statusDocumentacao.value = props.inscricaoData?.status_documentacao || "pendente";
-        statusCandidatura.value = props.inscricaoData?.status_candidatura || "pendente";
-    },
-);
-
-async function avaliar(campo: string, valor: string) {
-    loading.value = true;
-    try {
-        const res = (await $fetch("/api/processos/avaliar", {
-            method: "POST",
-            body: { id_inscricao: props.idInscricao, campo, valor },
-        })) as any;
-
-        if (res?.success) {
-            if (campo === "status_dados") statusDados.value = valor;
-            if (campo === "status_documentacao") statusDocumentacao.value = valor;
-            if (campo === "status_candidatura") statusCandidatura.value = valor;
-            emit("avaliado", { campo, valor });
-        }
-    } catch (e: any) {
-        console.error("Erro ao avaliar:", e);
-    } finally {
-        loading.value = false;
-    }
-}
-
-function toggleStatus(campo: string, atual: string) {
-    const proximo = atual === "aprovado" ? "pendente" : "aprovado";
-    avaliar(campo, proximo);
-}
+const props = defineProps<{ ctx: ProcessosAvaliacaoContext }>();
+const {
+    modelValue,
+    inscricaoData,
+    loading,
+    statusDados,
+    statusDocumentacao,
+    statusCandidatura,
+    fechar,
+    toggleStatus,
+} = props.ctx;
 
 const STATUS_COLOR: Record<string, string> = {
     pendente: "bg-amber-500/10 border-amber-500/20 text-amber-400",

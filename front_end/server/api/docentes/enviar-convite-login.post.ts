@@ -1,4 +1,4 @@
-import { serverSupabaseClient } from "#supabase/server";
+import { requireAuthenticatedEntity } from "../../utils/authenticatedEntity";
 
 /**
  * POST /api/docentes/enviar-convite-login
@@ -8,6 +8,7 @@ import { serverSupabaseClient } from "#supabase/server";
  * O email e nome vêm do frontend (já carregados via RPC).
  */
 export default defineEventHandler(async (event) => {
+    await requireAuthenticatedEntity(event);
     const body = await readBody(event);
     const config = useRuntimeConfig();
 

@@ -18,6 +18,12 @@ export function useDocentesSelecao(idEntidade: () => string) {
     const limite = 20;
     const totalPaginas = computed(() => Math.ceil(total.value / limite) || 1);
 
+    function selecionarEdital(id: string) {
+        editalSelecionado.value = id;
+        pagina.value = 1;
+        void fetchInscricoes();
+    }
+
     // ── Fetch editais para dropdown ─────────────────────────
     async function fetchEditaisDropdown() {
         try {
@@ -95,6 +101,7 @@ export function useDocentesSelecao(idEntidade: () => string) {
         inscricoes,
         editaisDisponiveis,
         editalSelecionado,
+        selecionarEdital,
         pagina,
         total,
         totalPaginas,

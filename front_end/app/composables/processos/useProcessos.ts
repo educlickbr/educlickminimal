@@ -1,7 +1,8 @@
 import { ref, computed } from "vue";
 import { getSemestresParaDrop } from "~/utils/anoSemestre";
+import type { useProcessosCore } from "./useProcessosCore";
 
-export function useProcessos(idEntidade: () => string) {
+export function useProcessos(core: ReturnType<typeof useProcessosCore>) {
   // ── Estado ──────────────────────────────────────────────
   const loading = ref(false);
   const inscricoes = ref<any[]>([]);
@@ -35,12 +36,52 @@ export function useProcessos(idEntidade: () => string) {
       }));
   });
 
+  const inscricoesVisiveis = computed(() => {
+    if (!filtroPrograma.value) return inscricoes.value;
+    return inscricoes.value.filter(
+      (inscricao) => String(inscricao.id_programa) === filtroPrograma.value,
+    );
+  });
+
+  function getInitial(nome: string) {
+    return (nome || "?").charAt(0).toUpperCase();
+  }
+
+  function formatDateTime(dateStr: string) {
+    if (!dateStr) return "-";
+    try {
+      const date = new Date(dateStr);
+      if (Number.isNaN(date.getTime())) return dateStr;
+      return new Intl.DateTimeFormat("pt-BR", {
+        timeZone: "America/Sao_Paulo",
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      }).format(date);
+    } catch {
+      return dateStr;
+    }
+  }
+
+  function statusConfig(status: string | undefined) {
+    switch (status) {
+      case "aprovado":
+        return { dot: "#34d399", cls: "st--ok", label: "Aprovado" };
+      case "reprovado":
+        return { dot: "#f87171", cls: "st--bad", label: "Reprovado" };
+      default:
+        return { dot: "#fbbf24", cls: "st--pend", label: "Pendente" };
+    }
+  }
+
   // ── Fetch ───────────────────────────────────────────────
   async function fetchInscricoes(idArea?: string | null) {
     loading.value = true;
     try {
+      await core.garantirEntidade();
       const params: Record<string, string> = {
-        id_entidade: idEntidade(),
         pagina: String(pagina.value),
         limite: String(limite),
       };
@@ -106,8 +147,12 @@ export function useProcessos(idEntidade: () => string) {
     filtroAnoSemestre,
     filtroPrograma,
     filtroBusca,
+    inscricoesVisiveis,
     opcoesAnoSemestre,
     opcoesProgramas,
+    getInitial,
+    formatDateTime,
+    statusConfig,
     pagina,
     total,
     totalPaginas,

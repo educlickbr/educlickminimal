@@ -1,4 +1,4 @@
-import { serverSupabaseClient } from "#supabase/server";
+import { requireAuthenticatedEntity } from "../../utils/authenticatedEntity";
 
 /**
  * GET /api/matriculas/lista?id_entidade=X&pagina=1&limite=20&id_area=Y&ano_semestre=26Is&id_turma=Z&status=ativa&busca=termo
@@ -6,12 +6,11 @@ import { serverSupabaseClient } from "#supabase/server";
  * Retorna matrículas paginadas com dados do aluno, programa, área, turma e foto.
  */
 export default defineEventHandler(async (event) => {
-    const client = await serverSupabaseClient(event);
     const query = getQuery(event);
-
-    const id_entidade =
-        (query.id_entidade as string) ||
-        "00ca60ea-6667-482d-8a96-09b877707b08";
+    const { client, idEntidade } = await requireAuthenticatedEntity(
+        event,
+        typeof query.id_entidade === "string" ? query.id_entidade : null,
+    );
     const id_area = (query.id_area as string) || null;
     const ano_semestre = (query.ano_semestre as string) || null;
     const id_turma = (query.id_turma as string) || null;
@@ -21,7 +20,7 @@ export default defineEventHandler(async (event) => {
     const limite = parseInt(query.limite as string) || 20;
 
     const { data, error } = await client.rpc("aca_get_matriculas_filtradas", {
-        p_id_entidade: id_entidade,
+        p_id_entidade: idEntidade,
         p_id_area: id_area,
         p_ano_semestre: ano_semestre,
         p_id_turma: id_turma,

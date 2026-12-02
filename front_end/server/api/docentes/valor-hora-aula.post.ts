@@ -1,4 +1,4 @@
-import { serverSupabaseClient } from "#supabase/server";
+import { requireAuthenticatedEntity } from "../../utils/authenticatedEntity";
 
 /**
  * POST /api/docentes/valor-hora-aula
@@ -7,9 +7,9 @@ import { serverSupabaseClient } from "#supabase/server";
  * Atualiza o valor da hora/aula de um docente.
  */
 export default defineEventHandler(async (event) => {
-    const client = await serverSupabaseClient(event);
     const body = await readBody(event);
     const auth = event.context.user;
+    const { client } = await requireAuthenticatedEntity(event);
 
     const { data, error } = await client.rpc("aca_set_valor_hora_aula", {
         p_id: body.id,

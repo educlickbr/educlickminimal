@@ -1,4 +1,4 @@
-import { serverSupabaseClient } from "#supabase/server";
+import { requireAuthenticatedEntity } from "../../utils/authenticatedEntity";
 
 /**
  * POST /api/docentes/inscricoes
@@ -7,9 +7,9 @@ import { serverSupabaseClient } from "#supabase/server";
  * Avalia uma inscrição (aprovar/recusar/suplente).
  */
 export default defineEventHandler(async (event) => {
-    const client = await serverSupabaseClient(event);
     const body = await readBody(event);
     const auth = event.context.user;
+    const { client } = await requireAuthenticatedEntity(event);
 
     const { data, error } = await client.rpc("aca_avaliar_inscricao_docente", {
         p_id: body.id,

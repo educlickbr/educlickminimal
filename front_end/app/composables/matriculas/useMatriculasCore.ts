@@ -1,16 +1,28 @@
 import { ref } from "vue";
+import { useAppStore } from "~~/stores/app";
 
 /**
  * Core da página /matriculas — áreas, tabs e identidade da entidade.
  * Padrão idêntico ao useProcessosCore.ts.
  */
 export function useMatriculasCore() {
+    const store = useAppStore();
     const route = useRoute();
     const router = useRouter();
 
-    const fallbackId = "00ca60ea-6667-482d-8a96-09b877707b08";
-    const idEntidade = () =>
-        (route.query.id_entidade as string) || fallbackId;
+    function getEntidadeAtivaId(): string | null {
+        return store.entidade_ativa?.id || null;
+    }
+
+    async function garantirEntidade(): Promise<string> {
+        let id = getEntidadeAtivaId();
+        if (!id) {
+            await store.initSession();
+            id = getEntidadeAtivaId();
+        }
+        if (!id) throw new Error("Entidade ativa não encontrada");
+        return id;
+    }
 
     const loadingAreas = ref(true);
     const areas = ref<any[]>([]);
@@ -18,9 +30,8 @@ export function useMatriculasCore() {
     async function fetchAreas() {
         loadingAreas.value = true;
         try {
-            const res = (await $fetch("/api/matriculas", {
-                params: { id_entidade: idEntidade() },
-            })) as any;
+            await garantirEntidade();
+            const res = (await $fetch("/api/matriculas")) as any;
             if (res?.success && Array.isArray(res.itens)) {
                 areas.value = res.itens;
             }
@@ -28,6 +39,19 @@ export function useMatriculasCore() {
             console.error("Erro ao carregar áreas:", e);
         } finally {
             loadingAreas.value = false;
+        }
+    }
+
+    async function init() {
+        await garantirEntidade();
+        await fetchAreas();
+
+        const q = route.query.tab as string | undefined;
+        if (
+            q &&
+            (q === "todas" || areas.value.some((area: any) => area.id === q))
+        ) {
+            activeTab.value = q;
         }
     }
 
@@ -39,7 +63,9 @@ export function useMatriculasCore() {
     }
 
     return {
-        idEntidade,
+        getEntidadeAtivaId,
+        garantirEntidade,
+        init,
         loadingAreas,
         areas,
         activeTab,

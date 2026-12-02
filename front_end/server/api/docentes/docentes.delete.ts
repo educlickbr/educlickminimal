@@ -1,4 +1,4 @@
-import { serverSupabaseClient } from "#supabase/server";
+import { requireAuthenticatedEntity } from "../../utils/authenticatedEntity";
 
 /**
  * DELETE /api/docentes/docentes?id=X&ativo=false
@@ -6,7 +6,7 @@ import { serverSupabaseClient } from "#supabase/server";
  * Ativa/desativa um docente.
  */
 export default defineEventHandler(async (event) => {
-    const client = await serverSupabaseClient(event);
+    const { client } = await requireAuthenticatedEntity(event);
     const query = getQuery(event);
     const auth = event.context.user;
 

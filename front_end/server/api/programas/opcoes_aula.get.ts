@@ -1,16 +1,14 @@
 import { defineEventHandler, getQuery } from 'h3'
-import { serverSupabaseClient } from '#supabase/server'
+import { requireAuthenticatedEntity } from '../../utils/authenticatedEntity'
 
 export default defineEventHandler(async (event) => {
-  const client = await serverSupabaseClient(event)
   const query = getQuery(event)
 
-  const id_entidade = query.id_entidade as string
+  const { client, idEntidade } = await requireAuthenticatedEntity(
+    event,
+    typeof query.id_entidade === 'string' ? query.id_entidade : null,
+  )
   const id_ciclo = query.id_ciclo as string
-
-  if (!id_entidade) {
-    return { success: false, message: 'id_entidade é obrigatório' }
-  }
 
   try {
     let componentes: any[] = []
@@ -67,7 +65,7 @@ export default defineEventHandler(async (event) => {
       const { data: compEntidade } = await client
         .from('aca_componente')
         .select('id, nome_componente')
-        .eq('id_entidade', id_entidade)
+        .eq('id_entidade', idEntidade)
         .order('nome_componente')
 
       componentes = (compEntidade || []).map((c: any) => ({
@@ -81,7 +79,7 @@ export default defineEventHandler(async (event) => {
     const { data: docentesRaw } = await client
       .from('aca_docente')
       .select('id, id_user_expandido, user_expandido:id_user_expandido(nome_completo, email)')
-      .eq('id_entidade', id_entidade)
+      .eq('id_entidade', idEntidade)
 
     const docentesFormatados = (docentesRaw || []).map((d: any) => ({
       id: d.id,

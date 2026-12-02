@@ -1,9 +1,9 @@
 import { defineEventHandler, readBody } from 'h3'
-import { serverSupabaseClient } from '#supabase/server'
+import { requireAuthenticatedEntity } from '../../utils/authenticatedEntity'
 
 export default defineEventHandler(async (event) => {
-  const client = await serverSupabaseClient(event)
   const body = await readBody(event)
+  const { client, idEntidade } = await requireAuthenticatedEntity(event)
   const { id } = body
 
   if (!id) {
@@ -14,6 +14,7 @@ export default defineEventHandler(async (event) => {
     .from('aca_feriado')
     .delete()
     .eq('id', id)
+    .eq('id_entidade', idEntidade)
 
   if (error) return { success: false, message: error.message }
   return { success: true, message: 'Feriado excluído com sucesso' }

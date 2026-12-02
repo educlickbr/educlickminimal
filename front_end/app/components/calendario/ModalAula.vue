@@ -158,7 +158,7 @@
             <div class="ds-modal-footer flex items-center justify-between w-full">
                 <div>
                     <button
-                        v-if="aulaData?.status !== 'cancelada' && onCancelarAula"
+                        v-if="aulaData?.status !== 'cancelada'"
                         type="button"
                         @click="handleCancelar"
                         class="px-3.5 py-2 rounded-xl text-xs font-bold text-red-400 bg-red-500/10 border border-red-500/20 hover:bg-red-500/20 hover:border-red-500/30 transition-all flex items-center gap-1.5"
@@ -194,16 +194,19 @@
 <script setup lang="ts">
 import { ref, reactive, computed, watch } from "vue";
 import { useToast } from "~/composables/useToast";
-import { useAppStore } from "~~/stores/app";
 import BaseSelect from "~/components/global/BaseSelect.vue";
 
 const props = defineProps<{
     modelValue: boolean;
     aulaData: any;
     idEntidade: string | null;
-    onSaveDetails?: (payload: any) => Promise<boolean>;
-    onDividirAula?: (payload: any) => Promise<boolean>;
-    onCancelarAula?: (aula: any) => void;
+    componentes: any[];
+    docentes: any[];
+    atribuicoes: any[];
+    loadingOpcoes?: boolean;
+    onSaveDetails: (payload: any) => Promise<boolean>;
+    onDividirAula: (payload: any) => Promise<boolean>;
+    onCancelarAula: (aula: any) => void;
 }>();
 
 const emit = defineEmits<{
@@ -214,10 +217,6 @@ const emit = defineEmits<{
 const toast = useToast();
 const loading = ref(false);
 const loadingDividir = ref(false);
-
-const componentes = ref<any[]>([]);
-const docentes = ref<any[]>([]);
-const atribuicoes = ref<any[]>([]);
 
 const showDivisao = ref(false);
 const divisaoForm = reactive({
@@ -235,7 +234,7 @@ const form = reactive({
 const componentesSelectOptions = computed(() => {
     return [
         { value: null, label: "— Nenhum componente atribuído —" },
-        ...componentes.value.map((c: any) => ({
+        ...props.componentes.map((c: any) => ({
             value: c.id,
             label: c.label_enriquecido || c.nome_componente,
         })),
@@ -247,11 +246,11 @@ const docenteAutoNome = computed(() => {
         return props.aulaData.nome_docente;
     }
     if (!form.id_componente) return "";
-    const atr = atribuicoes.value.find(
+    const atr = props.atribuicoes.find(
         (a: any) => (a.id_componente === form.id_componente || a.id_modulo_componente === form.id_componente) && a.tipo === "titular",
     );
     if (!atr) return "";
-    const doc = docentes.value.find((d: any) => d.id === atr.id_docente);
+    const doc = props.docentes.find((d: any) => d.id === atr.id_docente);
     return doc ? doc.nome : "";
 });
 
@@ -266,7 +265,7 @@ const docentesSelectOptions = computed(() => {
 
     const substitutos: any[] = [];
 
-    docentes.value.forEach((d: any) => {
+    props.docentes.forEach((d: any) => {
         if (titularNome && d.nome === titularNome) return;
 
         substitutos.push({
@@ -290,39 +289,14 @@ watch(
             form.sub_turma = props.aulaData.sub_turma || null;
             showDivisao.value = false;
 
-            await fetchOpcoes();
         }
     },
     { immediate: true },
 );
 
-async function fetchOpcoes() {
-    const store = useAppStore();
-    const idEntidade =
-        props.idEntidade ||
-        (store as any).entidades?.[0]?.id ||
-        (store as any).company?.id;
-    if (!idEntidade) return;
-    try {
-        const res = (await $fetch("/api/programas/opcoes_aula", {
-            params: {
-                id_entidade: idEntidade,
-                id_ciclo: props.aulaData?.id_ciclo,
-            },
-        })) as any;
-        if (res?.success) {
-            componentes.value = res.componentes || [];
-            docentes.value = res.docentes || [];
-            atribuicoes.value = res.atribuicoes || [];
-        }
-    } catch (e: any) {
-        console.error("Erro ao buscar opções da aula:", e);
-    }
-}
-
 function onComponenteChange() {
     if (!form.id_docente_override && form.id_componente) {
-        const atr = atribuicoes.value.find(
+        const atr = props.atribuicoes.find(
             (a: any) => (a.id_componente === form.id_componente || a.id_modulo_componente === form.id_componente) && a.tipo === "titular",
         );
         if (atr) {
@@ -337,7 +311,7 @@ function formatDate(dateStr?: string) {
 }
 
 function handleCancelar() {
-    if (props.aulaData && props.onCancelarAula) {
+    if (props.aulaData) {
         emit("update:modelValue", false);
         props.onCancelarAula(props.aulaData);
     }
@@ -357,22 +331,10 @@ async function handleSave() {
             action: "atualizar_detalhes",
         };
 
-        if (props.onSaveDetails) {
-            const ok = await props.onSaveDetails(payload);
-            if (ok) {
+        const ok = await props.onSaveDetails(payload);
+        if (ok) {
                 emit("saved");
                 emit("update:modelValue", false);
-            }
-        } else {
-            const res = (await $fetch("/api/programas/aula", {
-                method: "PATCH",
-                body: payload,
-            })) as any;
-            if (res?.success) {
-                toast.showToast("Detalhes da aula salvos com sucesso!", { type: "success" });
-                emit("saved");
-                emit("update:modelValue", false);
-            }
         }
     } catch (e: any) {
         toast.showToast(e.message || "Erro ao salvar aula", { type: "error" });
@@ -393,22 +355,10 @@ async function handleDividir() {
             action: "dividir",
         };
 
-        if (props.onDividirAula) {
-            const ok = await props.onDividirAula(payload);
-            if (ok) {
+        const ok = await props.onDividirAula(payload);
+        if (ok) {
                 emit("saved");
                 emit("update:modelValue", false);
-            }
-        } else {
-            const res = (await $fetch("/api/programas/aula", {
-                method: "PATCH",
-                body: payload,
-            })) as any;
-            if (res?.success) {
-                toast.showToast("Aula dividida em Turma A e B com sucesso!", { type: "success" });
-                emit("saved");
-                emit("update:modelValue", false);
-            }
         }
     } catch (e: any) {
         toast.showToast(e.message || "Erro ao dividir aula", { type: "error" });

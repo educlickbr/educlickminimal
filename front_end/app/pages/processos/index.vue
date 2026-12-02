@@ -1,54 +1,12 @@
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
-import { useAppStore } from "~~/stores/app";
-import { useProcessosCore } from "~/composables/processos/useProcessosCore";
-import { useProcessos } from "~/composables/processos/useProcessos";
+import { onMounted } from "vue";
+import { useProcessosPage } from "~/composables/processos/useProcessosPage";
 
 definePageMeta({ layout: "base" });
 
-const store = useAppStore();
-const core = useProcessosCore();
-const ctx = useProcessos(core.idEntidade);
+const ctx = useProcessosPage();
 
-// Modal de detalhes
-const showModalDetalhes = ref(false);
-const selectedInscricaoId = ref("");
-
-function abrirDetalhes(id: string) {
-    selectedInscricaoId.value = id;
-    showModalDetalhes.value = true;
-}
-
-// Modal de avaliação
-const showModalAvaliar = ref(false);
-const avaliarInscricaoId = ref("");
-const avaliarInscricaoData = ref<any>({});
-
-function abrirAvaliar(id: string, dados: any) {
-    avaliarInscricaoId.value = id;
-    avaliarInscricaoData.value = dados;
-    showModalAvaliar.value = true;
-}
-
-function onAvaliado(dados: { campo: string; valor: string }) {
-    // Atualiza o item na lista de inscrições (reatividade instantânea)
-    const item = ctx.inscricoes.value.find(
-        (i: any) => i.id === avaliarInscricaoId.value,
-    );
-    if (item) {
-        (item as any)[dados.campo] = dados.valor;
-    }
-}
-
-onMounted(async () => {
-    if (!store.initialized) await store.initSession();
-    await core.fetchAreas();
-
-    const q = useRoute().query.tab as string | undefined;
-    if (q && (q === "todas" || core.areas.value.some((a: any) => a.id === q))) {
-        core.activeTab.value = q;
-    }
-});
+onMounted(ctx.init);
 </script>
 
 <template>
@@ -57,7 +15,7 @@ onMounted(async () => {
 
         <!-- Loading áreas -->
         <div
-            v-if="core.loadingAreas.value"
+            v-if="ctx.core.loadingAreas.value"
             class="py-16 flex flex-col items-center justify-center gap-4"
         >
             <div
@@ -71,7 +29,7 @@ onMounted(async () => {
         </div>
 
         <!-- Vazio -->
-        <div v-else-if="core.areas.value.length === 0" class="empty-state">
+        <div v-else-if="ctx.core.areas.value.length === 0" class="empty-state">
             <Icon
                 name="ph:buildings-light"
                 class="w-16 h-16 text-secondary/40 mb-4"
@@ -87,25 +45,18 @@ onMounted(async () => {
         <!-- Conteúdo -->
         <ProcessosTabInscritos
             v-else
-            :areas="core.areas.value"
-            :activeTab="core.activeTab.value"
-            :setActiveTab="core.setActiveTab"
             :ctx="ctx"
-            @verDetalhes="abrirDetalhes"
-            @avaliar="abrirAvaliar"
+            @verDetalhes="ctx.abrirDetalhes"
+            @avaliar="ctx.abrirAvaliacao"
         />
     </div>
 
     <ProcessosModalDetalhes
-        v-model="showModalDetalhes"
-        :idInscricao="selectedInscricaoId"
+        :ctx="ctx.detalhes"
     />
 
     <ProcessosModalAvaliar
-        v-model="showModalAvaliar"
-        :idInscricao="avaliarInscricaoId"
-        :inscricaoData="avaliarInscricaoData"
-        @avaliado="onAvaliado"
+        :ctx="ctx.avaliacao"
     />
 </template>
 

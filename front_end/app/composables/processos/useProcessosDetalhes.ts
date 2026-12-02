@@ -1,0 +1,106 @@
+import { ref } from "vue";
+
+export function useProcessosDetalhes() {
+  const modelValue = ref(false);
+  const idInscricao = ref("");
+  const loading = ref(false);
+  const erro = ref("");
+  const dados = ref<any>(null);
+  const fileLinks = ref<Record<string, string>>({});
+  const fileNames = ref<Record<string, string>>({});
+  const activeTab = ref(0);
+
+  function fechar() {
+    modelValue.value = false;
+  }
+
+  function setActiveTab(index: number) {
+    activeTab.value = index;
+  }
+
+  async function fetchFileUrls(res: any) {
+    const idsParaBuscar: { key: string; id_arquivo: string }[] = [];
+    for (const pergunta of res.perguntas || []) {
+      const pid = pergunta.pergunta_id;
+      const arquivoKey = pid + "_id_arquivo";
+      if (res.respostas?.[arquivoKey]) {
+        idsParaBuscar.push({
+          key: pid,
+          id_arquivo: res.respostas[arquivoKey],
+        });
+      }
+    }
+
+    await Promise.all(
+      idsParaBuscar.map(async ({ key, id_arquivo }) => {
+        try {
+          const signRes = (await $fetch("/api/r2/sign", {
+            params: { id: id_arquivo },
+          })) as any;
+          if (signRes.signedUrl) {
+            fileLinks.value[key] = signRes.signedUrl;
+            fileNames.value[key] = signRes.nomeOriginal || "Arquivo";
+          }
+        } catch {
+          // Arquivo indisponível não impede a leitura do restante da inscrição.
+        }
+      }),
+    );
+  }
+
+  async function abrir(id: string) {
+    idInscricao.value = id;
+    modelValue.value = true;
+    loading.value = true;
+    erro.value = "";
+    dados.value = null;
+    fileLinks.value = {};
+    fileNames.value = {};
+    activeTab.value = 0;
+
+    try {
+      const res = (await $fetch("/api/processos/detalhes", {
+        params: { id_inscricao: id },
+      })) as any;
+
+      if (!res?.success) {
+        erro.value = res?.message || "Erro ao carregar detalhes";
+        return;
+      }
+
+      dados.value = res;
+      await fetchFileUrls(res);
+    } catch (error: any) {
+      erro.value = error?.message || "Erro ao carregar detalhes";
+    } finally {
+      loading.value = false;
+    }
+  }
+
+  function isFileOrFoto(tipo: string) {
+    return tipo === "file" || tipo === "foto";
+  }
+
+  function formatarResposta(valor: any) {
+    if (valor === null || valor === undefined || valor === "") return "—";
+    return String(valor);
+  }
+
+  return {
+    modelValue,
+    idInscricao,
+    loading,
+    erro,
+    dados,
+    fileLinks,
+    fileNames,
+    activeTab,
+    abrir,
+    fechar,
+    setActiveTab,
+    isFileOrFoto,
+    formatarResposta,
+  };
+}
+
+export type ProcessosDetalhesContext = ReturnType<typeof useProcessosDetalhes>;

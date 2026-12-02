@@ -17,6 +17,12 @@ export function useDocentesCurriculos(idEntidade: () => string) {
     const limite = 20;
     const totalPaginas = computed(() => Math.ceil(total.value / limite) || 1);
 
+    function setFiltro(valor: string) {
+        filtro.value = valor;
+        pagina.value = 1;
+        void fetchPropostas();
+    }
+
     // ── Fetch ───────────────────────────────────────────────
     async function fetchPropostas() {
         loading.value = true;
@@ -109,6 +115,7 @@ export function useDocentesCurriculos(idEntidade: () => string) {
         loading,
         propostas,
         filtro,
+        setFiltro,
         pagina,
         total,
         totalPaginas,

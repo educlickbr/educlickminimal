@@ -4,7 +4,7 @@
 **Rota:** `/formularios`  
 **Fluxo:** banco de perguntas → configuração de formulários → builder drag-and-drop  
 **Data:** 2026-12-01  
-**Etapa:** implementação local aplicada; migration não aplicada no remoto
+**Etapa:** implementação validada; migrations aplicadas no remoto; pendências arquiteturais compartilhadas documentadas
 
 ## 1. Contrato local observado
 
@@ -76,8 +76,9 @@ e sem `PUBLIC`, `anon` ou `service_role` quando não houver caller legítimo.
 `20261201110000_harden_formularios_admin_acl.sql` e
 `20261201111000_add_frm_admin_read_rpc.sql` foram criadas com esse escopo.
 O builder usa a RPC de nome único `frm_get_form_config_admin`, evitando a
-ambiguidade do PostgREST entre overloads com parâmetros `DEFAULT`. Elas ainda
-não foram aplicadas ao banco remoto.
+ambiguidade do PostgREST entre overloads com parâmetros `DEFAULT`. As duas
+migrations foram aplicadas no banco remoto e a correção de overload foi
+validada no fluxo da página.
 
 A overload `frm_get_form_config(..., text)` é uma exceção pública real: é usada
 por inscrição/formulário pré-login e permanece `SECURITY DEFINER` até existir uma
@@ -147,15 +148,18 @@ em etapas após o contexto único estar correto.
    documentada e RLS/escopo equivalente.
 5. A tab de configurações reutiliza o contexto da página; não duplica resolução
    de entidade nem dispara fetch redundante sem necessidade.
-6. Typecheck e parser do Playwright passam; os testes autenticados de admin
-   ainda precisam ser executados.
+6. Typecheck, parser do Playwright e o fluxo autenticado de administração
+   passam; a matriz completa de acessos negativos continua como cobertura
+   complementar.
 7. Testes cobrem: acesso permitido, entidade errada, anon, troca de aba, criar/
    editar/excluir pergunta, criar/editar formulário e caminho público de leitura
    da configuração.
 
 ## 5. Estado
 
-As correções de código e a migration local foram criadas, mas nenhuma migration
-foi aplicada ao banco remoto. Typecheck e parser do Playwright passaram. Faltam
-o teste funcional autenticado da página, a revisão final da migration e a
-aplicação remota autorizada.
+As correções de código foram aplicadas e as migrations
+`20261201110000_harden_formularios_admin_acl.sql` e
+`20261201111000_add_frm_admin_read_rpc.sql` estão aplicadas no remoto. Typecheck,
+parser e o fluxo funcional autenticado foram validados. Permanecem como
+acompanhamento a matriz de acessos negativos e a revisão dos callers públicos
+da configuração pré-login.

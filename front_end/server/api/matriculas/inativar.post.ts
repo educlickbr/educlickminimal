@@ -1,4 +1,4 @@
-import { serverSupabaseClient } from "#supabase/server";
+import { requireAuthenticatedEntity } from "../../utils/authenticatedEntity";
 
 /**
  * POST /api/matriculas/inativar
@@ -7,8 +7,8 @@ import { serverSupabaseClient } from "#supabase/server";
  * Body: { id: UUID, status: 'inativa' | 'cancelada' | 'ativa' }
  */
 export default defineEventHandler(async (event) => {
-    const client = await serverSupabaseClient(event);
     const body = await readBody(event);
+    const { client } = await requireAuthenticatedEntity(event);
 
     const id = body?.id as string;
     const status = (body?.status as string) || "inativa";

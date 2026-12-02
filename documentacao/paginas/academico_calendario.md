@@ -40,9 +40,9 @@ server/api/calendario/
 |---|---|
 | `GET/POST/DELETE /api/calendario/feriados` | Exclusivo |
 | `GET/POST/DELETE /api/calendario/eventos` | Exclusivo |
-| `GET /api/programas` | Global |
-| `GET /api/programas/calendario` | Global |
-| `PATCH /api/programas/aula` | Global |
+| `GET /api/programas` | Compartilhado, sessão/entidade autenticada |
+| `GET /api/programas/calendario` | Compartilhado, sessão/entidade autenticada |
+| `PATCH /api/programas/aula` | Compartilhado, sessão/entidade autenticada |
 
 ### Layout das timelines (Feriados + Eventos)
 
@@ -81,7 +81,7 @@ Restaurado do commit `43eabb3`. Características:
 | Layout Feriados (timeline) | ✅ Restaurado |
 | Layout Eventos (timeline) | ✅ Restaurado |
 | Layout Calendário (grid rico) | ✅ Restaurado |
-| Modais com `onSave` no composable | ⚠️ Pendente |
+| Modais com `onSave` no composable | ✅ |
 
 ---
 
@@ -110,7 +110,11 @@ A aba **Calendário** possui um dropdown que carrega a lista de `aca_programa` d
 
 ### RPC `aca_get_calendario_programa` (v1 → v2)
 
-Toda a lógica de busca de dados do calendário foi centralizada numa única RPC com `SECURITY INVOKER`. A RPC retorna um array `itens` unificado com o campo `_tipo` discriminando cada registro:
+A lógica de busca de dados do calendário está centralizada numa única RPC que
+retorna um array `itens` unificado com o campo `_tipo` discriminando cada
+registro. No remoto, essa RPC permanece como exceção legada `SECURITY DEFINER`,
+com `search_path = public, pg_temp` e callers `anon`/`authenticated`/`service_role`;
+ela não foi convertida mecanicamente nesta rodada.
 
 | `_tipo` | Fonte | Campos-chave |
 |---|---|---|

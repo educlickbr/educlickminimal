@@ -34,7 +34,9 @@ app/composables/docentes/
 ├── useDocentesEditais.ts                                       ← CRUD editais + forms
 ├── useDocentesSelecao.ts                                       ← inscrições + avaliação
 ├── useDocentesLista.ts                                         ← docentes + vínculos
-└── useDocentesCurriculos.ts                                    ← propostas espontâneas
+├── useDocentesCurriculos.ts                                    ← propostas espontâneas
+├── useDocentesAcoes.ts                                         ← ações administrativas da aba docentes
+└── useDocentesCadastroApi.ts                                   ← CEP, cadastro e detalhes
 server/api/docentes/
 ├── editais.get.ts / .post.ts / .delete.ts                      ← CRUD editais
 ├── editais-dropdown.get.ts                                     ← editais para dropdown
@@ -80,6 +82,7 @@ supabase/migrations/
 ├── 20260713100023_add_tem_conta_to_docentes.sql                ← coluna tem_conta
 ├── 20260713100024_fix_entidade_cadastro_manual.sql             ← fix entidade
 └── 20260713100030-42 (demais migrations de auth/public)        ← fluxo público
+20261202100000_harden_docentes_vertical.sql                     ← migration aplicada da fatia atual
 ```
 
 ---
@@ -149,7 +152,8 @@ Cadastro manual:
 
 Detalhes:
   GET /api/docentes/docente-detalhes?id_docente=X
-    → user_expandido + respostas do docente
+    → RPC `aca_get_docente_detalhes_admin`
+    → user_expandido + respostas do docente sob RLS
 
 Atualizar dados:
   POST /api/docentes/atualizar-dados { id_docente, respostas }
@@ -376,6 +380,17 @@ email_verificado                  -- BOOLEAN
 ---
 
 ## Histórico de Mudanças
+
+### 2026-12-02 — Auditoria vertical e hardening
+- BFFs administrativos passaram a validar sessão e entidade resolvida pelo
+  domínio, mantendo `id_entidade` do cliente somente como asserção.
+- Detalhes do docente passaram a usar `aca_get_docente_detalhes_admin` como
+  RPC `SECURITY INVOKER`, preservando o retorno usado pela tela.
+- Componentes passaram a delegar carregamento e ações aos composables.
+- Migration `20261202100000_harden_docentes_vertical.sql` aplicada no remoto;
+  typecheck, build e smoke foram aprovados.
+- O mismatch de hidratação do shell compartilhado permanece como pendência
+  transversal, fora do domínio desta página.
 
 ### 2026-07-14 a 2026-07-20 — Criação do módulo
 

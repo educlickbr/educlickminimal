@@ -63,7 +63,7 @@ export default defineConfig({
         storageState: 'playwright/.auth/admin.json',
       },
       dependencies: ['setup'],
-      testMatch: /admin\.smoke\.spec\.ts/,
+      testMatch: /admin(?:\.real)?\.smoke\.spec\.ts/,
     },
     {
       name: 'aluno',

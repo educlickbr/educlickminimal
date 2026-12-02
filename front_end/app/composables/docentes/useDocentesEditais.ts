@@ -6,6 +6,28 @@ import { ref } from "vue";
 export function useDocentesEditais(idEntidade: () => string) {
     const loading = ref(false);
     const editais = ref<any[]>([]);
+    const formsDisponiveis = ref<any[]>([]);
+    const loadingForms = ref(false);
+
+    async function fetchFormularios() {
+        const id = idEntidade();
+        if (!id) return;
+        loadingForms.value = true;
+        try {
+            const res = (await $fetch("/api/docentes/formularios-disponiveis", {
+                params: {
+                    id_entidade: id,
+                    tipo_proc: "seletivo",
+                    tipo_cand: "docente",
+                },
+            })) as any;
+            formsDisponiveis.value = res?.itens || [];
+        } catch {
+            formsDisponiveis.value = [];
+        } finally {
+            loadingForms.value = false;
+        }
+    }
 
     async function fetchEditais() {
         loading.value = true;
@@ -60,6 +82,9 @@ export function useDocentesEditais(idEntidade: () => string) {
     return {
         loading,
         editais,
+        formsDisponiveis,
+        loadingForms,
+        fetchFormularios,
         fetchEditais,
         salvarEdital,
         excluirEdital,

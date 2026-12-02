@@ -1,4 +1,4 @@
-import { serverSupabaseClient } from "#supabase/server";
+import { requireAuthenticatedEntity } from "../../utils/authenticatedEntity";
 
 /**
  * POST /api/docentes/gerar-codigo
@@ -8,7 +8,7 @@ import { serverSupabaseClient } from "#supabase/server";
  * Retorna o código (para admin repassar ao docente).
  */
 export default defineEventHandler(async (event) => {
-    const client = await serverSupabaseClient(event);
+    const { client } = await requireAuthenticatedEntity(event);
     const body = await readBody(event);
 
     const { data, error } = await client.rpc("aca_gerar_codigo_verificacao", {

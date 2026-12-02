@@ -1,4 +1,4 @@
-import { serverSupabaseClient } from "#supabase/server";
+import { requireAuthenticatedEntity } from "../../utils/authenticatedEntity";
 
 /**
  * POST /api/docentes/vinculos
@@ -7,9 +7,9 @@ import { serverSupabaseClient } from "#supabase/server";
  * Salva lote de vínculos (substitui todos).
  */
 export default defineEventHandler(async (event) => {
-    const client = await serverSupabaseClient(event);
     const body = await readBody(event);
     const auth = event.context.user;
+    const { client } = await requireAuthenticatedEntity(event);
 
     const { data, error } = await client.rpc("aca_upsert_vinculos_docente", {
         p_id_docente: body.id_docente,

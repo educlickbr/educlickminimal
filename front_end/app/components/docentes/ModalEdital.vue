@@ -64,7 +64,7 @@
                     <label class="text-[10px] font-black uppercase tracking-widest text-secondary/60">
                         Formulário de Inscrição
                     </label>
-                    <div v-if="loadingForms" class="text-[10px] text-secondary/50 py-2">
+                    <div v-if="props.loadingForms" class="text-[10px] text-secondary/50 py-2">
                         Carregando formulários...
                     </div>
                     <select
@@ -74,7 +74,7 @@
                     >
                         <option value="">Sem formulário</option>
                         <option
-                            v-for="f in formsDisponiveis"
+                        v-for="f in props.formsDisponiveis"
                             :key="f.area_id || f.programa_id || 'global'"
                             :value="f.area_id || f.programa_id || 'global'"
                         >
@@ -82,7 +82,7 @@
                         </option>
                     </select>
                     <div
-                        v-if="!loadingForms && formsDisponiveis.length === 0"
+                        v-if="!props.loadingForms && props.formsDisponiveis.length === 0"
                         class="text-[10px] font-bold text-amber-400 bg-amber-500/10 border border-amber-500/20 rounded-lg px-3 py-2 mt-1"
                     >
                         ⚠ Nenhum formulário de processo seletivo para docentes encontrado.
@@ -161,30 +161,10 @@ const props = defineProps<{
     modelValue: boolean;
     edital?: any | null;
     idEntidade: string;
+    formsDisponiveis: any[];
+    loadingForms: boolean;
     onSave: (dados: any) => Promise<boolean>;
 }>();
-
-const formsDisponiveis = ref<any[]>([]);
-const loadingForms = ref(false);
-
-async function fetchForms() {
-    if (!props.idEntidade) return;
-    loadingForms.value = true;
-    try {
-        const res = (await $fetch("/api/docentes/formularios-disponiveis", {
-            params: {
-                id_entidade: props.idEntidade,
-                tipo_proc: "seletivo",
-                tipo_cand: "docente",
-            },
-        })) as any;
-        formsDisponiveis.value = res?.itens || [];
-    } catch {
-        formsDisponiveis.value = [];
-    } finally {
-        loadingForms.value = false;
-    }
-}
 
 const emit = defineEmits<{
     (e: "update:modelValue", v: boolean): void;
@@ -226,7 +206,6 @@ watch(
                 };
             }
             error.value = "";
-            void fetchForms();
         }
     },
 );

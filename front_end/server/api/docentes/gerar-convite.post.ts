@@ -1,4 +1,4 @@
-import { serverSupabaseClient } from "#supabase/server";
+import { requireAuthenticatedEntity } from "../../utils/authenticatedEntity";
 
 /**
  * POST /api/docentes/gerar-convite
@@ -9,12 +9,15 @@ import { serverSupabaseClient } from "#supabase/server";
  * via POST /api/docentes/enviar-convite.
  */
 export default defineEventHandler(async (event) => {
-    const client = await serverSupabaseClient(event);
     const body = await readBody(event);
     const auth = event.context.user;
+    const { client, idEntidade } = await requireAuthenticatedEntity(
+        event,
+        typeof body.id_entidade === "string" ? body.id_entidade : null,
+    );
 
     const { data, error } = await client.rpc("aca_gerar_convite_docente", {
-        p_id_entidade: body.id_entidade,
+        p_id_entidade: idEntidade,
         p_email: body.email || null,
         p_criado_por: auth?.id || null,
     } as any);

@@ -1,4 +1,4 @@
-import { serverSupabaseClient } from "#supabase/server";
+import { requireAuthenticatedEntity } from "../../utils/authenticatedEntity";
 
 /**
  * GET /api/docentes/editais?id_entidade=X
@@ -6,11 +6,14 @@ import { serverSupabaseClient } from "#supabase/server";
  * Retorna lista de editais com contagem de inscrições.
  */
 export default defineEventHandler(async (event) => {
-    const client = await serverSupabaseClient(event);
     const query = getQuery(event);
+    const { client, idEntidade } = await requireAuthenticatedEntity(
+        event,
+        typeof query.id_entidade === "string" ? query.id_entidade : null,
+    );
 
     const { data, error } = await client.rpc("aca_get_editais_docente", {
-        p_id_entidade: query.id_entidade as string,
+        p_id_entidade: idEntidade,
     } as any);
 
     if (error) {

@@ -2,16 +2,14 @@
 definePageMeta({ layout: "base" });
 
 import { useMeusProcessos } from "~/composables/meus-processos/useMeusProcessos";
+import { useProcessosDetalhes } from "~/composables/processos/useProcessosDetalhes";
 
 const ctx = useMeusProcessos();
+const detalhesCtx = useProcessosDetalhes();
 
 // Modal de Detalhes (reaproveitado de processos)
-const showDetalhes = ref(false);
-const detalhesId = ref<string | null>(null);
-
 function verDetalhes(id: string) {
-    detalhesId.value = id;
-    showDetalhes.value = true;
+    void detalhesCtx.abrir(id);
 }
 
 async function irParaMatricula(insc: any) {
@@ -276,8 +274,7 @@ const paginasVisiveis = computed(() => {
 
         <!-- Modal Detalhes (reaproveitado) -->
         <ProcessosModalDetalhes
-            v-model="showDetalhes"
-            :idInscricao="detalhesId || ''"
+            :ctx="detalhesCtx"
         />
     </div>
 </template>

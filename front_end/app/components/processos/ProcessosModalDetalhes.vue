@@ -1,95 +1,20 @@
 <script setup lang="ts">
-import { ref, watch } from "vue";
+import type { ProcessosDetalhesContext } from "~/composables/processos/useProcessosDetalhes";
 
-const props = defineProps<{
-    modelValue: boolean;
-    idInscricao: string;
-}>();
-
-const emit = defineEmits(["update:modelValue"]);
-
-const loading = ref(false);
-const erro = ref("");
-const dados = ref<any>(null);
-const fileLinks = ref<Record<string, string>>({});
-const fileNames = ref<Record<string, string>>({});
-const activeTab = ref(0);
-
-function setActiveTab(i: number) {
-    activeTab.value = i;
-}
-
-function fechar() {
-    emit("update:modelValue", false);
-}
-
-watch(
-    () => props.modelValue,
-    async (aberto) => {
-        if (!aberto) return;
-        loading.value = true;
-        erro.value = "";
-        dados.value = null;
-        fileLinks.value = {};
-        fileNames.value = {};
-        activeTab.value = 0;
-
-        try {
-            const res = (await $fetch("/api/processos/detalhes", {
-                params: { id_inscricao: props.idInscricao },
-            })) as any;
-
-            if (!res?.success) {
-                erro.value = res?.message || "Erro ao carregar detalhes";
-                return;
-            }
-            dados.value = res;
-            await fetchFileUrls(res);
-        } catch (e: any) {
-            erro.value = e?.message || "Erro ao carregar detalhes";
-        } finally {
-            loading.value = false;
-        }
-    },
-);
-
-async function fetchFileUrls(res: any) {
-    const idsParaBuscar: { key: string; id_arquivo: string }[] = [];
-    for (const pergunta of res.perguntas || []) {
-        const pid = pergunta.pergunta_id;
-        const arquivoKey = pid + "_id_arquivo";
-        if (res.respostas?.[arquivoKey]) {
-            idsParaBuscar.push({
-                key: pid,
-                id_arquivo: res.respostas[arquivoKey],
-            });
-        }
-    }
-    if (idsParaBuscar.length === 0) return;
-    const promessas = idsParaBuscar.map(async ({ key, id_arquivo }) => {
-        try {
-            const signRes = (await $fetch("/api/r2/sign", {
-                params: { id: id_arquivo },
-            })) as any;
-            if (signRes.signedUrl) {
-                fileLinks.value[key] = signRes.signedUrl;
-                fileNames.value[key] = signRes.nomeOriginal || "Arquivo";
-            }
-        } catch {
-            /* ignora */
-        }
-    });
-    await Promise.all(promessas);
-}
-
-function isFileOrFoto(tipo: string) {
-    return tipo === "file" || tipo === "foto";
-}
-
-function formatarResposta(valor: any) {
-    if (valor === null || valor === undefined || valor === "") return "—";
-    return String(valor);
-}
+const props = defineProps<{ ctx: ProcessosDetalhesContext }>();
+const {
+    modelValue,
+    loading,
+    erro,
+    dados,
+    fileLinks,
+    fileNames,
+    activeTab,
+    fechar,
+    setActiveTab,
+    isFileOrFoto,
+    formatarResposta,
+} = props.ctx;
 </script>
 
 <template>

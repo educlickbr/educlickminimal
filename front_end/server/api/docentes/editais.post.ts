@@ -1,4 +1,4 @@
-import { serverSupabaseClient } from "#supabase/server";
+import { requireAuthenticatedEntity } from "../../utils/authenticatedEntity";
 
 /**
  * POST /api/docentes/editais
@@ -7,12 +7,15 @@ import { serverSupabaseClient } from "#supabase/server";
  * Cria ou atualiza um edital.
  */
 export default defineEventHandler(async (event) => {
-    const client = await serverSupabaseClient(event);
     const body = await readBody(event);
     const auth = event.context.user;
+    const { client, idEntidade } = await requireAuthenticatedEntity(
+        event,
+        typeof body.id_entidade === "string" ? body.id_entidade : null,
+    );
 
     const { data, error } = await client.rpc("aca_upsert_edital_docente", {
-        p_id_entidade: body.id_entidade,
+        p_id_entidade: idEntidade,
         p_nome: body.nome,
         p_descricao: body.descricao || null,
         p_data_ini: body.data_ini || null,

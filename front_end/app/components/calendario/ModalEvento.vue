@@ -129,16 +129,13 @@
 </template>
 
 <script setup lang="ts">
-import { useAppStore } from "~~/stores/app";
-import { useToast } from "~/composables/useToast";
-
 const props = defineProps<{
     modelValue: boolean;
     isEdit?: boolean;
     eventoId?: string | null;
     initialData?: any | null;
     idEntidade?: string | null;
-    onSave?: (payload: any) => Promise<boolean>;
+    onSave: (payload: any) => Promise<boolean>;
 }>();
 
 const emit = defineEmits<{
@@ -146,8 +143,6 @@ const emit = defineEmits<{
     saved: [];
 }>();
 
-const store = useAppStore();
-const toast = useToast();
 const loading = ref(false);
 
 const formEvento = reactive({
@@ -223,45 +218,17 @@ async function handleSave() {
 
     loading.value = true;
     try {
-        const id_entidade =
-            props.idEntidade ||
-            (store as any).entidades?.[0]?.id ||
-            (store as any).company?.id;
-
-        const payload = {
+        const success = await props.onSave({
             ...formEvento,
             data_fim: calculatedDataFim.value,
-            id_entidade,
-            usuario_id: store.user_expandido_id,
-        };
-
-        if (props.onSave) {
-            const success = await props.onSave(payload);
-            if (success) {
-                emit("saved");
-                emit("update:modelValue", false);
-            }
-        } else {
-            const res = (await $fetch("/api/calendario/eventos", {
-                method: "POST",
-                body: payload,
-            })) as any;
-
-            if (res?.success) {
-                toast.showToast(
-                    formEvento.id
-                        ? "Evento atualizado!"
-                        : "Evento criado com sucesso!",
-                    { type: "success" },
-                );
-                emit("saved");
-                emit("update:modelValue", false);
-            }
-        }
-    } catch (e: any) {
-        toast.showToast(e.message || "Erro ao salvar evento", {
-            type: "error",
+            id_entidade: props.idEntidade,
         });
+        if (success) {
+            emit("saved");
+            emit("update:modelValue", false);
+        }
+    } catch {
+        // O composable já exibe a mensagem de erro com o toast do contexto.
     } finally {
         loading.value = false;
     }

@@ -1,4 +1,4 @@
-import { serverSupabaseClient } from "#supabase/server";
+import { requireAuthenticatedEntity } from "../../utils/authenticatedEntity";
 
 /**
  * POST /api/docentes/atualizar-dados
@@ -7,9 +7,12 @@ import { serverSupabaseClient } from "#supabase/server";
  * Atualiza dados do docente (valor_hora_aula + respostas globais).
  */
 export default defineEventHandler(async (event) => {
-    const client = await serverSupabaseClient(event);
     const body = await readBody(event);
     const auth = event.context.user;
+    const { client, idEntidade } = await requireAuthenticatedEntity(
+        event,
+        typeof body.id_entidade === "string" ? body.id_entidade : null,
+    );
 
     if (!body.id_docente || !body.id_user_expandido) {
         throw createError({ statusCode: 400, message: "Dados incompletos." });
@@ -29,7 +32,7 @@ export default defineEventHandler(async (event) => {
         for (const [perguntaId, resposta] of Object.entries(body.respostas)) {
             if (resposta) {
                 await client.rpc("aca_upsert_resposta_form", {
-                    p_id_entidade: body.id_entidade,
+                    p_id_entidade: idEntidade,
                     p_id_user_expandido: body.id_user_expandido,
                     p_id_pergunta: perguntaId,
                     p_resposta: resposta,

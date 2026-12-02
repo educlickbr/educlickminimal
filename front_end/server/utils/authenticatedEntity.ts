@@ -60,3 +60,35 @@ export async function requireAuthenticatedEntity(
 
   return { client, user, idEntidade }
 }
+
+/**
+ * Resolve the business identity associated with the authenticated session.
+ *
+ * Audit columns in the application reference `user_expandido.id`; they must
+ * not be populated from a client-provided auth id or an arbitrary request
+ * body field.
+ */
+export async function requireAuthenticatedUserExpandidoId(
+  client: any,
+  user: any,
+): Promise<string> {
+  const authId = String(user?.id || user?.sub || "").trim()
+  if (!authId) {
+    throw createError({ statusCode: 401, message: "Usuário não autenticado" })
+  }
+
+  const { data, error } = await (client.rpc as any)(
+    "nxt_get_user_session_v2",
+    { p_auth_id: authId },
+  )
+  const userExpandidoId = String((data as any)?.usuario?.id || "").trim()
+
+  if (error || !userExpandidoId) {
+    throw createError({
+      statusCode: 403,
+      message: "Identidade user_expandido não encontrada para esta sessão",
+    })
+  }
+
+  return userExpandidoId
+}

@@ -1,65 +1,18 @@
 <script setup lang="ts">
-import { computed, watch } from "vue";
-import type { useProcessos } from "~/composables/processos/useProcessos";
+import type { ProcessosPageContext } from "~/composables/processos/useProcessosPage";
 
-const props = defineProps<{
-    areas: any[];
-    activeTab: string;
-    setActiveTab: (k: string) => void;
-    ctx: ReturnType<typeof useProcessos>;
-}>();
+const props = defineProps<{ ctx: ProcessosPageContext }>();
+const areas = props.ctx.core.areas;
+const activeTab = props.ctx.core.activeTab;
+const setActiveTab = props.ctx.core.setActiveTab;
+const ctx = props.ctx.lista;
+const inscricoesVisiveis = ctx.inscricoesVisiveis;
 
 const emit = defineEmits<{
     (e: "verDetalhes", idInscricao: string): void;
     (e: "avaliar", idInscricao: string, dados: any): void;
 }>();
 
-const inscricoesVisiveis = computed(() => {
-    const lista = props.ctx.inscricoes.value;
-    if (!props.ctx.filtroPrograma.value) return lista;
-    return lista.filter(
-        (i: any) => String(i.id_programa) === props.ctx.filtroPrograma.value,
-    );
-});
-
-watch(
-    [() => props.activeTab, props.ctx.filtroAnoSemestre, props.ctx.filtroBusca, props.ctx.pagina],
-    () => {
-        const areaId = props.activeTab === "todas" ? null : props.activeTab;
-        props.ctx.fetchInscricoes(areaId);
-    },
-    { immediate: true },
-);
-
-watch(
-    [() => props.activeTab, props.ctx.filtroAnoSemestre, props.ctx.filtroBusca],
-    () => { props.ctx.pagina.value = 1; },
-);
-
-function getInitial(nome: string) {
-    return (nome || "?").charAt(0).toUpperCase();
-}
-
-function formatDateTime(dateStr: string) {
-    if (!dateStr) return "-";
-    try {
-        const d = new Date(dateStr);
-        if (isNaN(d.getTime())) return dateStr;
-        return new Intl.DateTimeFormat("pt-BR", {
-            timeZone: "America/Sao_Paulo",
-            day: "2-digit", month: "2-digit", year: "numeric",
-            hour: "2-digit", minute: "2-digit",
-        }).format(d);
-    } catch { return dateStr; }
-}
-
-function statusConfig(status: string | undefined) {
-    switch (status) {
-        case "aprovado":  return { dot: "#34d399", cls: "st--ok",  label: "Aprovado" };
-        case "reprovado": return { dot: "#f87171", cls: "st--bad", label: "Reprovado" };
-        default:          return { dot: "#fbbf24", cls: "st--pend",label: "Pendente" };
-    }
-}
 </script>
 
 <template>
@@ -137,7 +90,7 @@ function statusConfig(status: string | undefined) {
                                 :alt="insc.nome_completo"
                                 class="w-full h-full object-cover"
                             />
-                            <span v-else>{{ getInitial(insc.nome_completo) }}</span>
+                            <span v-else>{{ ctx.getInitial(insc.nome_completo) }}</span>
                         </div>
 
                         <div class="person-identity">
@@ -176,22 +129,22 @@ function statusConfig(status: string | undefined) {
                     <!-- Footer: badges de status + data -->
                     <div class="person-footer">
                         <div class="status-row">
-                            <div class="person-status" :class="statusConfig(insc.status_dados).cls">
-                                <div class="status-dot" :style="{ background: statusConfig(insc.status_dados).dot }" />
+                            <div class="person-status" :class="ctx.statusConfig(insc.status_dados).cls">
+                                <div class="status-dot" :style="{ background: ctx.statusConfig(insc.status_dados).dot }" />
                                 Dados
                             </div>
-                            <div class="person-status" :class="statusConfig(insc.status_documentacao).cls">
-                                <div class="status-dot" :style="{ background: statusConfig(insc.status_documentacao).dot }" />
+                            <div class="person-status" :class="ctx.statusConfig(insc.status_documentacao).cls">
+                                <div class="status-dot" :style="{ background: ctx.statusConfig(insc.status_documentacao).dot }" />
                                 Docs
                             </div>
-                            <div class="person-status" :class="statusConfig(insc.status_candidatura).cls">
-                                <div class="status-dot" :style="{ background: statusConfig(insc.status_candidatura).dot }" />
+                            <div class="person-status" :class="ctx.statusConfig(insc.status_candidatura).cls">
+                                <div class="status-dot" :style="{ background: ctx.statusConfig(insc.status_candidatura).dot }" />
                                 Candidatura
                             </div>
                         </div>
                         <div class="person-date">
                             <span class="date-label">Inscrito em</span>
-                            <span class="date-value">{{ formatDateTime(insc.criado_em) }}</span>
+                            <span class="date-value">{{ ctx.formatDateTime(insc.criado_em) }}</span>
                         </div>
                     </div>
                 </div>

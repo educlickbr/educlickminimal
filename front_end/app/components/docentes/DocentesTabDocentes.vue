@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ref } from "vue";
 import type { UseDocentesListaReturn } from "~/composables/docentes/useDocentesLista";
+import { useDocentesAcoes } from "~/composables/docentes/useDocentesAcoes";
 
 const props = defineProps<{
     ctx: UseDocentesListaReturn;
@@ -13,188 +13,38 @@ const emit = defineEmits<{
     (e: "editar-vinculos", docente: any): void;
 }>();
 
-// ── Código de verificação ───────────────────────────
-const showCodigoModal = ref(false);
-const codigoGerado = ref("");
-const codigoExpira = ref("");
-const codigoDocenteNome = ref("");
-const generatingCodigo = ref(false);
-const codigoError = ref("");
-
-async function gerarCodigo(docente: any) {
-    generatingCodigo.value = true;
-    codigoError.value = "";
-    codigoDocenteNome.value = docente.nome_completo;
-    try {
-        const res = (await $fetch("/api/docentes/gerar-codigo", {
-            method: "POST",
-            body: { id_user_expandido: docente.id_user_expandido },
-        })) as any;
-        if (res?.success) {
-            codigoGerado.value = res.codigo;
-            codigoExpira.value = res.expira_em || "30 min";
-            showCodigoModal.value = true;
-        } else {
-            codigoError.value = res?.message || "Erro ao gerar código.";
-        }
-    } catch (e: any) {
-        codigoError.value = e?.message || "Erro ao gerar código.";
-    } finally {
-        generatingCodigo.value = false;
-    }
-}
-
-// ── Link de autocadastro ────────────────────────────
-const showLinkModal = ref(false);
-const generatedLink = ref("");
-const generatingLink = ref(false);
-const linkError = ref("");
-const linkCopied = ref(false);
-const linkConviteId = ref("");
-const linkEmail = ref("");
-const linkNome = ref("");
-const showLinkForm = ref(false);
-const sendingInvite = ref(false);
-const inviteSent = ref(false);
-
-// ── Convidar docente p/ login ─────────────────────────
-const convidando = ref<string | null>(null);
-
-async function convidarDocente(docente: any) {
-    convidando.value = docente.id;
-    try {
-        const res = (await $fetch("/api/docentes/enviar-convite-login", {
-            method: "POST",
-            body: {
-                id_docente: docente.id,
-                email: docente.email,
-                nome: docente.nome_completo,
-            },
-        })) as any;
-        if (res?.success) {
-            // Feedback: toast simples
-            console.log("Convite enviado para", docente.email);
-        }
-    } catch {
-        // silent
-    } finally {
-        convidando.value = null;
-    }
-}
-
-async function gerarLink() {
-    linkEmail.value = "";
-    linkNome.value = "";
-    showLinkForm.value = true;
-}
-
-async function confirmarGerarLink() {
-    generatingLink.value = true;
-    linkError.value = "";
-    linkCopied.value = false;
-    inviteSent.value = false;
-    try {
-        const res = (await $fetch("/api/docentes/gerar-convite", {
-            method: "POST",
-            body: {
-                id_entidade: props.idEntidade,
-                email: linkEmail.value.trim() || null,
-            },
-        })) as any;
-        if (res?.success) {
-            const origin = window.location.origin;
-            generatedLink.value = `${origin}/cadastro-docente/${res.token}`;
-            linkConviteId.value = res.id;
-
-            // Se tiver email, já envia o link automaticamente
-            if (linkEmail.value.trim()) {
-                try {
-                    await $fetch("/api/docentes/enviar-convite", {
-                        method: "POST",
-                        body: {
-                            email: linkEmail.value,
-                            nome: linkNome.value || "",
-                            link: generatedLink.value,
-                            token: res.token,
-                        },
-                    });
-                    inviteSent.value = true;
-                } catch {
-                    // webhook pode falhar, mas o link foi gerado
-                }
-            }
-
-            showLinkForm.value = false;
-            showLinkModal.value = true;
-        } else {
-            linkError.value = "Erro ao gerar link.";
-        }
-    } catch (e: any) {
-        linkError.value = e?.message || "Erro ao gerar link.";
-    } finally {
-        generatingLink.value = false;
-    }
-}
-
-// ── Valor hora/aula ────────────────────────────────
-const editandoValor = ref<string | null>(null);
-const editValorInput = ref("");
-
-function formatarValor(centavos: number | null) {
-    if (centavos === null || centavos === undefined) return "—";
-    return (centavos / 100).toLocaleString("pt-BR", {
-        style: "currency",
-        currency: "BRL",
-    });
-}
-
-function iniciarEdicaoValor(docente: any) {
-    editandoValor.value = docente.id;
-    editValorInput.value = docente.valor_hora_aula
-        ? (docente.valor_hora_aula / 100).toFixed(2).replace(".", ",")
-        : "";
-}
-
-async function salvarValor(docenteId: string) {
-    const valorStr = editValorInput.value.replace(/[^\d,]/g, "").replace(",", ".");
-    const valorCentavos = Math.round(parseFloat(valorStr || "0") * 100);
-    editandoValor.value = null;
-
-    try {
-        const res = (await $fetch("/api/docentes/valor-hora-aula", {
-            method: "POST",
-            body: { id: docenteId, valor: valorCentavos },
-        })) as any;
-        if (res?.success) {
-            const item = props.ctx.docentes.value.find((d: any) => d.id === docenteId);
-            if (item) item.valor_hora_aula = valorCentavos;
-        }
-    } catch (e) {
-        console.error("Erro ao salvar valor:", e);
-    }
-}
-
-
-
-function copiarLink() {
-    if (generatedLink.value) {
-        navigator.clipboard.writeText(generatedLink.value);
-        linkCopied.value = true;
-        setTimeout(() => (linkCopied.value = false), 2000);
-    }
-}
-
-// ── Busca com debounce ─────────────────────────────────────
-let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+const {
+    showCodigoModal,
+    codigoGerado,
+    codigoExpira,
+    codigoDocenteNome,
+    generatingCodigo,
+    codigoError,
+    gerarCodigo,
+    showLinkModal,
+    generatedLink,
+    generatingLink,
+    linkError,
+    linkCopied,
+    linkEmail,
+    linkNome,
+    showLinkForm,
+    inviteSent,
+    convidando,
+    convidarDocente,
+    gerarLink,
+    confirmarGerarLink,
+    copiarLink,
+    editandoValor,
+    editValorInput,
+    formatarValor,
+    iniciarEdicaoValor,
+    salvarValor,
+} = useDocentesAcoes(() => props.idEntidade, props.ctx);
 
 function onBuscaInput(e: Event) {
     const value = (e.target as HTMLInputElement).value;
-    if (debounceTimer) clearTimeout(debounceTimer);
-    debounceTimer = setTimeout(() => {
-        props.ctx.filtroBusca.value = value;
-        props.ctx.pagina.value = 1;
-        props.ctx.fetchDocentes();
-    }, 400);
+    props.ctx.buscar(value);
 }
 
 async function handleToggle(docente: any) {
@@ -206,9 +56,6 @@ function formatDate(d: string) {
     return new Date(d).toLocaleDateString("pt-BR");
 }
 
-onMounted(() => {
-    props.ctx.fetchDocentes();
-});
 </script>
 
 <template>

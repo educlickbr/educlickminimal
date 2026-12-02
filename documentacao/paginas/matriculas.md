@@ -6,12 +6,12 @@ Tela **administrativa** para gestão de matrículas de alunos nos programas acad
 
 - **Abas dinâmicas por Área** — carregadas via RPC, com filtro por área acadêmica
 - **Cards de alunos matriculados** — foto (ou avatar), nome, email, programa, turma, badges de status
-- **Filtros** — ano/semestre (algarismos romanos), turma (client-side), status (ativa/inativa/cancelada), busca por nome/email
+- **Filtros** — ano/semestre (algarismos romanos), turma via RPC, status (ativa/inativa/cancelada), busca por nome/email
 - **Paginação** — 20 itens por página, scroll interno, paginação fixa no rodapé
 - **Modal de Detalhes** — exibe as respostas do formulário de matrícula preenchido pelo aluno, com abas por bloco e arquivos/fotos
 - **Modal de Inativação** — confirmação para inativar matrícula, com atualização reativa instantânea do badge no card
 
-**Rota:** `/matriculas` | **Layout:** `base` | **Orquestrador:** `pages/matriculas/index.vue` (~150 linhas)
+**Rota:** `/matriculas` | **Layout:** `base` | **Orquestrador:** `pages/matriculas/index.vue`
 
 ---
 
@@ -20,13 +20,17 @@ Tela **administrativa** para gestão de matrículas de alunos nos programas acad
 Pipeline: **Orquestrador → Componente → Composable → BFF → RPC → Banco**
 
 ```
-app/pages/matriculas/index.vue                           ← orquestrador (~150 linhas)
+app/pages/matriculas/index.vue                           ← orquestrador
 app/components/matriculas/
 ├── MatriculasList.vue                                     ← tabs + filtros + cards + paginação
-└── MatriculasModalDetalhes.vue                            ← formulário preenchido em modo leitura
+├── MatriculasModalDetalhes.vue                            ← formulário preenchido em modo leitura
+└── MatriculasModalInativar.vue                            ← confirmação da ação
 app/composables/matriculas/
-├── useMatriculasCore.ts                                   ← áreas, tabs, fallback de entidade
-└── useMatriculas.ts                                       ← fetch matrículas, filtros, paginação, fotos
+├── useMatriculasCore.ts                                   ← sessão, entidade ativa, áreas e tabs
+├── useMatriculas.ts                                       ← dados, filtros, paginação e fotos
+├── useMatriculasDetalhes.ts                               ← detalhe e signed URLs
+├── useMatriculasAcoes.ts                                  ← inativação
+└── useMatriculasPage.ts                                   ← composição do fluxo
 server/api/matriculas/
 ├── index.get.ts                                           ← GET áreas (RPC aca_get_areas_para_processos)
 ├── lista.get.ts                                           ← GET matrículas paginadas
@@ -48,10 +52,14 @@ front_end/app/
 ├── pages/matriculas/index.vue
 ├── components/matriculas/
 │   ├── MatriculasList.vue
-│   └── MatriculasModalDetalhes.vue
+│   ├── MatriculasModalDetalhes.vue
+│   └── MatriculasModalInativar.vue
 ├── composables/matriculas/
 │   ├── useMatriculasCore.ts
-│   └── useMatriculas.ts
+│   ├── useMatriculas.ts
+│   ├── useMatriculasDetalhes.ts
+│   ├── useMatriculasAcoes.ts
+│   └── useMatriculasPage.ts
 
 server/api/matriculas/
 ├── index.get.ts
@@ -65,7 +73,8 @@ supabase/migrations/
 ├── 20260713000002_rpc_aca_get_matriculas_filtradas.sql
 ├── 20260713000003_rpc_aca_inativar_matricula.sql
 ├── 20260713000004_rpc_aca_get_turmas_para_matriculas.sql
-└── 20260713000005_fix_rpc_aca_get_matriculas_filtradas.sql
+├── 20260713000005_fix_rpc_aca_get_matriculas_filtradas.sql
+└── 20261201130000_harden_matriculas_vertical.sql
 ```
 
 ---
@@ -74,7 +83,7 @@ supabase/migrations/
 
 ### Áreas (abas dinâmicas)
 ```
-GET /api/matriculas?id_entidade=X
+GET /api/matriculas
   → RPC aca_get_areas_para_processos(p_id_entidade)
     → aca_area LEFT JOIN aca_programa LEFT JOIN aca_processo_seletivo
     → retorna { id, nome_area, qtd_processos_ativos }
@@ -83,7 +92,7 @@ GET /api/matriculas?id_entidade=X
 
 ### Matrículas (cards + paginação)
 ```
-GET /api/matriculas/lista?id_entidade=X&pagina=1&limite=20&id_area=Y&ano_semestre=26Is&status=ativa&busca=Z
+GET /api/matriculas/lista?pagina=1&limite=20&id_area=Y&ano_semestre=26Is&id_turma=T&status=ativa&busca=Z
   → RPC aca_get_matriculas_filtradas(p_id_entidade, p_id_area, p_ano_semestre, p_id_turma, p_busca, p_status, p_pagina, p_limite)
     → aca_matricula
       JOIN user_expandido (nome, email)
@@ -106,10 +115,10 @@ Para cada matrícula com id_foto:
 ### Detalhes (modal)
 ```
 GET /api/matriculas/detalhes?id_matricula=X
-  1. Query direta na aca_matricula: matrícula + user_expandido + programa + área
-  2. Query na aca_ciclo_programa + aca_ciclo (turma primária)
-  3. RPC aca_get_form_config_completo (hierarquia programa→área, tipo_proc='matricula')
-  4. RPC aca_get_respostas_usuario (jsonb_object_agg)
+  → RPC aca_get_matricula_detalhes_admin(p_id_matricula)
+    → matrícula + user_expandido + programa + área + turma
+    → configuração do formulário (hierarquia programa→área)
+    → respostas por user_expandido.id
   → retorna { matricula, programa, blocos[], perguntas[], respostas{} }
 ```
 
@@ -121,8 +130,7 @@ POST /api/matriculas/inativar { id, status }
     → Verifica se matrícula existe
     → UPDATE aca_matricula SET status = p_status
     → retorna { success, id, status }
-  → Orquestrador: ctx.atualizarStatusInPlace(id, status)
-    → badge no card reage instantaneamente
+  → Composable atualiza o card e recarrega a lista
 ```
 
 ---
@@ -131,9 +139,9 @@ POST /api/matriculas/inativar { id, status }
 
 | Método | Endpoint | Pipeline |
 |---|---|---|
-| `GET` | `/api/matriculas` | → RPC `aca_get_areas_para_processos` (reusada de Processos) |
+| `GET` | `/api/matriculas` | → entidade resolvida da sessão + RPC `aca_get_areas_para_processos` |
 | `GET` | `/api/matriculas/lista` | → RPC `aca_get_matriculas_filtradas` |
-| `GET` | `/api/matriculas/detalhes` | → query + `aca_get_form_config_completo` + `aca_get_respostas_usuario` |
+| `GET` | `/api/matriculas/detalhes` | → entidade da sessão + RPC `aca_get_matricula_detalhes_admin` |
 | `POST` | `/api/matriculas/inativar` | → RPC `aca_inativar_matricula` |
 | `GET` | `/api/matriculas/turmas` | → RPC `aca_get_turmas_para_matriculas` (uso opcional) |
 
@@ -148,8 +156,11 @@ POST /api/matriculas/inativar { id, status }
 
 | Composable | Responsabilidade |
 |---|---|
-| `useMatriculasCore` | `fetchAreas()`, `areas`, `loadingAreas`, `activeTab`, `setActiveTab()`, `idEntidade` (fallback + query param) |
-| `useMatriculas` | `fetchMatriculas(idArea?)`, `matriculas`, `matriculasVisiveis` (filtro client-side de turma), `filtroAnoSemestre`, `filtroTurma`, `filtroBusca`, `filtroStatus`, `opcoesAnoSemestre`, `opcoesTurmas`, `pagina`, `total`, `totalPaginas`, `irParaPagina()`, `fotos` (signed URLs), `fetchFotos()`, `atualizarStatusInPlace()` |
+| `useMatriculasCore` | sessão, entidade ativa, `fetchAreas()`, `areas`, `loadingAreas`, `activeTab`, `setActiveTab()` |
+| `useMatriculas` | `fetchMatriculas()`, `fetchTurmas()`, filtros server-side, paginação, fotos e funções de apresentação |
+| `useMatriculasDetalhes` | detalhe, arquivos assinados e estado da aba do formulário |
+| `useMatriculasAcoes` | confirmação, mutação e erro da inativação |
+| `useMatriculasPage` | coordena inicialização, watchers e comunicação entre lista/modais |
 
 ---
 
@@ -158,7 +169,8 @@ POST /api/matriculas/inativar { id, status }
 | Componente | Props | Emits | Descrição |
 |---|---|---|---|
 | `MatriculasList` | `areas`, `activeTab`, `setActiveTab`, `ctx` | `verDetalhes(id)`, `inativar(id, dados)` | Tabs de áreas + barra de filtros + cards + paginação. Versão adaptada de `ProcessosTabInscritos` |
-| `MatriculasModalDetalhes` | `modelValue`, `idMatricula` | `update:modelValue` | Exibe formulário de matrícula preenchido com abas por bloco, thumbnails de foto e links para arquivos |
+| `MatriculasModalDetalhes` | `ctx` | — | Exibe formulário de matrícula preenchido com abas por bloco, thumbnails de foto e links para arquivos |
+| `MatriculasModalInativar` | `ctx` | — | Confirma a inativação sem concentrar lógica na página |
 
 ---
 
@@ -304,13 +316,24 @@ Botão "Inativar" fica desabilitado se matrícula já estiver inativa ou cancela
 - RPC `aca_inativar_matricula` (migration 00003)
 - RPC `aca_get_turmas_para_matriculas` (migration 00004, uso opcional)
 - 5 BFFs em `server/api/matriculas/`
-- 2 composables em `composables/matriculas/`
-- 2 componentes em `components/matriculas/`
+- 5 composables em `composables/matriculas/`
+- 3 componentes em `components/matriculas/`
 - Página orquestradora em `pages/matriculas/index.vue`
 
 ---
 
 ## Histórico de Mudanças
+
+### 2026-12-01 — Auditoria vertical e hardening local
+
+- Página reduzida a orquestração via `useMatriculasPage`.
+- Detalhes e inativação movidos para composables e componentes próprios.
+- BFFs passaram a resolver a entidade pela sessão autenticada e deixaram de
+  consultar tabelas diretamente no detalhe.
+- Filtro de turma passou a ser server-side.
+- Migration `20261201130000_harden_matriculas_vertical.sql` aplicada no remoto.
+- Typecheck, build, smoke mockado e smoke real da página passaram.
+- Lista, filtros, detalhes e inativação foram validados no fluxo administrativo.
 
 ### 2026-07-13 — Criação da página
 
@@ -324,20 +347,23 @@ Botão "Inativar" fica desabilitado se matrícula já estiver inativa ou cancela
 **BFFs (server/api/matriculas/):**
 - `index.get.ts` — GET áreas (reusa RPC de processos)
 - `lista.get.ts` — GET matrículas paginadas com todos os filtros
-- `detalhes.get.ts` — GET dados completos para modal: matrícula + programa + turma + form config + respostas
+- `detalhes.get.ts` — GET via `aca_get_matricula_detalhes_admin`: matrícula + programa + turma + form config + respostas
 - `inativar.post.ts` — POST para inativar/reativar matrícula
 - `turmas.get.ts` — GET turmas para dropdown (opcional)
 
 **Composables:**
-- `useMatriculasCore.ts` — áreas, tabs, idEntidade com fallback
-- `useMatriculas.ts` — fetch, filtros (ano, turma, busca, status), paginação, fotos, reatividade in-place
+- `useMatriculasCore.ts` — sessão, entidade ativa, áreas e tabs
+- `useMatriculas.ts` — fetch, filtros server-side (ano, turma, busca, status), paginação e fotos
+- `useMatriculasDetalhes.ts` — carregamento do modal e signed URLs
+- `useMatriculasAcoes.ts` — confirmação e mutação de inativação
+- `useMatriculasPage.ts` — composição do fluxo da página
 
 **Componentes:**
 - `MatriculasList.vue` — tabs de áreas, barra de filtros (4 inputs), cards de matrícula com avatar/nome/email/programa/turma/badge/data, botões Detalhes + Inativar, paginação
 - `MatriculasModalDetalhes.vue` — exibe formulário de matrícula com abas por bloco, fotos em thumbnail, links para arquivos
 
 **Página:**
-- `pages/matriculas/index.vue` — orquestrador com initSession, fetchAreas, rota com query param `tab`, modais de detalhes e inativação com confirmação
+- `pages/matriculas/index.vue` — orquestrador de layout e composição, sem `$fetch` ou lógica de negócio
 - `layouts/base.vue` — adicionado pageTitle para rota `/matriculas`
 
 **Design:**

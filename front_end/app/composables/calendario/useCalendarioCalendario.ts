@@ -96,11 +96,44 @@ export function useCalendarioCalendario(deps: {
   // Aula Modal
   const showAulaModal = ref(false);
   const selectedAulaData = ref<any>(null);
+  const aulaOpcoes = ref({
+    componentes: [] as any[],
+    docentes: [] as any[],
+    atribuicoes: [] as any[],
+  });
+  const loadingAulaOpcoes = ref(false);
 
-  function openAulaModal(item: any) {
+  async function fetchAulaOpcoes(item: any) {
+    loadingAulaOpcoes.value = true;
+    try {
+      const id_entidade = await deps.garantirEntidade();
+      const res = (await $fetch("/api/programas/opcoes_aula", {
+        params: {
+          id_entidade,
+          id_ciclo: item?.id_ciclo,
+        },
+      })) as any;
+      if (res?.success) {
+        aulaOpcoes.value = {
+          componentes: res.componentes || [],
+          docentes: res.docentes || [],
+          atribuicoes: res.atribuicoes || [],
+        };
+      }
+    } catch (e: any) {
+      aulaOpcoes.value = { componentes: [], docentes: [], atribuicoes: [] };
+      deps.toast.showToast("Erro ao buscar opções da aula", { type: "error" });
+    } finally {
+      loadingAulaOpcoes.value = false;
+    }
+  }
+
+  async function openAulaModal(item: any) {
     if (item._tipo !== "aula") return;
     selectedAulaData.value = item;
+    aulaOpcoes.value = { componentes: [], docentes: [], atribuicoes: [] };
     showAulaModal.value = true;
+    await fetchAulaOpcoes(item);
   }
 
   async function atualizarDetalhesAula(payload: any) {
@@ -452,6 +485,8 @@ export function useCalendarioCalendario(deps: {
     selectedDocenteId,
     showAulaModal,
     selectedAulaData,
+    aulaOpcoes,
+    loadingAulaOpcoes,
     calendarEvents,
     loading,
     viewMode,
@@ -474,6 +509,7 @@ export function useCalendarioCalendario(deps: {
     onDragEnd,
     onDrop,
     openAulaModal,
+    fetchAulaOpcoes,
     atualizarDetalhesAula,
     dividirAula,
     swapAulas,

@@ -19,6 +19,16 @@ export function useDocentesLista(idEntidade: () => string) {
 
     // ── Componentes disponíveis para vínculo ────────────────
     const componentesDisponiveis = ref<any[]>([]);
+    let buscaTimer: ReturnType<typeof setTimeout> | null = null;
+
+    function buscar(valor: string) {
+        if (buscaTimer) clearTimeout(buscaTimer);
+        buscaTimer = setTimeout(() => {
+            filtroBusca.value = valor;
+            pagina.value = 1;
+            void fetchDocentes();
+        }, 400);
+    }
 
     async function fetchComponentes() {
         try {
@@ -123,6 +133,7 @@ export function useDocentesLista(idEntidade: () => string) {
         total,
         totalPaginas,
         componentesDisponiveis,
+        buscar,
         fetchDocentes,
         fetchComponentes,
         toggleDocente,

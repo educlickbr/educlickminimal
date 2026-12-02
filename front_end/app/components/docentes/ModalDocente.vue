@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, watch } from "vue";
+import { useDocentesCadastroApi } from "~/composables/docentes/useDocentesCadastroApi";
 
 const props = defineProps<{
     modelValue: boolean;
@@ -48,13 +49,14 @@ const form = ref({
 const saving = ref(false);
 const error = ref("");
 const successMsg = ref("");
+const api = useDocentesCadastroApi();
 
 // Busca CEP automaticamente
 async function buscarCep() {
     const cep = form.value.cep.replace(/\D/g, "");
     if (cep.length !== 8) return;
     try {
-        const res: any = await $fetch(`https://viacep.com.br/ws/${cep}/json/`);
+        const res: any = await api.buscarCep(cep);
         if (!res.erro) {
             form.value.endereco = res.logradouro || form.value.endereco;
             form.value.bairro = res.bairro || form.value.bairro;
@@ -111,16 +113,13 @@ async function handleSave() {
         if (form.value.estado) respostas[PERGUNTAS.estado] = form.value.estado;
 
         if (editando.value) {
-            const res = (await $fetch("/api/docentes/atualizar-dados", {
-                method: "POST",
-                body: {
+            const res = (await api.atualizarDados({
                     id_docente: props.editDocenteId,
                     id_user_expandido: form.value.id_user_expandido,
                     id_entidade: props.idEntidade,
                     valor_hora_aula: valorCentavos > 0 ? valorCentavos : null,
                     respostas,
-                },
-            })) as any;
+                })) as any;
 
             if (res?.success) {
                 successMsg.value = "Dados atualizados com sucesso!";
@@ -130,16 +129,13 @@ async function handleSave() {
                 error.value = res?.message || "Erro ao atualizar.";
             }
         } else {
-            const res = (await $fetch("/api/docentes/cadastro-completo", {
-                method: "POST",
-                body: {
+            const res = (await api.cadastrarCompleto({
                     id_entidade: props.idEntidade,
                     nome: form.value.nome.trim(),
                     email: form.value.email.trim(),
                     valor_hora_aula: valorCentavos > 0 ? valorCentavos : null,
                     respostas,
-                },
-            })) as any;
+                })) as any;
 
             if (res?.success) {
                 const idUserExpandido = res.id_user_expandido;
@@ -172,9 +168,7 @@ watch(
                 // Modo edição: carrega dados
                 loadingDados.value = true;
                 try {
-                    const res = (await $fetch("/api/docentes/docente-detalhes", {
-                        params: { id: props.editDocenteId },
-                    })) as any;
+                    const res = (await api.buscarDetalhes(props.editDocenteId)) as any;
                     if (res?.success) {
                         const d = res.docente;
                         const r = d.respostas || {};

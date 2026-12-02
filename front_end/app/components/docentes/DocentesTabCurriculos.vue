@@ -24,17 +24,6 @@ function formatDate(d: string) {
     return new Date(d).toLocaleDateString("pt-BR");
 }
 
-watch(
-    () => props.ctx.filtro.value,
-    () => {
-        props.ctx.pagina.value = 1;
-        props.ctx.fetchPropostas();
-    },
-);
-
-onMounted(() => {
-    props.ctx.fetchPropostas();
-});
 </script>
 
 <template>
@@ -44,7 +33,7 @@ onMounted(() => {
             <button
                 v-for="f in FILTROS"
                 :key="f.id"
-                @click="ctx.filtro.value = f.id"
+                @click="ctx.setFiltro(f.id)"
                 class="filter-tag"
                 :class="ctx.filtro.value === f.id ? 'filter-tag--active' : ''"
             >

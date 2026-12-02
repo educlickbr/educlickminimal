@@ -1,4 +1,4 @@
-import { serverSupabaseClient } from "#supabase/server";
+import { requireAuthenticatedEntity } from "../../utils/authenticatedEntity";
 
 /**
  * GET /api/matriculas/turmas?id_entidade=UUID
@@ -6,16 +6,16 @@ import { serverSupabaseClient } from "#supabase/server";
  * Retorna turmas (ciclos) disponíveis para o filtro da página de matrículas.
  */
 export default defineEventHandler(async (event) => {
-    const client = await serverSupabaseClient(event);
     const query = getQuery(event);
-    const id_entidade =
-        (query.id_entidade as string) ||
-        "00ca60ea-6667-482d-8a96-09b877707b08";
+    const { client, idEntidade } = await requireAuthenticatedEntity(
+        event,
+        typeof query.id_entidade === "string" ? query.id_entidade : null,
+    );
 
     const { data, error } = await client.rpc(
         "aca_get_turmas_para_matriculas",
         {
-            p_id_entidade: id_entidade,
+            p_id_entidade: idEntidade,
         } as any,
     );
 

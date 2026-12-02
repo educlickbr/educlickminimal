@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from "vue";
-import { useAppStore } from "~~/stores/app";
 import { useDocentesCore } from "~/composables/docentes/useDocentesCore";
 import { useDocentesEditais } from "~/composables/docentes/useDocentesEditais";
 import { useDocentesSelecao } from "~/composables/docentes/useDocentesSelecao";
@@ -18,8 +17,8 @@ import ModalAvaliarCandidato from "~/components/docentes/ModalAvaliarCandidato.v
 
 definePageMeta({ layout: "base" });
 
-const store = useAppStore();
 const core = useDocentesCore();
+const { TABS, activeTab, setActiveTab } = core;
 
 // ── Composables de cada aba ──────────────────────────────
 const editaisCtx = useDocentesEditais(core.idEntidade);
@@ -31,13 +30,15 @@ const curriculosCtx = useDocentesCurriculos(core.idEntidade);
 const showModalEdital = ref(false);
 const editalEditando = ref<any>(null);
 
-function abrirNovoEdital() {
+async function abrirNovoEdital() {
     editalEditando.value = null;
+    await editaisCtx.fetchFormularios();
     showModalEdital.value = true;
 }
 
-function abrirEditarEdital(edital: any) {
+async function abrirEditarEdital(edital: any) {
     editalEditando.value = edital;
+    await editaisCtx.fetchFormularios();
     showModalEdital.value = true;
 }
 
@@ -76,22 +77,22 @@ function abrirAvaliar(inscricao: any) {
 }
 
 onMounted(async () => {
-    if (!store.initialized) await store.initSession();
+    await core.garantirEntidade();
     // Carrega dados da aba inicial
-    if (core.activeTab.value === "editais") await editaisCtx.fetchEditais();
-    if (core.activeTab.value === "selecao") {
+    if (activeTab.value === "editais") await editaisCtx.fetchEditais();
+    if (activeTab.value === "selecao") {
         await selecaoCtx.fetchEditaisDropdown();
         if (selecaoCtx.editalSelecionado.value) await selecaoCtx.fetchInscricoes();
     }
-    if (core.activeTab.value === "docentes") {
+    if (activeTab.value === "docentes") {
         await listaCtx.fetchDocentes();
         await listaCtx.fetchComponentes();
     }
-    if (core.activeTab.value === "curriculos") await curriculosCtx.fetchPropostas();
+    if (activeTab.value === "curriculos") await curriculosCtx.fetchPropostas();
 });
 
 // Recarrega dados ao trocar de aba
-watch(core.activeTab, async (tab) => {
+watch(activeTab, async (tab) => {
     if (tab === "editais") await editaisCtx.fetchEditais();
     if (tab === "selecao") {
         await selecaoCtx.fetchEditaisDropdown();
@@ -111,11 +112,11 @@ watch(core.activeTab, async (tab) => {
         <div class="page-top-row shrink-0">
             <div class="ds-tabs-nav">
                 <button
-                    v-for="tab in core.TABS"
+                    v-for="tab in TABS"
                     :key="tab.id"
-                    @click="core.setActiveTab(tab.id)"
+                    @click="setActiveTab(tab.id)"
                     class="ds-tab-btn"
-                    :class="{ 'ds-tab-btn--active': core.activeTab.value === tab.id }"
+                    :class="{ 'ds-tab-btn--active': activeTab === tab.id }"
                 >
                     {{ tab.label }}
                 </button>
@@ -125,18 +126,18 @@ watch(core.activeTab, async (tab) => {
         <!-- Conteúdo por aba -->
         <div class="flex-1 overflow-hidden">
             <DocentesTabEditais
-                v-if="core.activeTab.value === 'editais'"
+                v-if="activeTab === 'editais'"
                 :ctx="editaisCtx"
                 @novo-edital="abrirNovoEdital"
                 @editar-edital="abrirEditarEdital"
             />
             <DocentesTabSelecao
-                v-if="core.activeTab.value === 'selecao'"
+                v-if="activeTab === 'selecao'"
                 :ctx="selecaoCtx"
                 @avaliar="abrirAvaliar"
             />
             <DocentesTabDocentes
-                v-if="core.activeTab.value === 'docentes'"
+                v-if="activeTab === 'docentes'"
                 :ctx="listaCtx"
                 :idEntidade="core.idEntidade()"
                 @novo-docente="showModalDocente = true"
@@ -144,7 +145,7 @@ watch(core.activeTab, async (tab) => {
                 @editar-vinculos="abrirVinculos"
             />
             <DocentesTabCurriculos
-                v-if="core.activeTab.value === 'curriculos'"
+                v-if="activeTab === 'curriculos'"
                 :ctx="curriculosCtx"
             />
         </div>
@@ -155,6 +156,8 @@ watch(core.activeTab, async (tab) => {
         v-model="showModalEdital"
         :edital="editalEditando"
         :idEntidade="core.idEntidade()"
+        :formsDisponiveis="editaisCtx.formsDisponiveis.value"
+        :loadingForms="editaisCtx.loadingForms.value"
         :onSave="salvarEdital"
     />
 

@@ -7,7 +7,8 @@ Tela administrativa para gestão de formulários de inscrição:
 - **Banco de Perguntas** — CRUD de perguntas reutilizáveis (text, file, foto, etc.)
 - **Formulários** — configuração de formulários com drag-and-drop, blocos e campo obrigatório
 
-**Rota:** `/formularios?tab=perguntas|configuracoes` | **Layout:** `wide`
+**Rota:** `/formularios?tab=perguntas|configuracoes` | **Layout:** `wide` |
+**Orquestrador:** `pages/formularios/index.vue`
 
 ---
 
@@ -16,7 +17,7 @@ Tela administrativa para gestão de formulários de inscrição:
 Pipeline: **Orquestrador → Componente de tab → Composable → BFF → RPC → Banco**
 
 ```
-app/pages/formularios/index.vue                     ← orquestrador (~50 linhas)
+app/pages/formularios/index.vue                     ← orquestrador
 app/components/formularios/
 ├── FormulariosTabPerguntas.vue                     ← CRUD de perguntas
 ├── FormulariosTabConfiguracoes.vue                 ← lista + builder (drag-and-drop)
@@ -25,9 +26,11 @@ app/composables/formularios/
 ├── useFormulariosCore.ts                           ← getEntidadeAtivaId / garantirEntidade / mapTipoPergunta
 ├── useFormulariosPerguntas.ts                      ← CRUD perguntas + handleSave
 ├── useFormulariosLista.ts                          ← lista formulários salvos + fetchContexts
-└── useFormulariosBuilder.ts                        ← form builder (DnD, blocos, obrigatorio, save/load)
+├── useFormulariosBuilder.ts                        ← form builder (DnD, blocos, obrigatorio, save/load)
+└── useFormularios.ts                               ← contexto único da página
 server/api/formularios/
 ├── index.get.ts                                    ← GET  /api/formularios
+├── contextos.get.ts                                ← áreas + programas via RPC autenticada
 ├── perguntas.get.ts                                ← GET  /api/formularios/perguntas → frm_get_perguntas
 ├── perguntas.post.ts                               ← POST /api/formularios/perguntas → frm_upsert_pergunta
 ├── perguntas.delete.ts                             ← DEL  /api/formularios/perguntas → frm_delete_pergunta
@@ -35,22 +38,26 @@ server/api/formularios/
 └── form_config.post.ts                             ← POST /api/formularios/form_config → frm_upsert_form_config
 ```
 
+O fluxo administrativo também usa `/api/formularios/contextos` para áreas e
+programas e `/api/formularios/admin/form_config` para leitura autenticada. O
+endpoint `/api/formularios/form_config` permanece separado para o fluxo
+público/legado de inscrição.
+
 ### Orquestrador (`index.vue`)
 
 ```ts
-const core = useFormulariosCore()
-const perguntasCtx = useFormulariosPerguntas({ garantirEntidade, toast })
+const formulariosCtx = useFormularios()
 
-onMounted → perguntasCtx.fetchPerguntas()
-watch(activeTab) → perguntasCtx.fetchPerguntas(); tabConfigRef?.init()
+onMounted → formulariosCtx.init()
+watch(activeTab) → formulariosCtx.initConfiguracoes()
 ```
 
 ### Fluxo de dados
 
 ```
-perguntasCtx (compartilhado) → FormulariosTabPerguntas (props)
-                             → FormulariosTabConfiguracoes (props)
-ModalPergunta                ← onSave = perguntasCtx.handleSave (prop)
+formulariosCtx.perguntasCtx → FormulariosTabPerguntas (props)
+formulariosCtx              → FormulariosTabConfiguracoes (props)
+ModalPergunta               ← onSave = perguntasCtx.handleSave (prop)
 ```
 
 ---
@@ -93,23 +100,34 @@ listaCtx.fetchFormulariosSalvos() // carrega lista de forms salvos
 
 | Endpoint | Pipeline |
 |---|---|
-| `GET /api/formularios` | → query |
+| `GET /api/formularios` | → rota legada/compartilhada |
+| `GET /api/formularios/contextos` | → RPCs autenticadas de áreas e programas |
 | `GET /api/formularios/perguntas` | → RPC `frm_get_perguntas` |
 | `POST /api/formularios/perguntas` | → RPC `frm_upsert_pergunta` |
 | `DELETE /api/formularios/perguntas` | → RPC `frm_delete_pergunta` |
-| `GET /api/formularios/form_config` | → RPC `frm_get_form_config` |
+| `GET /api/formularios/admin/form_config` | → RPC `frm_get_form_config_admin` |
+| `GET /api/formularios/form_config` | → RPC pública/legada `frm_get_form_config` |
 | `POST /api/formularios/form_config` | → RPC `frm_upsert_form_config` |
 
 ### APIs globais usadas
 
 | Endpoint | Motivo |
 |---|---|
-| `/api/areas` | Contexto dos formulários |
-| `/api/programas` | Contexto dos formulários |
+| `/api/areas` | Rota legada para outros callers |
+| `/api/programas` | Rota compartilhada; o fluxo atual usa `contextos` |
 
 ---
 
 ## Histórico de mudanças
+
+### 2026-12-01 — Auditoria vertical e hardening
+- Página passou a usar o contexto único `useFormularios`.
+- BFFs administrativos passaram a validar sessão e entidade pelo domínio.
+- Contextos de áreas/programas passaram para `/api/formularios/contextos`.
+- Leitura autenticada de configuração passou para `frm_get_form_config_admin`;
+  o caminho público/legado permaneceu separado.
+- Migrations `20261201110000_harden_formularios_admin_acl.sql` e
+  `20261201111000_add_frm_admin_read_rpc.sql` aplicadas no remoto.
 
 ### 2026-06-22 — Campo obrigatório
 - `BuilderItem` inclui `obrigatorio: boolean`

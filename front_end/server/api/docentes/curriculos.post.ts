@@ -1,4 +1,5 @@
 import { serverSupabaseClient } from "#supabase/server";
+import { requireAuthenticatedEntity } from "../../utils/authenticatedEntity";
 
 /**
  * POST /api/docentes/curriculos
@@ -7,12 +8,12 @@ import { serverSupabaseClient } from "#supabase/server";
  * Marca proposta como vista, considerada, dispensada, ou insere nova proposta.
  */
 export default defineEventHandler(async (event) => {
-    const client = await serverSupabaseClient(event);
     const body = await readBody(event);
 
     let result;
 
     if (body.acao === "enviar_proposta") {
+        const client = await serverSupabaseClient(event);
         const { data, error } = await client.rpc("aca_inserir_proposta_publica", {
             p_id_entidade: body.id_entidade,
             p_nome: body.nome,
@@ -25,6 +26,8 @@ export default defineEventHandler(async (event) => {
         if (error) throw createError({ statusCode: 500, message: error.message });
         return data;
     }
+
+    const { client } = await requireAuthenticatedEntity(event);
 
     if (body.acao === "visto") {
         const { data, error } = await client.rpc("aca_marcar_visto_proposta", {

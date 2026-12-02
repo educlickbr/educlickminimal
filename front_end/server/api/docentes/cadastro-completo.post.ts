@@ -1,4 +1,4 @@
-import { serverSupabaseClient } from "#supabase/server";
+import { requireAuthenticatedEntity } from "../../utils/authenticatedEntity";
 
 /**
  * POST /api/docentes/cadastro-completo
@@ -10,9 +10,12 @@ import { serverSupabaseClient } from "#supabase/server";
  * Cria user_expandido + respostas globais + docente em uma transação.
  */
 export default defineEventHandler(async (event) => {
-    const client = await serverSupabaseClient(event);
     const body = await readBody(event);
     const auth = event.context.user;
+    const { client, idEntidade } = await requireAuthenticatedEntity(
+        event,
+        typeof body.id_entidade === "string" ? body.id_entidade : null,
+    );
 
     if (!body.nome || !body.email) {
         throw createError({
@@ -22,7 +25,7 @@ export default defineEventHandler(async (event) => {
     }
 
     const { data, error } = await client.rpc("aca_criar_docente_completo", {
-        p_id_entidade: body.id_entidade,
+        p_id_entidade: idEntidade,
         p_nome: body.nome,
         p_email: body.email,
         p_valor_hora_aula: body.valor_hora_aula || null,

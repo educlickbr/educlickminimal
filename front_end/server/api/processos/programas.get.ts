@@ -1,18 +1,17 @@
-import { serverSupabaseClient } from "#supabase/server";
+import { requireAuthenticatedEntity } from "../../utils/authenticatedEntity";
 
 export default defineEventHandler(async (event) => {
-    const client = await serverSupabaseClient(event);
     const query = getQuery(event);
-
-    const id_entidade =
-        (query.id_entidade as string) ||
-        "00ca60ea-6667-482d-8a96-09b877707b08";
+    const { client, idEntidade } = await requireAuthenticatedEntity(
+        event,
+        typeof query.id_entidade === "string" ? query.id_entidade : null,
+    );
     const id_area = (query.id_area as string) || null;
     const ano_semestre = (query.ano_semestre as string) || null;
     const busca = (query.busca as string) || null;
 
     const { data, error } = await client.rpc("aca_get_processos_filtrados", {
-        p_id_entidade: id_entidade,
+        p_id_entidade: idEntidade,
         p_id_area: id_area,
         p_ano_semestre: ano_semestre,
         p_busca: busca || null,

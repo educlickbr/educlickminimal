@@ -1,11 +1,12 @@
 import { ref, computed } from "vue";
 import { getSemestresParaDrop } from "~/utils/anoSemestre";
+import type { useMatriculasCore } from "./useMatriculasCore";
 
 /**
  * Composable de dados da página /matriculas.
  * Padrão baseado em useProcessos.ts, adaptado para a tabela aca_matricula.
  */
-export function useMatriculas(idEntidade: () => string) {
+export function useMatriculas(core: ReturnType<typeof useMatriculasCore>) {
     // ── Estado ──────────────────────────────────────────────
     const loading = ref(false);
     const matriculas = ref<any[]>([]);
@@ -26,23 +27,15 @@ export function useMatriculas(idEntidade: () => string) {
     // ── Opções dos drops ───────────────────────────────────
     const opcoesAnoSemestre = computed(() => getSemestresParaDrop(3));
 
-    // Turmas: extraídas dos resultados carregados (client-side)
+    // Turmas carregadas pela RPC própria para que o filtro funcione além da
+    // página atualmente visível.
+    const turmas = ref<any[]>([]);
     const opcoesTurmas = computed(() => {
-        const vistos = new Set<string>();
-        return matriculas.value
-            .filter((m) => {
-                const t = m.turma;
-                if (!t || !t.id_turma || !t.nome_turma) return false;
-                const key = String(t.id_turma);
-                if (vistos.has(key)) return false;
-                vistos.add(key);
-                return true;
-            })
-            .map((m) => ({
-                id: String(m.turma.id_turma),
-                nome: String(m.turma.nome_turma),
-                ano_semestre: m.turma.ano_semestre || "",
-            }));
+        return turmas.value.map((turma) => ({
+            id: String(turma.id),
+            nome: String(turma.nome_turma || "—"),
+            ano_semestre: turma.ano_semestre || "",
+        }));
     });
 
     // Programas: extraídos dos resultados (client-side, igual processos)
@@ -62,25 +55,19 @@ export function useMatriculas(idEntidade: () => string) {
             }));
     });
 
-    // ── Filtro client-side: turma ──────────────────────────
-    const matriculasVisiveis = computed(() => {
-        const lista = matriculas.value;
-        if (!filtroTurma.value) return lista;
-        return lista.filter(
-            (m) => m.turma && String(m.turma.id_turma) === filtroTurma.value,
-        );
-    });
+    const matriculasVisiveis = computed(() => matriculas.value);
 
     // ── Fetch ───────────────────────────────────────────────
     async function fetchMatriculas(idArea?: string | null) {
         loading.value = true;
         try {
+            await core.garantirEntidade();
             const params: Record<string, string> = {
-                id_entidade: idEntidade(),
                 pagina: String(pagina.value),
                 limite: String(limite),
             };
             if (idArea && idArea !== "todas") params.id_area = idArea;
+            if (filtroTurma.value) params.id_turma = filtroTurma.value;
             if (filtroAnoSemestre.value)
                 params.ano_semestre = filtroAnoSemestre.value;
             if (filtroBusca.value) params.busca = filtroBusca.value;
@@ -99,6 +86,61 @@ export function useMatriculas(idEntidade: () => string) {
             console.error("Erro ao carregar matrículas:", e);
         } finally {
             loading.value = false;
+        }
+    }
+
+    async function fetchTurmas() {
+        try {
+            await core.garantirEntidade();
+            const res = (await $fetch("/api/matriculas/turmas")) as any;
+            if (res?.success && Array.isArray(res.itens)) {
+                turmas.value = res.itens;
+            }
+        } catch (e) {
+            console.error("Erro ao carregar turmas:", e);
+        }
+    }
+
+    function getInitial(nome: string) {
+        return (nome || "?").charAt(0).toUpperCase();
+    }
+
+    function formatDateTime(dateStr: string) {
+        if (!dateStr) return "-";
+        try {
+            const date = new Date(dateStr);
+            if (Number.isNaN(date.getTime())) return dateStr;
+            return new Intl.DateTimeFormat("pt-BR", {
+                timeZone: "America/Sao_Paulo",
+                day: "2-digit",
+                month: "2-digit",
+                year: "numeric",
+                hour: "2-digit",
+                minute: "2-digit",
+            }).format(date);
+        } catch {
+            return dateStr;
+        }
+    }
+
+    function statusConfig(status: string | undefined) {
+        switch (status) {
+            case "ativa":
+                return { cls: "status--ativa", dot: "#34d399", label: "Ativa" };
+            case "inativa":
+                return {
+                    cls: "status--inativa",
+                    dot: "var(--color-secondary)",
+                    label: "Inativa",
+                };
+            case "cancelada":
+                return { cls: "status--cancelada", dot: "#f87171", label: "Cancelada" };
+            default:
+                return {
+                    cls: "status--pendente",
+                    dot: "#fbbf24",
+                    label: status || "—",
+                };
         }
     }
 
@@ -151,6 +193,7 @@ export function useMatriculas(idEntidade: () => string) {
         loading,
         matriculas,
         fotos,
+        turmas,
         filtroAnoSemestre,
         filtroTurma,
         filtroBusca,
@@ -163,7 +206,11 @@ export function useMatriculas(idEntidade: () => string) {
         total,
         totalPaginas,
         fetchMatriculas,
+        fetchTurmas,
         irParaPagina,
+        getInitial,
+        formatDateTime,
+        statusConfig,
         atualizarStatusInPlace,
         resetFiltros,
     };

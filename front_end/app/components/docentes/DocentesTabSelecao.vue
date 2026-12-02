@@ -37,24 +37,17 @@ function formatDate(d: string) {
     return new Date(d).toLocaleDateString("pt-BR");
 }
 
-watch(
-    () => props.ctx.editalSelecionado.value,
-    () => {
-        props.ctx.pagina.value = 1;
-        props.ctx.fetchInscricoes();
-    },
-);
-
-onMounted(() => {
-    props.ctx.fetchEditaisDropdown();
-});
 </script>
 
 <template>
     <div class="flex flex-col h-full">
         <!-- Filtros -->
         <div class="filter-bar">
-            <select v-model="ctx.editalSelecionado.value" class="filter-select">
+            <select
+                :value="ctx.editalSelecionado.value"
+                @change="ctx.selecionarEdital(($event.target as HTMLSelectElement).value)"
+                class="filter-select"
+            >
                 <option value="" disabled>Selecione um edital</option>
                 <option
                     v-for="e in ctx.editaisDisponiveis.value"

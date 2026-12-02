@@ -1,4 +1,4 @@
-import { serverSupabaseClient } from "#supabase/server";
+import { requireAuthenticatedEntity } from "../../utils/authenticatedEntity";
 
 /**
  * GET /api/docentes/docentes?id_entidade=X&busca=termo&pagina=1&limite=20
@@ -6,16 +6,18 @@ import { serverSupabaseClient } from "#supabase/server";
  * Retorna lista paginada de docentes cadastrados.
  */
 export default defineEventHandler(async (event) => {
-    const client = await serverSupabaseClient(event);
     const query = getQuery(event);
 
-    const id_entidade = (query.id_entidade as string) || "";
+    const { client, idEntidade } = await requireAuthenticatedEntity(
+        event,
+        typeof query.id_entidade === "string" ? query.id_entidade : null,
+    );
     const busca = (query.busca as string) || null;
     const pagina = parseInt(query.pagina as string) || 1;
     const limite = parseInt(query.limite as string) || 20;
 
     const { data, error } = await client.rpc("aca_get_docentes", {
-        p_id_entidade: id_entidade,
+        p_id_entidade: idEntidade,
         p_busca: busca,
         p_pagina: pagina,
         p_limite: limite,

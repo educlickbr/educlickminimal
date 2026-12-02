@@ -1,20 +1,18 @@
 import { defineEventHandler, getQuery } from 'h3'
-import { serverSupabaseClient } from '#supabase/server'
+import { requireAuthenticatedEntity } from '../../utils/authenticatedEntity'
 
 export default defineEventHandler(async (event) => {
-  const client = await serverSupabaseClient(event)
   const query = getQuery(event)
-  const id_entidade = typeof query.id_entidade === 'string' ? query.id_entidade : undefined
+  const { client, idEntidade } = await requireAuthenticatedEntity(
+    event,
+    typeof query.id_entidade === 'string' ? query.id_entidade : null,
+  )
   const ano = typeof query.ano === 'string' ? query.ano : undefined
-
-  if (!id_entidade) {
-    return { success: false, message: 'ID da entidade é obrigatório' }
-  }
 
   let dbQuery = client
     .from('aca_evento')
     .select('*')
-    .eq('id_entidade', id_entidade)
+    .eq('id_entidade', idEntidade)
     
   if (ano) {
     // Garante que o evento se sobreponha (ou caia dentro) do ano escolhido

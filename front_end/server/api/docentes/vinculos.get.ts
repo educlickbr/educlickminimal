@@ -1,4 +1,4 @@
-import { serverSupabaseClient } from "#supabase/server";
+import { requireAuthenticatedEntity } from "../../utils/authenticatedEntity";
 
 /**
  * GET /api/docentes/vinculos?id_docente=X
@@ -6,7 +6,7 @@ import { serverSupabaseClient } from "#supabase/server";
  * Retorna vínculos de um docente.
  */
 export default defineEventHandler(async (event) => {
-    const client = await serverSupabaseClient(event);
+    const { client } = await requireAuthenticatedEntity(event);
     const query = getQuery(event);
 
     const { data, error } = await client.rpc("aca_get_vinculos_docente", {

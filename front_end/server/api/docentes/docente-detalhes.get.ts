@@ -1,4 +1,4 @@
-import { serverSupabaseClient } from "#supabase/server";
+import { requireAuthenticatedEntity } from "../../utils/authenticatedEntity";
 
 /**
  * GET /api/docentes/docente-detalhes?id=X
@@ -9,7 +9,6 @@ import { serverSupabaseClient } from "#supabase/server";
  * - respostas das perguntas globais (CPF, endereço, etc.)
  */
 export default defineEventHandler(async (event) => {
-    const client = await serverSupabaseClient(event);
     const query = getQuery(event);
     const id = query.id as string;
 
@@ -17,23 +16,7 @@ export default defineEventHandler(async (event) => {
         throw createError({ statusCode: 400, message: "ID é obrigatório." });
     }
 
-    // Busca docente + user_expandido
-    const { data: docente, error: docError } = await (client as any)
-        .from("aca_docente")
-        .select("id, id_user_expandido, valor_hora_aula, id_entidade, ativo")
-        .eq("id", id)
-        .single();
-
-    if (docError || !docente) {
-        throw createError({ statusCode: 404, message: "Docente não encontrado." });
-    }
-
-    // Busca user_expandido
-    const { data: user } = await (client as any)
-        .from("user_expandido")
-        .select("id, nome_completo, email")
-        .eq("id", docente.id_user_expandido)
-        .single();
+    const { client } = await requireAuthenticatedEntity(event);
 
     // Busca respostas das perguntas globais
     const perguntaIds = [
@@ -48,18 +31,24 @@ export default defineEventHandler(async (event) => {
         "44b8bfef-6ad1-4a18-8f5c-83949895f44f", // estado
     ];
 
-    const { data: respostas } = await client.rpc("aca_get_respostas_usuario", {
-        p_id_user_expandido: docente.id_user_expandido,
-        p_pergunta_ids: perguntaIds,
-    } as any);
-
-    return {
-        success: true,
-        docente: {
-            ...docente,
-            nome_completo: user?.nome_completo || "",
-            email: user?.email || "",
-            respostas: respostas || {},
+    const { data, error } = await (client.rpc as any)(
+        "aca_get_docente_detalhes_admin",
+        {
+            p_id_docente: id,
+            p_pergunta_ids: perguntaIds,
         },
-    };
+    );
+
+    if (error) {
+        throw createError({ statusCode: 500, message: error.message });
+    }
+
+    if (!data?.success) {
+        throw createError({
+            statusCode: 404,
+            message: data?.message || "Docente não encontrado.",
+        });
+    }
+
+    return data;
 });

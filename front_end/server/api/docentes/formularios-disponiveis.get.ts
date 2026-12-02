@@ -1,4 +1,4 @@
-import { serverSupabaseClient } from "#supabase/server";
+import { requireAuthenticatedEntity } from "../../utils/authenticatedEntity";
 
 /**
  * GET /api/docentes/formularios-disponiveis?id_entidade=X&tipo_proc=seletivo
@@ -6,7 +6,6 @@ import { serverSupabaseClient } from "#supabase/server";
  * Retorna formulários salvos filtrados por tipo_proc e tipo_cand.
  */
 export default defineEventHandler(async (event) => {
-    const client = await serverSupabaseClient(event);
     const query = getQuery(event);
     const id_entidade = query.id_entidade as string;
     const tipo_proc = (query.tipo_proc as string) || "seletivo";
@@ -16,8 +15,13 @@ export default defineEventHandler(async (event) => {
         throw createError({ statusCode: 400, message: "id_entidade é obrigatório." });
     }
 
+    const { client, idEntidade } = await requireAuthenticatedEntity(
+        event,
+        id_entidade,
+    );
+
     const { data, error } = await client.rpc("frm_get_formularios_salvos", {
-        p_id_entidade: id_entidade,
+        p_id_entidade: idEntidade,
     } as any);
 
     if (error) {

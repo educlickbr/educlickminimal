@@ -1,15 +1,27 @@
 import { ref } from "vue";
+import { useAppStore } from "~~/stores/app";
 
 /**
  * Core da página /docentes — abas fixas e identidade da entidade.
  */
 export function useDocentesCore() {
+    const store = useAppStore();
     const route = useRoute();
     const router = useRouter();
 
-    const fallbackId = "00ca60ea-6667-482d-8a96-09b877707b08";
-    const idEntidade = () =>
-        (route.query.id_entidade as string) || fallbackId;
+    function getEntidadeAtivaId(): string | null {
+        return store.entidade_ativa?.id || null;
+    }
+
+    async function garantirEntidade(): Promise<string> {
+        let id = getEntidadeAtivaId();
+        if (!id) {
+            await store.initSession();
+            id = getEntidadeAtivaId();
+        }
+        if (!id) throw new Error("Entidade ativa não encontrada");
+        return id;
+    }
 
     // ── Abas fixas ──────────────────────────────────────────
     const TABS = [
@@ -28,7 +40,9 @@ export function useDocentesCore() {
     }
 
     return {
-        idEntidade,
+        getEntidadeAtivaId,
+        garantirEntidade,
+        idEntidade: () => getEntidadeAtivaId() || "",
         TABS,
         activeTab,
         setActiveTab,

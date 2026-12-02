@@ -59,8 +59,11 @@ componentização e o comportamento no navegador tiverem evidência registrada.
 | `/minhas_atividades` | LMS aluno | [`03-minhas-atividades.md`](./03-minhas-atividades.md) | inventário revisado; ownership pendente |
 | `/academico_oferta` | acadêmico | [`04-academico-oferta.md`](./04-academico-oferta.md) | inventário revisado; entidade/identidade pendente |
 | `/oferta` | catálogo/comercial | [`05-oferta.md`](./05-oferta.md) | implementação fechada; migrations aplicadas; validação real de domínios pendente |
-| `/formularios` | configuração de formulários | [`07-formularios.md`](./07-formularios.md) | implementação local aplicada; migration não aplicada; teste funcional pendente |
-| `/processos` | inscrições e avaliação acadêmica | [`08-processos.md`](./08-processos.md) | inventário inicial; contexto, BFF/RPC e componentização pendentes |
+| `/formularios` | configuração de formulários | [`07-formularios.md`](./07-formularios.md) | implementação validada; migrations aplicadas; correção de overload validada; pendências de matriz negativa/documentação pública |
+| `/processos` | inscrições e avaliação acadêmica | [`08-processos.md`](./08-processos.md) | implementação e migration validadas; smoke mockado/real aprovados; pendências compartilhadas de autorização negativa |
+| `/matriculas` | gestão de matrículas acadêmicas | [`09-matriculas.md`](./09-matriculas.md) | implementação e migration validadas; smoke mockado/real e teste funcional aprovados |
+| `/docentes` | editais, seleção, docentes e currículos | [`10-docentes.md`](./10-docentes.md) | implementação e migration validadas; typecheck/build e smoke aprovados; hidratação do shell compartilhado pendente |
+| `/academico_calendario` | feriados, eventos e calendário acadêmico | [`11-calendario-academico.md`](./11-calendario-academico.md) | implementação, migration e validação manual aprovadas; RPC pública legada e leituras diretas ainda documentadas |
 
 Revisão consolidada: [`06-revisao-primeiro-lote.md`](./06-revisao-primeiro-lote.md)
 

@@ -14,6 +14,18 @@ Tela administrativa para gestão de processos seletivos e inscrições:
 
 **Rota:** `/processos?tab=area_id` | **Layout:** `base` | **Orquestrador:** `pages/processos/index.vue` (~70 linhas)
 
+## Estado da auditoria vertical (2026-12-01)
+
+- Refactor local concluído: entidade resolvida no BFF pela sessão/domínio,
+  componentes sem chamadas HTTP e lógica concentrada nos composables.
+- Migration `supabase/migrations/20261201120000_harden_processos_vertical.sql`
+  aplicada no remoto.
+- A migration preserva as assinaturas legadas, adiciona RPCs invoker próprias
+  para listagem/detalhes e mantém `user_expandido.id` como identidade de
+  negócio. A única exceção `SECURITY DEFINER` nova é um helper booleano de RLS.
+- Typecheck, build, smoke mockado e smoke HTTP real passaram. O fluxo
+  administrativo foi validado sem regressão observada.
+
 ---
 
 ## Arquitetura (padrão desacoplado)
@@ -27,15 +39,19 @@ app/components/processos/
 ├── ProcessosModalDetalhes.vue                            ← formulário preenchido em modo leitura
 └── ProcessosModalAvaliar.vue                             ← 3 toggle buttons de avaliação
 app/composables/processos/
-├── useProcessosCore.ts                                   ← áreas, tabs, fallback de entidade
-└── useProcessos.ts                                       ← fetch inscrições, filtros, paginação, fotos
+├── useProcessosPage.ts                                   ← contexto/orquestração do fluxo
+├── useProcessosCore.ts                                   ← áreas, tabs, entidade da sessão
+├── useProcessos.ts                                       ← inscrições, filtros, paginação, fotos
+├── useProcessosDetalhes.ts                               ← detalhe + signed URLs
+└── useProcessosAvaliacao.ts                              ← avaliação + atualização local
 server/api/processos/
 ├── index.get.ts                                          ← áreas (GET)
 ├── inscricoes.get.ts                                     ← inscrições paginadas (GET)
 ├── programas.get.ts                                      ← programas filtrados (GET — legado)
 ├── detalhes.get.ts                                       ← dados completos para modal (GET)
 └── avaliar.post.ts                                       ← avaliação de status (POST)
-supabase/migrations/                                      ← RPCs SECURITY INVOKER
+supabase/migrations/
+└── 20261201120000_harden_processos_vertical.sql          ← RPCs invoker, RLS/helper e grants
 ```
 
 ### Estrutura de diretórios
@@ -48,14 +64,17 @@ front_end/app/
 │   ├── ProcessosModalDetalhes.vue
 │   └── ProcessosModalAvaliar.vue
 ├── composables/processos/
+│   ├── useProcessosPage.ts
 │   ├── useProcessosCore.ts
-│   └── useProcessos.ts
+│   ├── useProcessos.ts
+│   ├── useProcessosDetalhes.ts
+│   └── useProcessosAvaliacao.ts
 ├── utils/
 │   └── anoSemestre.ts              ← getAnoSemestreAtual(), getSemestresParaDrop()
 │
 server/api/processos/
 ├── index.get.ts                    ← GET áreas (aca_get_areas_para_processos)
-├── inscricoes.get.ts               ← GET inscrições (aca_get_inscricoes_filtradas)
+├── inscricoes.get.ts               ← GET inscrições (aca_get_inscricoes_processos_admin)
 ├── programas.get.ts                ← GET programas (aca_get_processos_filtrados)
 ├── detalhes.get.ts                 ← GET detalhes (config + respostas)
 └── avaliar.post.ts                 ← POST avaliação (aca_avaliar_inscricao)
@@ -77,7 +96,7 @@ supabase/migrations/
 
 ### Áreas (abas dinâmicas)
 ```
-GET /api/processos?id_entidade=X
+GET /api/processos
   → RPC aca_get_areas_para_processos(p_id_entidade)
     → aca_area LEFT JOIN aca_programa LEFT JOIN aca_processo_seletivo
     → retorna { id, nome_area, qtd_processos_ativos }
@@ -85,8 +104,9 @@ GET /api/processos?id_entidade=X
 
 ### Inscrições (cards + paginação)
 ```
-GET /api/processos/inscricoes?id_entidade=X&pagina=1&limite=20&id_area=Y&ano_semestre=26Is&busca=Z
-  → RPC aca_get_inscricoes_filtradas(p_id_entidade, p_id_area, p_ano_semestre, p_busca, p_pagina, p_limite)
+GET /api/processos/inscricoes?pagina=1&limite=20&id_area=Y&ano_semestre=26Is&busca=Z
+  → BFF resolve a entidade pelo domínio/sessão
+  → RPC aca_get_inscricoes_processos_admin(p_id_entidade, p_id_area, p_ano_semestre, p_busca, p_pagina, p_limite)
     → aca_processo_seletivo_inscricoes
       JOIN user_expandido (nome, email)
       JOIN aca_processo_seletivo (nome_processo)
@@ -107,9 +127,8 @@ Para cada inscrito com id_foto:
 ### Detalhes (modal)
 ```
 GET /api/processos/detalhes?id_inscricao=X
-  1. Query direta: inscrição + processo + programa + área
-  2. RPC aca_get_form_config_completo (hierarquia programa→área)
-  3. RPC aca_get_respostas_usuario (jsonb_object_agg)
+  → BFF autenticado
+  → RPC aca_get_inscricao_detalhes_admin (inscrição + processo + formulário + respostas)
   → retorna { inscricao, processo, blocos[], perguntas[], respostas{} }
 ```
 
@@ -117,7 +136,7 @@ GET /api/processos/detalhes?id_inscricao=X
 ```
 POST /api/processos/avaliar { id_inscricao, campo, valor }
   → RPC aca_avaliar_inscricao(p_id_inscricao, p_campo, p_valor)
-    → SELECT EXISTS → EXECUTE format(UPDATE %I)
+    → valida papel/entidade → SELECT EXISTS → EXECUTE format(UPDATE %I)
     → retorna { success, campo, valor }
 ```
 
@@ -128,9 +147,9 @@ POST /api/processos/avaliar { id_inscricao, campo, valor }
 | Método | Endpoint | Pipeline |
 |---|---|---|
 | `GET` | `/api/processos` | → RPC `aca_get_areas_para_processos` |
-| `GET` | `/api/processos/inscricoes` | → RPC `aca_get_inscricoes_filtradas` |
+| `GET` | `/api/processos/inscricoes` | → RPC `aca_get_inscricoes_processos_admin` |
 | `GET` | `/api/processos/programas` | → RPC `aca_get_processos_filtrados` (legado) |
-| `GET` | `/api/processos/detalhes` | → query + `aca_get_form_config_completo` + `aca_get_respostas_usuario` |
+| `GET` | `/api/processos/detalhes` | → RPC `aca_get_inscricao_detalhes_admin` |
 | `POST` | `/api/processos/avaliar` | → RPC `aca_avaliar_inscricao` |
 
 ### APIs externas usadas
@@ -144,8 +163,11 @@ POST /api/processos/avaliar { id_inscricao, campo, valor }
 
 | Composable | Responsabilidade |
 |---|---|
-| `useProcessosCore` | `fetchAreas()`, `areas`, `loadingAreas`, `activeTab`, `setActiveTab()`, `idEntidade` (fallback + query param) |
-| `useProcessos` | `fetchInscricoes(idArea?)`, `inscricoes`, `filtroAnoSemestre`, `filtroPrograma`, `filtroBusca`, `opcoesAnoSemestre`, `opcoesProgramas`, `pagina`, `total`, `totalPaginas`, `irParaPagina()`, `fotos` (signed URLs), `fetchFotos()` |
+| `useProcessosPage` | Compõe os contextos e encaminha eventos para detalhes/avaliação |
+| `useProcessosCore` | `fetchAreas()`, entidade da sessão, `areas`, `loadingAreas`, `activeTab`, `setActiveTab()` |
+| `useProcessos` | `fetchInscricoes(idArea?)`, inscrições, filtros, paginação, fotos e formatação da lista |
+| `useProcessosDetalhes` | Busca detalhes, assina arquivos, abas e estado do modal |
+| `useProcessosAvaliacao` | Avalia status e atualiza a inscrição local após sucesso |
 
 ---
 
@@ -153,9 +175,9 @@ POST /api/processos/avaliar { id_inscricao, campo, valor }
 
 | Componente | Props | Emits | Descrição |
 |---|---|---|---|
-| `ProcessosTabInscritos` | `areas`, `activeTab`, `setActiveTab`, `ctx` | `verDetalhes(id)`, `avaliar(id, dados)` | Tabs de áreas + barra de filtros + cards + paginação |
-| `ProcessosModalDetalhes` | `modelValue`, `idInscricao` | `update:modelValue` | Exibe formulário preenchido com abas por bloco, thumbnails de foto e links para arquivos |
-| `ProcessosModalAvaliar` | `modelValue`, `idInscricao`, `inscricaoData` | `update:modelValue`, `avaliado({campo, valor})` | 3 botões toggle (Dados, Documentação, Candidatura) com reatividade |
+| `ProcessosTabInscritos` | `ctx` | `verDetalhes(id)`, `avaliar(id, dados)` | Renderiza tabs, filtros, cards e paginação |
+| `ProcessosModalDetalhes` | `ctx` | — | Renderiza formulário preenchido com abas, thumbnails e links |
+| `ProcessosModalAvaliar` | `ctx` | — | Renderiza os 3 botões toggle de status |
 
 ---
 
@@ -270,9 +292,8 @@ Modal Avaliar → POST /api/processos/avaliar → RPC UPDATE
 - Ícones: ○ pendente, ✓ aprovado, ✕ reprovado
 
 **Desacoplamento:**
-- Orquestrador `index.vue` (~70 linhas) — zero lógica de negócio
-- Componente `ProcessosTabInscritos.vue` — tabs, filtros, cards, paginação
-- 2 modais independentes com props/emits (zero `$fetch` inline no modal — toda lógica está no watch do modelValue)
-- 2 composables: `useProcessosCore` (áreas/tabs) + `useProcessos` (inscrições/filtros/paginação/fotos)
+- Orquestrador `index.vue` — inicializa o contexto e conecta eventos
+- Componentes sem `$fetch`, `.from()` ou watchers de consulta
+- 3 composables de domínio + `useProcessosPage` como contexto do fluxo
 - 5 BFFs isolados em `server/api/processos/`
-- 8 migrations com RPCs `SECURITY INVOKER`
+- migration local de hardening com RPCs `SECURITY INVOKER`, helper RLS mínimo e grants `authenticated`
