@@ -1,255 +1,5 @@
-<template>
-    <Teleport to="body">
-        <Transition name="modal-fade">
-            <div
-                v-if="modelValue"
-                class="ds-modal-overlay"
-                @click.self="$emit('update:modelValue', false)"
-            >
-                <div class="ds-modal-panel max-w-3xl max-h-[90vh]">
-                    <div class="ds-modal-accent-bar" />
-
-                    <!-- Step Indicator -->
-                    <div class="modal-steps">
-                        <button
-                            @click="$emit('update:modelValue', false)"
-                            class="ds-modal-close-btn absolute right-4 top-4"
-                            title="Fechar"
-                        >
-                            &times;
-                        </button>
-                        <div
-                            v-for="step in visibleSteps"
-                            :key="step.key"
-                            @click="irParaStep(step.key)"
-                            class="step-item"
-                            :class="{
-                                'step--active': abaAtiva === step.key,
-                                'step--done': stepIdx(step.key) < stepIdx(abaAtiva),
-                                'step--future': stepIdx(step.key) > stepIdx(abaAtiva),
-                            }"
-                        >
-                            <div class="step-bubble">
-                                <Icon v-if="stepIdx(step.key) < stepIdx(abaAtiva)" name="ph:check-bold" class="w-3 h-3 text-white" />
-                                <span v-else>{{ step.num }}</span>
-                            </div>
-                            <span class="step-label">{{ step.label }}</span>
-                        </div>
-                    </div>
-
-                    <!-- Passo 1: Dados Gerais -->
-                    <div v-if="abaAtiva === 'geral'" class="modal-body p-6 flex flex-col gap-5">
-                        <div class="flex flex-col gap-2">
-                            <label class="field-label">Tipo de Conteúdo</label>
-                            <div class="flex gap-2">
-                                <button
-                                    v-for="t in tipos"
-                                    :key="t.value"
-                                    @click="form.tipo = t.value"
-                                    :class="['tipo-btn', form.tipo === t.value ? 'tipo-btn--active tipo--' + t.value : '']"
-                                >{{ t.label }}</button>
-                            </div>
-                        </div>
-
-                        <BaseField
-                            v-model="form.titulo"
-                            label="Título"
-                            placeholder="Ex: Introdução ao Roteiro"
-                        />
-
-                        <BaseField
-                            v-model="form.descricao"
-                            label="Descrição (Opcional)"
-                            type="textarea"
-                            :rows="2"
-                            placeholder="Descreva o conteúdo..."
-                        />
-
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <UploadArquivo
-                                v-model="form.id_arquivo"
-                                label="Arquivo (Opcional)"
-                                placeholder="Clique para selecionar um arquivo"
-                                :getUserExpandidoId="() => (useAppStore() as any).user_expandido_id"
-                                :getIdEntidade="getEntidadeId"
-                            />
-                            <BaseField
-                                v-model="form.url"
-                                label="URL (Opcional)"
-                                placeholder="https://..."
-                            />
-                        </div>
-                    </div>
-
-                    <!-- Passo 2: Perguntas (só para avaliação) -->
-                    <div v-if="abaAtiva === 'perguntas'" class="modal-body modal-body--col">
-                        <!-- Config fixa -->
-                        <div class="perguntas-config">
-                            <div class="flex items-center justify-between">
-                                <div class="flex items-center gap-4">
-                                    <span class="text-[10px] font-black text-secondary/60 uppercase tracking-widest">{{ perguntas.length }} pergunta(s)</span>
-                                    <!-- Ordem das perguntas -->
-                                    <div class="flex items-center gap-1">
-                                        <span class="text-[9px] font-bold text-secondary/60 uppercase tracking-widest">Ordem:</span>
-                                        <button @click="ordemPerguntas = 'fixa'"
-                                            class="tipo-btn small" :class="{ 'tipo-btn--active': ordemPerguntas === 'fixa' }">Fixa</button>
-                                        <button @click="ordemPerguntas = 'aleatoria'"
-                                            class="tipo-btn small" :class="{ 'tipo-btn--active': ordemPerguntas === 'aleatoria' }">Aleatória</button>
-                                    </div>
-                                </div>
-                                <button @click="addPergunta" class="ds-btn-primary !py-1.5 !px-3 !text-[10px]">+ Pergunta</button>
-                            </div>
-
-                            <!-- Modo da avaliação -->
-                            <div class="flex items-center gap-4 flex-wrap">
-                                <label class="flex items-center gap-2 text-[10px] font-bold text-secondary/70 cursor-pointer select-none">
-                                    <input type="checkbox" v-model="ambienteSeguro" class="accent-primary" />
-                                    🔒 Ambiente seguro
-                                    <span class="text-secondary/50 font-semibold">(trava a tela do aluno)</span>
-                                </label>
-                                <label class="flex items-center gap-2 text-[10px] font-bold text-secondary/70 cursor-pointer select-none">
-                                    <input type="checkbox" v-model="autoavaliacao" class="accent-primary" />
-                                    🧮 Autoavaliação
-                                    <span class="text-secondary/50 font-semibold">(nota na hora — sem dissertativas)</span>
-                                </label>
-                            </div>
-                            <div v-if="autoavaliacao" class="text-[10px] font-bold text-amber-500 bg-amber-500/10 border border-amber-500/25 rounded-lg px-3 py-2">
-                                ⚠️ Em autoavaliação as perguntas dissertativas são bloqueadas — só múltipla escolha.
-                            </div>
-                        </div>
-
-                        <!-- Lista de perguntas -->
-                        <div class="perguntas-lista">
-                            <div v-for="(p, idx) in perguntas" :key="idx" class="pergunta-card">
-                                <div class="flex items-center justify-between mb-2">
-                                    <div class="flex items-center gap-2">
-                                        <span class="text-[10px] font-black text-secondary/60 uppercase tracking-widest">Pergunta {{ idx + 1 }}</span>
-                                        <UploadMini
-                                            v-model="p.id_arquivo"
-                                            label="Anexar imagem/arquivo à pergunta"
-                                            :getUserExpandidoId="() => (useAppStore() as any).user_expandido_id"
-                                            :getIdEntidade="getEntidadeId"
-                                        />
-                                    </div>
-                                    <button @click="perguntas.splice(idx, 1)" class="action-btn action-delete" title="Remover">
-                                        <Icon name="ph:trash-bold" class="w-3.5 h-3.5" />
-                                    </button>
-                                </div>
-
-                                <div class="flex gap-2 mb-2">
-                                    <button
-                                        v-for="t in ['dissertativa', 'multipla_escolha']"
-                                        :key="t"
-                                        @click="p.tipo = t"
-                                        :disabled="autoavaliacao && t === 'dissertativa'"
-                                        :class="['tipo-btn small', p.tipo === t ? 'tipo-btn--active' : '', autoavaliacao && t === 'dissertativa' ? 'tipo-btn--disabled' : '']"
-                                    >{{ t === 'dissertativa' ? 'Dissertativa' : 'Múltipla Escolha' }}</button>
-                                </div>
-
-                                <textarea
-                                    v-model="p.enunciado"
-                                    placeholder="Digite o enunciado da pergunta..."
-                                    rows="2"
-                                    class="field-input field-textarea mb-2"
-                                ></textarea>
-
-                                <div class="flex items-center gap-3 mb-3">
-                                    <div class="flex items-center gap-1">
-                                        <label class="text-[10px] font-bold text-secondary/60">Pontos:</label>
-                                        <input v-model.number="p.pontuacao" type="number" min="0" step="0.5" class="field-input w-16 text-xs" />
-                                    </div>
-                                    <label class="flex items-center gap-1 text-[10px] font-bold text-secondary/60">
-                                        <input v-model="p.obrigatoria" type="checkbox" class="accent-primary" /> Obrigatoria
-                                    </label>
-                                </div>
-
-                                <!-- Alternativas -->
-                                <div v-if="p.tipo === 'multipla_escolha'" class="ml-4 pl-3 border-l-2 border-divider flex flex-col gap-2 mt-2">
-                                    <div v-for="(alt, ai) in p.alternativas" :key="ai" class="flex items-center gap-2">
-                                        <input
-                                            v-model="alt.texto"
-                                            :placeholder="'Alternativa ' + (ai + 1)"
-                                            class="field-input flex-1"
-                                        />
-                                        <label class="flex items-center gap-1 text-[10px] font-bold text-secondary/60 whitespace-nowrap">
-                                            <input type="radio" :name="'correta_' + idx" :checked="alt.correta" @change="marcarCorreta(idx, ai)" class="accent-primary" /> Correta
-                                        </label>
-                                        <UploadMini
-                                            v-model="alt.id_arquivo"
-                                            label="Anexar imagem/arquivo à alternativa"
-                                            :getUserExpandidoId="() => (useAppStore() as any).user_expandido_id"
-                                            :getIdEntidade="getEntidadeId"
-                                        />
-                                        <button @click="p.alternativas.splice(ai, 1)" class="action-btn action-delete" title="Remover">
-                                            <Icon name="ph:trash-bold" class="w-3.5 h-3.5" />
-                                        </button>
-                                    </div>
-                                    <button @click="p.alternativas.push({ texto: '', correta: false, id_arquivo: null })" class="text-[10px] font-bold text-primary hover:underline self-start">
-                                        + Alternativa
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Passo 3: Blocos -->
-                    <div v-if="abaAtiva === 'blocos'" class="modal-body p-6 flex flex-col gap-4">
-                        <p class="text-[10px] font-black text-secondary/60 uppercase tracking-widest">Associar a blocos (opcional)</p>
-
-                        <div v-if="blocosDisponiveis.length === 0" class="flex flex-col items-center py-12 gap-2">
-                            <p class="text-sm font-bold text-secondary/60">Nenhum bloco disponível</p>
-                            <p class="text-[10px] font-bold text-secondary/40 uppercase tracking-widest">Crie blocos na visão "Blocos" do repositório</p>
-                        </div>
-
-                        <div v-else class="grid grid-cols-1 gap-2">
-                            <div
-                                v-for="b in blocosDisponiveis"
-                                :key="b.id"
-                                @click="toggleBloco(b.id)"
-                                class="bloco-select-row"
-                                :class="{ 'bloco-select-row--selected': blocosSelecionados.includes(b.id) }"
-                            >
-                                <div class="bloco-select-check">
-                                    <Icon v-if="blocosSelecionados.includes(b.id)" name="ph:check-square-fill" class="w-4 h-4 text-primary" />
-                                    <div v-else class="w-3.5 h-3.5 rounded border border-divider" />
-                                </div>
-                                <div class="bloco-select-avatar" :style="b.cor_ident ? { background: b.cor_ident + '22', borderColor: b.cor_ident + '44', color: b.cor_ident } : {}">
-                                    {{ (b.titulo || "?").charAt(0).toUpperCase() }}
-                                </div>
-                                <span class="bloco-select-titulo">{{ b.titulo }}</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Footer -->
-                    <div class="ds-modal-footer">
-                        <button @click="prevStep" class="ds-btn-cancel">
-                            {{ stepIndex === 0 ? 'Cancelar' : 'Anterior' }}
-                        </button>
-                        <div class="flex gap-2">
-                            <button v-if="stepIndex < visibleSteps.length - 1" @click="nextStep" class="ds-btn-primary">
-                                <span>Próximo</span>
-                            </button>
-                            <button
-                                v-if="stepIndex === visibleSteps.length - 1"
-                                @click="handleSave"
-                                :disabled="saving || !form.titulo.trim() || !form.tipo"
-                                class="ds-btn-save"
-                            >
-                                <div v-if="saving" class="w-3 h-3 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-                                <span>{{ saving ? "Salvando..." : isEdit ? "Atualizar" : "Criar Conteúdo" }}</span>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </Transition>
-    </Teleport>
-</template>
-
 <script setup lang="ts">
-import { ref, reactive, watch, computed } from "vue";
-import { useAppStore } from "~~/stores/app";
+import { computed, reactive, ref, watch } from "vue";
 import UploadArquivo from "~/components/programacao_atividades/UploadArquivo.vue";
 import UploadMini from "~/components/programacao_atividades/UploadMini.vue";
 
@@ -262,6 +12,10 @@ const props = defineProps<{
     blocosSelecionados: string[];
     abaAtiva: string;
     getEntidadeId?: () => string | null;
+    carregarAvaliacao?: (
+        id: string,
+        idEntidade?: string | null,
+    ) => Promise<any>;
 }>();
 
 const emit = defineEmits<{
@@ -307,7 +61,13 @@ const blocosSelecionados = computed({
     set: (v) => emit("update:blocosSelecionados", v),
 });
 
-interface Alternativa { id?: string; texto: string; correta: boolean; id_arquivo?: string | null }
+interface Alternativa {
+    id?: string;
+    texto: string;
+    correta: boolean;
+    id_arquivo?: string | null;
+}
+
 interface Pergunta {
     id?: string;
     tipo: string;
@@ -325,11 +85,14 @@ const autoavaliacao = ref(false);
 
 async function carregarPerguntas(idConteudo: string) {
     try {
-        const res = (await $fetch("/api/programacao_atividades/avaliacao", {
-            params: { id_conteudo: idConteudo, id_entidade: props.getEntidadeId?.() },
-        })) as any;
+        const res = props.carregarAvaliacao
+            ? await props.carregarAvaliacao(idConteudo, props.getEntidadeId?.())
+            : null;
         if (res?.avaliacao?.ordem_perguntas) {
-            ordemPerguntas.value = res.avaliacao.ordem_perguntas === "aleatoria" ? "aleatoria" : "fixa";
+            ordemPerguntas.value =
+                res.avaliacao.ordem_perguntas === "aleatoria"
+                    ? "aleatoria"
+                    : "fixa";
         }
         ambienteSeguro.value = !!res?.avaliacao?.ambiente_seguro;
         autoavaliacao.value = !!res?.avaliacao?.autoavaliacao;
@@ -342,7 +105,12 @@ async function carregarPerguntas(idConteudo: string) {
                 obrigatoria: p.obrigatoria !== false,
                 id_arquivo: p.id_arquivo || null,
                 alternativas: Array.isArray(p.alternativas)
-                    ? p.alternativas.map((a: any) => ({ id: a.id, texto: a.texto || "", correta: !!a.correta, id_arquivo: a.id_arquivo || null }))
+                    ? p.alternativas.map((a: any) => ({
+                          id: a.id,
+                          texto: a.texto || "",
+                          correta: !!a.correta,
+                          id_arquivo: a.id_arquivo || null,
+                      }))
                     : [],
             }));
         } else {
@@ -375,7 +143,7 @@ watch(
                 form.url = props.initialData.url || "";
                 perguntas.value = [];
                 if (form.tipo === "avaliacao" && form.id) {
-                    carregarPerguntas(form.id);
+                    void carregarPerguntas(form.id);
                 }
             } else {
                 form.id = null;
@@ -385,6 +153,9 @@ watch(
                 form.id_arquivo = null;
                 form.url = "";
                 perguntas.value = [];
+                ordemPerguntas.value = "fixa";
+                ambienteSeguro.value = false;
+                autoavaliacao.value = false;
             }
             abaAtiva.value = "geral";
         }
@@ -398,7 +169,9 @@ function addPergunta() {
         enunciado: "",
         pontuacao: 0,
         obrigatoria: true,
-        alternativas: autoavaliacao.value ? [{ texto: "", correta: false, id_arquivo: null }] : [],
+        alternativas: autoavaliacao.value
+            ? [{ texto: "", correta: false, id_arquivo: null }]
+            : [],
         id_arquivo: null,
     });
 }
@@ -406,7 +179,9 @@ function addPergunta() {
 function marcarCorreta(perguntaIdx: number, altIdx: number) {
     const p = perguntas.value[perguntaIdx];
     if (!p) return;
-    p.alternativas.forEach((a, i) => { a.correta = i === altIdx; });
+    p.alternativas.forEach((a, i) => {
+        a.correta = i === altIdx;
+    });
 }
 
 function toggleBloco(id: string) {
@@ -462,10 +237,11 @@ async function handleSave() {
     const payload = {
         ...form,
         perguntas: form.tipo === "avaliacao" ? perguntas.value : undefined,
-        ordem_perguntas: form.tipo === "avaliacao" ? ordemPerguntas.value : undefined,
-        ambiente_seguro: form.tipo === "avaliacao" ? ambienteSeguro.value : undefined,
+        ordem_perguntas:
+            form.tipo === "avaliacao" ? ordemPerguntas.value : undefined,
+        ambiente_seguro:
+            form.tipo === "avaliacao" ? ambienteSeguro.value : undefined,
         autoavaliacao: form.tipo === "avaliacao" ? autoavaliacao.value : undefined,
-        usuario_id: (useAppStore() as any).user_expandido_id,
     };
 
     const ok = await props.onSave(payload);
@@ -478,121 +254,706 @@ async function handleSave() {
 }
 </script>
 
+<template>
+    <EdModal
+        :modelValue="modelValue"
+        :title="isEdit ? 'Editar Conteúdo' : 'Novo Conteúdo'"
+        eyebrow="REPOSITÓRIO • CONTEÚDO"
+        :subtitle="form.titulo || 'Configure o material, atividade ou questionário'"
+        size="lg"
+        closeButtonClass="ds-modal-close-btn"
+        @update:modelValue="$emit('update:modelValue', $event)"
+    >
+        <!-- Step Indicator Editorial (1 -> 2 -> 3) -->
+        <div class="ed-modal-steps mb-5">
+            <button
+                v-for="step in visibleSteps"
+                :key="step.key"
+                type="button"
+                @click="irParaStep(step.key)"
+                class="ed-step-item"
+                :class="{
+                    'step--active': abaAtiva === step.key,
+                    'step--done': stepIdx(step.key) < stepIdx(abaAtiva),
+                    'step--future': stepIdx(step.key) > stepIdx(abaAtiva),
+                }"
+            >
+                <span class="ed-step-bubble tabular-nums">
+                    <Icon
+                        v-if="stepIdx(step.key) < stepIdx(abaAtiva)"
+                        name="ph:check-bold"
+                        class="w-3 h-3"
+                    />
+                    <span v-else>{{ step.num }}</span>
+                </span>
+                <span class="ed-step-label ed-label-sm uppercase">
+                    {{ step.label }}
+                </span>
+            </button>
+        </div>
+
+        <!-- Passo 1: Dados Gerais -->
+        <div v-if="abaAtiva === 'geral'" class="flex flex-col gap-5">
+            <div class="flex flex-col gap-2">
+                <span
+                    class="ed-label-sm uppercase"
+                    style="color: var(--ed-secondary)"
+                >
+                    01 / TIPO DE CONTEÚDO *
+                </span>
+                <div class="flex flex-wrap gap-2">
+                    <button
+                        v-for="t in tipos"
+                        :key="t.value"
+                        type="button"
+                        @click="form.tipo = t.value"
+                        class="ed-tipo-btn"
+                        :class="[
+                            form.tipo === t.value
+                                ? `ed-tipo-btn--active ed-tipo--${t.value}`
+                                : '',
+                        ]"
+                    >
+                        {{ t.label }}
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+                <label
+                    class="ed-label-sm uppercase"
+                    style="color: var(--ed-on-surface-variant)"
+                >
+                    Título *
+                </label>
+                <input
+                    v-model="form.titulo"
+                    type="text"
+                    placeholder="Ex: Introdução ao Roteiro"
+                    class="ed-input"
+                />
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+                <label
+                    class="ed-label-sm uppercase"
+                    style="color: var(--ed-on-surface-variant)"
+                >
+                    Descrição (Opcional)
+                </label>
+                <textarea
+                    v-model="form.descricao"
+                    rows="2"
+                    placeholder="Descreva o conteúdo..."
+                    class="ed-input resize-none"
+                />
+            </div>
+
+            <div
+                class="pt-4 border-t grid grid-cols-1 md:grid-cols-2 gap-4"
+                style="border-color: var(--ed-outline-variant)"
+            >
+                <UploadArquivo
+                    v-model="form.id_arquivo"
+                    label="Arquivo (Opcional)"
+                    placeholder="Clique para selecionar um arquivo"
+                    :getIdEntidade="getEntidadeId"
+                />
+                <div class="flex flex-col gap-1.5">
+                    <label
+                        class="ed-label-sm uppercase"
+                        style="color: var(--ed-on-surface-variant)"
+                    >
+                        URL (Opcional)
+                    </label>
+                    <input
+                        v-model="form.url"
+                        type="text"
+                        placeholder="https://..."
+                        class="ed-input"
+                    />
+                </div>
+            </div>
+        </div>
+
+        <!-- Passo 2: Perguntas (só para avaliação) -->
+        <div
+            v-else-if="abaAtiva === 'perguntas'"
+            class="flex flex-col gap-4"
+        >
+            <!-- Config fixa -->
+            <div class="ed-perguntas-config">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <span
+                            class="ed-label-sm uppercase tabular-nums"
+                            style="color: var(--ed-on-surface-variant)"
+                        >
+                            {{ perguntas.length }} pergunta(s)
+                        </span>
+                        <div class="flex items-center gap-1.5">
+                            <span
+                                class="ed-label-sm uppercase"
+                                style="color: var(--ed-on-surface-variant)"
+                            >
+                                Ordem:
+                            </span>
+                            <button
+                                type="button"
+                                @click="ordemPerguntas = 'fixa'"
+                                class="ed-tipo-btn small"
+                                :class="{
+                                    'ed-tipo-btn--active ed-tipo--avaliacao':
+                                        ordemPerguntas === 'fixa',
+                                }"
+                            >
+                                Fixa
+                            </button>
+                            <button
+                                type="button"
+                                @click="ordemPerguntas = 'aleatoria'"
+                                class="ed-tipo-btn small"
+                                :class="{
+                                    'ed-tipo-btn--active ed-tipo--avaliacao':
+                                        ordemPerguntas === 'aleatoria',
+                                }"
+                            >
+                                Aleatória
+                            </button>
+                        </div>
+                    </div>
+                    <button
+                        type="button"
+                        @click="addPergunta"
+                        class="ed-btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
+                    >
+                        <Icon name="ph:plus-bold" class="w-3.5 h-3.5" />
+                        <span>Pergunta</span>
+                    </button>
+                </div>
+
+                <!-- Modo da avaliação -->
+                <div class="flex items-center gap-4 flex-wrap">
+                    <label
+                        class="flex items-center gap-2 text-xs cursor-pointer select-none"
+                        style="color: var(--ed-on-surface)"
+                    >
+                        <input
+                            type="checkbox"
+                            v-model="ambienteSeguro"
+                            class="ed-checkbox"
+                        />
+                        <span>Ambiente seguro</span>
+                        <span style="color: var(--ed-on-surface-variant)">
+                            (trava a tela do aluno)
+                        </span>
+                    </label>
+                    <label
+                        class="flex items-center gap-2 text-xs cursor-pointer select-none"
+                        style="color: var(--ed-on-surface)"
+                    >
+                        <input
+                            type="checkbox"
+                            v-model="autoavaliacao"
+                            class="ed-checkbox"
+                        />
+                        <span>Autoavaliação</span>
+                        <span style="color: var(--ed-on-surface-variant)">
+                            (nota na hora — sem dissertativas)
+                        </span>
+                    </label>
+                </div>
+
+                <div
+                    v-if="autoavaliacao"
+                    class="ed-warning-banner text-xs font-medium"
+                >
+                    Em autoavaliação as perguntas dissertativas são bloqueadas —
+                    somente múltipla escolha.
+                </div>
+            </div>
+
+            <!-- Lista de perguntas -->
+            <div v-if="perguntas.length === 0" class="ed-empty-box py-10">
+                <p class="text-sm font-semibold">
+                    Nenhuma pergunta adicionada
+                </p>
+                <p
+                    class="ed-label-sm uppercase mt-1"
+                    style="color: var(--ed-on-surface-variant)"
+                >
+                    Clique em "+ Pergunta" acima para começar
+                </p>
+            </div>
+
+            <div v-else class="flex flex-col gap-3">
+                <div
+                    v-for="(p, idx) in perguntas"
+                    :key="idx"
+                    class="ed-pergunta-card"
+                >
+                    <div class="flex items-center justify-between gap-2 mb-3">
+                        <div class="flex items-center gap-2">
+                            <span
+                                class="ed-label-sm uppercase tabular-nums"
+                                style="color: var(--ed-secondary)"
+                            >
+                                Pergunta {{ idx + 1 }}
+                            </span>
+                            <UploadMini
+                                v-model="p.id_arquivo"
+                                label="Anexar imagem/arquivo à pergunta"
+                                :getIdEntidade="getEntidadeId"
+                            />
+                        </div>
+                        <button
+                            type="button"
+                            @click="perguntas.splice(idx, 1)"
+                            class="ed-icon-btn ed-icon-btn--danger w-7 h-7"
+                            title="Remover pergunta"
+                        >
+                            <Icon name="ph:trash-bold" class="w-3.5 h-3.5" />
+                        </button>
+                    </div>
+
+                    <div class="flex flex-wrap gap-2 mb-3">
+                        <button
+                            v-for="t in ['dissertativa', 'multipla_escolha']"
+                            :key="t"
+                            type="button"
+                            @click="p.tipo = t"
+                            :disabled="autoavaliacao && t === 'dissertativa'"
+                            class="ed-tipo-btn small"
+                            :class="[
+                                p.tipo === t
+                                    ? 'ed-tipo-btn--active ed-tipo--avaliacao'
+                                    : '',
+                                autoavaliacao && t === 'dissertativa'
+                                    ? 'opacity-40 cursor-not-allowed'
+                                    : '',
+                            ]"
+                        >
+                            {{
+                                t === "dissertativa"
+                                    ? "Dissertativa"
+                                    : "Múltipla Escolha"
+                            }}
+                        </button>
+                    </div>
+
+                    <textarea
+                        v-model="p.enunciado"
+                        placeholder="Digite o enunciado da pergunta..."
+                        rows="2"
+                        class="ed-input resize-none mb-3"
+                    />
+
+                    <div class="flex flex-wrap items-center gap-4 mb-2">
+                        <div class="flex items-center gap-2">
+                            <label
+                                class="ed-label-sm uppercase"
+                                style="color: var(--ed-on-surface-variant)"
+                            >
+                                Pontos:
+                            </label>
+                            <input
+                                v-model.number="p.pontuacao"
+                                type="number"
+                                min="0"
+                                step="0.5"
+                                class="ed-input !w-20 tabular-nums"
+                            />
+                        </div>
+                        <label
+                            class="flex items-center gap-1.5 text-xs cursor-pointer"
+                            style="color: var(--ed-on-surface)"
+                        >
+                            <input
+                                v-model="p.obrigatoria"
+                                type="checkbox"
+                                class="ed-checkbox"
+                            />
+                            <span>Obrigatória</span>
+                        </label>
+                    </div>
+
+                    <!-- Alternativas -->
+                    <div
+                        v-if="p.tipo === 'multipla_escolha'"
+                        class="ml-3 pl-3 border-l-2 flex flex-col gap-2 mt-3"
+                        style="border-color: var(--ed-outline-variant)"
+                    >
+                        <div
+                            v-for="(alt, ai) in p.alternativas"
+                            :key="ai"
+                            class="flex flex-wrap sm:flex-nowrap items-center gap-2"
+                        >
+                            <input
+                                v-model="alt.texto"
+                                type="text"
+                                :placeholder="'Alternativa ' + (ai + 1)"
+                                class="ed-input flex-1 min-w-[160px]"
+                            />
+                            <label
+                                class="flex items-center gap-1.5 text-xs whitespace-nowrap cursor-pointer"
+                                style="color: var(--ed-on-surface-variant)"
+                            >
+                                <input
+                                    type="radio"
+                                    :name="'correta_' + idx"
+                                    :checked="alt.correta"
+                                    @change="marcarCorreta(idx, ai)"
+                                    class="ed-checkbox"
+                                />
+                                <span>Correta</span>
+                            </label>
+                            <UploadMini
+                                v-model="alt.id_arquivo"
+                                label="Anexar imagem/arquivo à alternativa"
+                                :getIdEntidade="getEntidadeId"
+                            />
+                            <button
+                                type="button"
+                                @click="p.alternativas.splice(ai, 1)"
+                                class="ed-icon-btn ed-icon-btn--danger w-7 h-7 shrink-0"
+                                title="Remover alternativa"
+                            >
+                                <Icon name="ph:trash-bold" class="w-3.5 h-3.5" />
+                            </button>
+                        </div>
+                        <button
+                            type="button"
+                            @click="
+                                p.alternativas.push({
+                                    texto: '',
+                                    correta: false,
+                                    id_arquivo: null,
+                                })
+                            "
+                            class="ed-label-sm uppercase self-start mt-1 hover:underline"
+                            style="color: var(--ed-secondary)"
+                        >
+                            + Alternativa
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Passo 3: Blocos -->
+        <div v-else-if="abaAtiva === 'blocos'" class="flex flex-col gap-4">
+            <span
+                class="ed-label-sm uppercase"
+                style="color: var(--ed-secondary)"
+            >
+                ASSOCIAR A BLOCOS (OPCIONAL)
+            </span>
+
+            <div v-if="blocosDisponiveis.length === 0" class="ed-empty-box py-10">
+                <p class="text-sm font-semibold">Nenhum bloco disponível</p>
+                <p
+                    class="ed-label-sm uppercase mt-1"
+                    style="color: var(--ed-on-surface-variant)"
+                >
+                    Crie blocos na visão "Blocos" do repositório
+                </p>
+            </div>
+
+            <div v-else class="grid grid-cols-1 gap-2">
+                <button
+                    v-for="b in blocosDisponiveis"
+                    :key="b.id"
+                    type="button"
+                    @click="toggleBloco(b.id)"
+                    class="ed-bloco-select-row"
+                    :class="{
+                        'ed-bloco-select-row--selected':
+                            blocosSelecionados.includes(b.id),
+                    }"
+                >
+                    <span class="shrink-0 flex items-center justify-center">
+                        <Icon
+                            v-if="blocosSelecionados.includes(b.id)"
+                            name="ph:check-square-fill"
+                            class="w-4 h-4"
+                            style="color: var(--ed-secondary)"
+                        />
+                        <span
+                            v-else
+                            class="w-3.5 h-3.5 rounded-[2px] border inline-block"
+                            style="border-color: var(--ed-outline)"
+                        />
+                    </span>
+                    <span
+                        class="ed-bloco-avatar"
+                        :style="
+                            b.cor_ident
+                                ? {
+                                      backgroundColor: `color-mix(in srgb, ${b.cor_ident} 18%, var(--ed-surface-low))`,
+                                      borderColor: b.cor_ident,
+                                      color: 'var(--ed-on-surface)',
+                                  }
+                                : undefined
+                        "
+                    >
+                        {{ (b.titulo || "?").charAt(0).toUpperCase() }}
+                    </span>
+                    <span class="text-sm font-semibold text-left truncate">
+                        {{ b.titulo }}
+                    </span>
+                </button>
+            </div>
+        </div>
+
+        <template #footer>
+            <button
+                type="button"
+                class="ed-btn-secondary px-4 py-2 text-xs"
+                @click="prevStep"
+            >
+                {{ stepIndex === 0 ? "Cancelar" : "Anterior" }}
+            </button>
+            <button
+                v-if="stepIndex < visibleSteps.length - 1"
+                type="button"
+                class="ed-btn-primary px-5 py-2 text-xs"
+                @click="nextStep"
+            >
+                Próximo
+            </button>
+            <button
+                v-if="stepIndex === visibleSteps.length - 1"
+                type="button"
+                class="ed-btn-primary inline-flex items-center gap-2 px-5 py-2 text-xs"
+                :disabled="saving || !form.titulo.trim() || !form.tipo"
+                @click="handleSave"
+            >
+                <span v-if="saving" class="ed-spinner !w-3.5 !h-3.5" />
+                <span>
+                    {{
+                        saving
+                            ? "Salvando..."
+                            : isEdit
+                              ? "Atualizar"
+                              : "Criar Conteúdo"
+                    }}
+                </span>
+            </button>
+        </template>
+    </EdModal>
+</template>
+
 <style scoped>
-.modal-body { flex: 1; overflow-y-auto: auto; min-height: 0; }
-.modal-body::-webkit-scrollbar { width: 4px; }
-.modal-body::-webkit-scrollbar-thumb { background: rgba(139,92,246,0.12); border-radius: 4px; }
-
-.modal-body--col { overflow: hidden; display: flex; flex-direction: column; }
-.perguntas-config {
-    flex-shrink: 0;
-    display: flex; flex-direction: column; gap: 10px;
-    padding: 18px 24px 14px;
-    border-bottom: 1px solid var(--color-divider);
-    background: var(--color-secondary-surface);
-}
-.perguntas-lista {
-    flex: 1; min-height: 0;
-    overflow-y: auto;
-    display: flex; flex-direction: column; gap: 12px;
-    padding: 16px 24px 24px;
-}
-.perguntas-lista::-webkit-scrollbar { width: 4px; }
-.perguntas-lista::-webkit-scrollbar-thumb { background: rgba(139,92,246,0.12); border-radius: 4px; }
-
-.modal-steps {
-    display: flex; align-items: center; gap: 0;
-    padding: 16px 24px 0;
-    border-bottom: 1px solid var(--color-divider);
-    position: relative;
+.ed-modal-steps {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    border-bottom: 1px solid var(--ed-outline-variant);
+    overflow-x: auto;
 }
 
-.step-item {
-    display: flex; align-items: center; gap: 8px;
-    padding: 8px 16px 12px;
-    cursor: pointer; position: relative;
+.ed-step-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px 12px;
+    border: none;
     border-bottom: 2px solid transparent;
-    transition: all 0.15s;
-}
-.step-item.step--active { border-bottom-color: var(--color-primary); }
-.step-item.step--done .step-bubble { background: #10b981; color: #fff; }
-.step-item.step--active .step-bubble { background: var(--color-primary); color: #fff; }
-.step-item.step--future .step-bubble { background: var(--color-secondary-surface-hover); color: var(--color-secondary); }
-
-.step-bubble {
-    width: 22px; height: 22px; border-radius: 50%;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 10px; font-weight: 900;
-    transition: all 0.15s;
-}
-.step-label {
-    font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
-    color: var(--color-secondary); white-space: nowrap;
-}
-.step--active .step-label { color: var(--color-primary); }
-.step--done .step-label { color: #10b981; }
-
-.field-label {
-    font-size: 10px; font-weight: 900; color: var(--color-secondary); opacity: 0.7;
-    text-transform: uppercase; letter-spacing: 0.08em; padding-left: 4px;
-}
-.field-input {
-    width: 100%; padding: 10px 14px; border-radius: 8px;
-    border: 1px solid var(--field-border);
-    background: var(--field-bg);
-    color: var(--field-text); font-size: 13px; font-weight: 700;
-    transition: all 0.15s; outline: none;
-}
-.field-input:focus { border-color: rgba(139,92,246,0.4); }
-.field-textarea { resize: none; }
-
-.tipo-btn {
-    padding: 8px 16px; border-radius: 8px;
-    font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em;
-    border: 1px solid var(--color-divider);
-    background: var(--color-secondary-surface); color: var(--color-secondary);
-    cursor: pointer; transition: all 0.15s;
-}
-.tipo-btn:hover { color: var(--color-text); background: var(--color-secondary-surface-hover); }
-.tipo-btn--active { border-color: rgba(139,92,246,0.3); }
-.tipo-btn.small { padding: 5px 12px; font-size: 10px; }
-.tipo-btn--disabled { opacity: 0.35; cursor: not-allowed; }
-.tipo--material.tipo-btn--active { background: rgba(59,130,246,0.1); color: #3b82f6; border-color: rgba(59,130,246,0.3); }
-.tipo--atividade.tipo-btn--active { background: rgba(245,158,11,0.1); color: #f59e0b; border-color: rgba(245,158,11,0.3); }
-.tipo--avaliacao.tipo-btn--active { background: rgba(139,92,246,0.1); color: var(--color-primary); border-color: rgba(139,92,246,0.3); }
-
-.pergunta-card {
-    background: var(--color-secondary-surface);
-    border: 1px solid var(--color-divider);
-    border-radius: 12px; padding: 16px;
+    background: transparent;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    white-space: nowrap;
 }
 
-.bloco-select-row {
-    display: flex; align-items: center; gap: 10px;
-    padding: 10px 12px; border-radius: 10px;
-    border: 1px solid var(--color-divider);
-    background: var(--color-secondary-surface);
-    cursor: pointer; transition: all 0.15s;
+.ed-step-item.step--active {
+    border-bottom-color: var(--ed-secondary);
 }
-.bloco-select-row:hover { background: var(--color-secondary-surface-hover); border-color: rgba(139,92,246,0.2); }
-.bloco-select-row--selected { background: rgba(139,92,246,0.06); border-color: rgba(139,92,246,0.3); }
-.bloco-select-check { flex-shrink: 0; }
-.bloco-select-avatar {
-    width: 28px; height: 28px; border-radius: 7px; flex-shrink: 0;
-    background: rgba(139,92,246,0.08); border: 1px solid rgba(139,92,246,0.15);
-    color: var(--color-primary); font-size: 11px; font-weight: 900;
-    display: flex; align-items: center; justify-content: center;
-}
-.bloco-select-titulo { font-size: 12px; font-weight: 700; color: var(--color-text); }
 
-.action-btn {
-    width: 26px; height: 26px; border-radius: 6px; border: none;
-    background: var(--color-secondary-surface-hover); color: var(--color-secondary);
-    font-size: 10px; display: flex; align-items: center; justify-content: center;
-    cursor: pointer; transition: all 0.15s ease;
+.ed-step-bubble {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--ed-font-mono);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    transition: all 0.15s ease;
 }
-.action-delete:hover { background: rgba(239,68,68,0.15); color: #ef4444; }
 
-.modal-fade-enter-active, .modal-fade-leave-active { transition: all 0.2s ease; }
-.modal-fade-enter-from, .modal-fade-leave-to { opacity: 0; }
+.ed-step-item.step--done .ed-step-bubble {
+    background-color: var(--ed-success);
+    color: var(--ed-surface);
+}
+
+.ed-step-item.step--active .ed-step-bubble {
+    background-color: var(--ed-secondary);
+    color: #ffffff;
+}
+
+.ed-step-item.step--future .ed-step-bubble {
+    background-color: var(--ed-surface-container);
+    color: var(--ed-on-surface-variant);
+    border: 1px solid var(--ed-outline-variant);
+}
+
+.ed-step-label {
+    color: var(--ed-on-surface-variant);
+}
+
+.step--active .ed-step-label {
+    color: var(--ed-secondary);
+}
+
+.step--done .ed-step-label {
+    color: var(--ed-success);
+}
+
+.ed-input {
+    width: 100%;
+    padding: 9px 12px !important;
+    border-radius: 4px !important;
+    border: 1px solid var(--ed-outline-variant) !important;
+    background-color: var(--ed-surface-lowest) !important;
+    color: var(--ed-on-surface) !important;
+    font-size: 0.8125rem;
+    outline: none;
+    transition: border-color 0.15s ease;
+}
+
+.ed-input:focus {
+    border-color: var(--ed-border-strong) !important;
+}
+
+.ed-checkbox {
+    accent-color: var(--ed-secondary);
+    cursor: pointer;
+}
+
+.ed-tipo-btn {
+    padding: 7px 14px;
+    border-radius: 4px;
+    font-family: var(--ed-font-mono);
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border: 1px solid var(--ed-outline-variant);
+    background-color: var(--ed-surface-low);
+    color: var(--ed-on-surface-variant);
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.ed-tipo-btn.small {
+    padding: 4px 10px;
+    font-size: 0.6875rem;
+}
+
+.ed-tipo-btn:hover:not(:disabled) {
+    color: var(--ed-on-surface);
+    background-color: var(--ed-surface-container);
+}
+
+.ed-tipo--material.ed-tipo-btn--active {
+    background-color: var(--ed-secondary-container);
+    color: var(--ed-on-secondary-container);
+    border-color: var(--ed-secondary);
+}
+
+.ed-tipo--atividade.ed-tipo-btn--active {
+    background-color: var(--ed-warning-container);
+    color: var(--ed-warning);
+    border-color: var(--ed-warning);
+}
+
+.ed-tipo--avaliacao.ed-tipo-btn--active {
+    background-color: var(--ed-success-container);
+    color: var(--ed-success);
+    border-color: var(--ed-success);
+}
+
+.ed-perguntas-config {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px;
+    border-radius: 4px;
+    border: 1px solid var(--ed-outline-variant);
+    background-color: var(--ed-surface-low);
+}
+
+.ed-warning-banner {
+    padding: 8px 12px;
+    border-radius: 4px;
+    border: 1px solid var(--ed-warning);
+    background-color: var(--ed-warning-container);
+    color: var(--ed-warning);
+}
+
+.ed-pergunta-card {
+    padding: 14px;
+    border-radius: 4px;
+    border: 1px solid var(--ed-outline-variant);
+    background-color: var(--ed-card-bg);
+}
+
+.ed-empty-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1.5rem;
+    border-radius: 4px;
+    border: 1px dashed var(--ed-outline-variant);
+    background-color: var(--ed-surface-low);
+    text-align: center;
+}
+
+.ed-bloco-select-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 4px;
+    border: 1px solid var(--ed-outline-variant);
+    background-color: var(--ed-card-bg);
+    color: var(--ed-on-surface);
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.ed-bloco-select-row:hover {
+    background-color: var(--ed-surface-container);
+    border-color: var(--ed-secondary);
+}
+
+.ed-bloco-select-row--selected {
+    background-color: var(--ed-secondary-container);
+    border-color: var(--ed-secondary);
+}
+
+.ed-bloco-avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 4px;
+    flex-shrink: 0;
+    background-color: var(--ed-surface-low);
+    border: 1px solid var(--ed-outline-variant);
+    color: var(--ed-secondary);
+    font-family: var(--ed-font-display);
+    font-size: 0.75rem;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.ed-icon-btn--danger:hover {
+    border-color: var(--ed-error);
+    color: var(--ed-error);
+    background-color: var(--ed-error-container);
+}
 </style>

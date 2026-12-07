@@ -107,7 +107,7 @@ Os fluxos não devem ser fundidos automaticamente:
 | após cadastro | POST /api/auth/vincular-conta | RPCs de vínculo e leituras auxiliares | liga Auth a user_expandido e tenta atribuir papel |
 | após login/cadastro | GET /api/public/editais-docentes | aca_get_editais_publicos | busca novamente o edital |
 | após login/cadastro | GET /api/formularios/form_config | frm_get_form_config | lê perguntas/configuração global docente |
-| montagem autenticada | GET /api/public/verificar-inscricoes?email=... | auth_verificar_email + SELECT | decide se já há inscrição |
+| montagem autenticada | GET /api/public/verificar-inscricoes | `aca_get_minhas_inscricoes_publicas()` autenticada | decide se já há inscrição do próprio usuário |
 | digitação de CEP completo | chamada ViaCEP | serviço externo | preenche respostas somente em memória |
 | escolha de arquivo | nenhuma chamada | somente navegador | guarda apenas file.name em respostas |
 | envio | POST /api/public/inscrever-edital | aca_inscrever_edital_publico | cria/reusa candidato, entidade, respostas e inscrição |
@@ -162,9 +162,9 @@ RPC: overload de seis argumentos frm_get_form_config(uuid, uuid, uuid, tipo_proc
 
 ### GET /api/public/verificar-inscricoes
 
-Caller: a página-alvo e trabalhe-conosco.vue. Payload: email. Primeiro chama auth_verificar_email; depois faz SELECT em aca_edital_docente_inscricao por id_candidato = id_user_expandido. Retorna success, ids e inscricoes.
+Caller: a página-alvo e trabalhe-conosco.vue. O BFF exige sessão e chama `aca_get_minhas_inscricoes_publicas()` sem aceitar email no query. A RPC deriva `user_expandido.id` a partir de `auth.uid()` e retorna apenas as inscrições do próprio usuário. Retorna success, ids e inscricoes.
 
-Em caso de erro no SELECT, o BFF transforma o erro em lista vazia. Isso pode confundir não inscrito com não foi possível verificar.
+Falhas agora são comunicadas como erro HTTP; uma conta autenticada sem `user_expandido` recebe uma lista vazia legítima. O fluxo não enumera mais inscrições por email arbitrário.
 
 ### POST /api/public/inscrever-edital
 
@@ -289,7 +289,7 @@ O campo de arquivo aparece para o usuário, mas não está conectado ao fluxo de
 
 - CPF inválido é bloqueado localmente.
 - Erros de login e carregamento aparecem na página.
-- Erros de verificar-inscricoes são tratados como lista vazia pelo BFF.
+- O BFF de verificar-inscricoes exige sessão e não aceita email arbitrário; erro de consulta não é convertido silenciosamente em lista vazia.
 - Falhas de vínculo de conta são capturadas e ignoradas pela página antes de continuar.
 - Em sucesso, a página apenas muda para etapa sucesso.
 - O destino pós-submissão é um link de volta para /trabalhe-conosco.
@@ -380,7 +380,7 @@ O teste deve usar entidade/edital ativo em ambiente de teste e dados dedicados. 
    - componente de pergunta;
    - estados de sucesso/erro.
 
-Nenhuma recomendação foi implementada nesta auditoria.
+As correções do BFF e da leitura própria foram implementadas localmente em 2026-12-07; a migration correspondente ainda está pendente de revisão/aplicação remota.
 
 ## 13. Follow-up de contrato — revisão complementar
 
@@ -393,7 +393,7 @@ O inventário local encontrou estes callers relacionados:
 | Caller | Operação | Contrato efetivo |
 |---|---|---|
 | `app/pages/inscricao-edital/[id].vue` | submissão do candidato | `POST /api/public/inscrever-edital` → `aca_inscrever_edital_publico` |
-| `app/pages/trabalhe-conosco.vue` | consulta de inscrições por e-mail | `GET /api/public/verificar-inscricoes` → `auth_verificar_email` + leitura direta de `aca_edital_docente_inscricao` |
+| `app/pages/trabalhe-conosco.vue` | consulta das próprias inscrições | `GET /api/public/verificar-inscricoes` → `aca_get_minhas_inscricoes_publicas()`; sem leitura direta no BFF |
 | `server/api/docentes/inscricoes.get.ts` | listagem administrativa | `aca_get_inscricoes_edital`; não é submissão do candidato |
 | `server/api/docentes/inscricoes.post.ts` | avaliação administrativa | `aca_avaliar_inscricao_docente`; não é submissão do candidato |
 | `app/pages/form/[tipo_proc]/[tipo_cand]/[area_id]/[programa_id].vue` | inscrição autenticada em processo seletivo | `POST /api/form/inscricao` → `aca_criar_inscricao` → `aca_processo_seletivo_inscricoes`; é outro domínio/tabela |

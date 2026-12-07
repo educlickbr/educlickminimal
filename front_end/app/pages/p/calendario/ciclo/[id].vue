@@ -1,38 +1,13 @@
 <script setup lang="ts">
+import { usePublicCalendar } from "~/composables/public/usePublicCalendar";
+
 definePageMeta({ layout: false });
 
 const route = useRoute();
-const cicloId = computed(() => route.params.id as string);
+const calendario = usePublicCalendar("ciclo", route.params.id as string);
+const { loading, error, ciclo, aulas, load, formatDate } = calendario;
 
-const loading = ref(true);
-const error = ref<string | null>(null);
-const ciclo = ref<any>(null);
-const aulas = ref<any[]>([]);
-
-onMounted(async () => {
-    if (!cicloId.value) return;
-    try {
-        const res = (await $fetch("/api/public/calendario/ciclo", {
-            params: { id_ciclo: cicloId.value },
-        })) as any;
-
-        if (res?.success) {
-            ciclo.value = res.ciclo;
-            aulas.value = res.aulas || [];
-        } else {
-            error.value = res?.message || "Erro ao carregar calendário público.";
-        }
-    } catch (e: any) {
-        error.value = e.message || "Erro de conexão.";
-    } finally {
-        loading.value = false;
-    }
-});
-
-function formatDate(dateStr?: string) {
-    if (!dateStr) return "-";
-    return dateStr.split("-").reverse().join("/");
-}
+onMounted(load);
 </script>
 
 <template>

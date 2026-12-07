@@ -1,84 +1,35 @@
 <script setup lang="ts">
 import { useToast } from '~/composables/useToast'
-const supabase = useSupabaseClient()
+import { usePasswordRecovery } from '~/composables/auth/usePasswordRecovery'
 const route = useRoute()
 const router = useRouter()
 import { useAppStore } from '~~/stores/app'
 const store = useAppStore()
 const { showToast } = useToast()
+const {
+    loading,
+    authChecking,
+    authReady,
+    authError,
+    subscribeToRecoverySession,
+    prepareRecoverySession,
+    updatePassword,
+} = usePasswordRecovery()
 
 const password = ref('')
 const confirmPassword = ref('')
 const showPassword = ref(false)
 const showConfirmPassword = ref(false)
-const loading = ref(false)
-const authChecking = ref(true)
-const authReady = ref(false)
-const authError = ref('')
 let authSubscription: { unsubscribe: () => void } | null = null
-
-const queryString = (value: unknown) =>
-    typeof value === 'string' ? value : ''
-
-const prepareRecoverySession = async () => {
-    try {
-        const { data: currentSession } = await supabase.auth.getSession()
-        const code = queryString(route.query.code)
-        const flowId = queryString(route.query.sb_flow_id)
-
-        if (!currentSession.session) {
-            if (!code) {
-                throw new Error('Link de recuperação sem código de validação.')
-            }
-
-            const { error } = await supabase.auth.exchangeCodeForSession(
-                code,
-                flowId ? { flowId } : undefined,
-            )
-
-            if (error) throw error
-        }
-
-        const { data: resolvedSession } = await supabase.auth.getSession()
-
-        if (!resolvedSession.session) {
-            throw new Error('A sessão de recuperação não foi estabelecida.')
-        }
-
-        if (code || flowId) {
-            const cleanQuery = { ...route.query }
-            delete cleanQuery.code
-            delete cleanQuery.sb_flow_id
-            await router.replace({ path: route.path, query: cleanQuery })
-        }
-
-        authReady.value = true
-        authError.value = ''
-    } catch (error) {
-        console.error('Recovery session error:', error)
-        authReady.value = false
-        authError.value =
-            'Não foi possível validar este link. Solicite um novo link de recuperação e abra-o no mesmo navegador.'
-    } finally {
-        authChecking.value = false
-    }
-}
 
 // Aplica o tema/branding da entidade (via BFF) quando deslogado;
 // se não houver entidade resolvida, respeita a preferência manual.
 onMounted(async () => {
-    const { data } = supabase.auth.onAuthStateChange((event, session) => {
-        if ((event === 'PASSWORD_RECOVERY' || event === 'SIGNED_IN') && session) {
-            authReady.value = true
-            authError.value = ''
-            authChecking.value = false
-        }
-    })
-    authSubscription = data.subscription
+    authSubscription = subscribeToRecoverySession()
 
     const { aplicarTemaDaEntidadePublica } = useTemaEntidade()
     const [, aplicouEntidade] = await Promise.all([
-        prepareRecoverySession(),
+        prepareRecoverySession(route),
         aplicarTemaDaEntidadePublica(),
     ])
 
@@ -100,23 +51,8 @@ const handleUpdate = async () => {
         return
     }
 
-    if (password.value !== confirmPassword.value) {
-        showToast('As senhas não conferem.', { type: 'error' })
-        return
-    }
-
-    if (password.value.length < 6) {
-        showToast('A senha deve ter pelo menos 6 caracteres.', { type: 'error' })
-        return
-    }
-
-    loading.value = true
     try {
-        const { error } = await supabase.auth.updateUser({
-            password: password.value
-        })
-
-        if (error) throw error
+        await updatePassword(password.value, confirmPassword.value)
 
         store.setStatusMessage({
             title: 'Senha Alterada!',
@@ -131,8 +67,6 @@ const handleUpdate = async () => {
     } catch (err: any) {
         console.error('Update password error:', err)
         showToast(err.message || 'Erro ao atualizar senha.', { type: 'error' })
-    } finally {
-        loading.value = false
     }
 }
 </script>

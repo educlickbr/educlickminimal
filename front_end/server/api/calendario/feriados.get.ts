@@ -7,21 +7,14 @@ export default defineEventHandler(async (event) => {
     event,
     typeof query.id_entidade === 'string' ? query.id_entidade : null,
   )
-  const ano = typeof query.ano === 'string' ? query.ano : undefined
+  const anoRaw = typeof query.ano === 'string' ? Number(query.ano) : null
+  const ano = Number.isInteger(anoRaw) ? anoRaw : null
 
-  // Buca feriados que pertencem à entidade ou são globais (id_entidade IS NULL)
-  // Ordena por data
-  let dbQuery = client
-    .from('aca_feriado')
-    .select('*')
-    .or(`id_entidade.eq.${idEntidade},id_entidade.is.null,is_global.eq.true`)
-
-  if (ano) {
-    dbQuery = dbQuery.or(`and(data.gte.${ano}-01-01,data.lte.${ano}-12-31),recorrente_anual.eq.true`)
-  }
-
-  const { data, error } = await dbQuery.order('data', { ascending: true })
+  const { data, error } = await client.rpc('aca_get_feriados_calendario', {
+    p_id_entidade: idEntidade,
+    p_ano: ano,
+  } as any)
 
   if (error) return { success: false, message: error.message }
-  return { success: true, itens: data || [] }
+  return data as { success: boolean; itens?: any[]; message?: string }
 })

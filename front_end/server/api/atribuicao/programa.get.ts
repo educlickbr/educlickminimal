@@ -1,40 +1,52 @@
 import { defineEventHandler, getQuery } from 'h3'
-import { serverSupabaseClient } from '#supabase/server'
+import { requireAuthenticatedEntity } from '../../utils/authenticatedEntity'
 
 /**
  * GET /api/atribuicao/programa
  * Retorna módulos, componentes e atribuições atuais de um programa.
  */
 export default defineEventHandler(async (event) => {
-  const client = await serverSupabaseClient(event)
   const query = getQuery(event)
   const id_programa = query.id_programa as string
-  const id_entidade = query.id_entidade as string
+  const { client, idEntidade } = await requireAuthenticatedEntity(
+    event,
+    typeof query.id_entidade === 'string' ? query.id_entidade : null,
+  )
 
-  if (!id_programa || !id_entidade) {
-    return { success: false, message: 'id_programa e id_entidade são obrigatórios.' }
+  if (!id_programa) {
+    throw createError({ statusCode: 400, message: 'id_programa é obrigatório.' })
   }
 
   try {
     const { data, error } = await client
       .rpc('aca_get_modulos_componentes_por_programa', {
         p_id_programa: id_programa,
-        p_id_entidade: id_entidade,
+        p_id_entidade: idEntidade,
       } as any)
 
-    if (error) throw error
+    if (error) throw createError({ statusCode: 500, message: error.message })
 
     const result = data as any
-
-    // Vínculos da entidade (para filtrar docentes elegíveis por componente)
-    let vinculos: any[] = []
-    const { data: vinData, error: errVin } = await client
-      .from('aca_docente_vinculo')
-      .select('id, id_docente, id_componente, elegivel')
-
-    if (!errVin) {
-      vinculos = vinData || []
+    if (result?.success === false) {
+      throw createError({
+        statusCode: 500,
+        message: result.message || 'RPC do programa retornou falha.',
+      })
     }
+
+    const { data: vinData, error: errVin } = await client.rpc(
+      'aca_get_vinculos_atribuicao',
+      { p_id_entidade: idEntidade },
+    )
+    if (errVin) throw createError({ statusCode: 500, message: errVin.message })
+    const vinculosResult = vinData as any
+    if (vinculosResult?.success === false) {
+      throw createError({
+        statusCode: 500,
+        message: vinculosResult.message || 'RPC de vínculos retornou falha.',
+      })
+    }
+    const vinculos = vinculosResult?.itens || []
 
     return {
       success: true,
@@ -42,6 +54,7 @@ export default defineEventHandler(async (event) => {
       vinculos,
     }
   } catch (error: any) {
-    return { success: false, message: error.message }
+    if (error?.statusCode) throw error
+    throw createError({ statusCode: 500, message: error?.message || 'Erro interno.' })
   }
 })

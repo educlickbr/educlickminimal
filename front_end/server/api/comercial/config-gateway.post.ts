@@ -1,35 +1,19 @@
-import { serverSupabaseClient } from "#supabase/server";
+import { requireAuthenticatedEntity } from "../../utils/authenticatedEntity";
 
 export default defineEventHandler(async (event) => {
-  const client = await serverSupabaseClient(event);
   const body = await readBody(event);
+  const requestedId = typeof body?.id_entidade === "string" ? body.id_entidade : null;
+  const { client, idEntidade } = await requireAuthenticatedEntity(event, requestedId);
 
-  const { id_entidade, stripe_account_id, is_sandbox, usuario_id } = body || {};
-
-  if (!id_entidade) {
-    throw createError({
-      statusCode: 400,
-      message: "id_entidade é obrigatório",
-    });
-  }
-
-  const { data, error } = (await client
-    .from("com_config_gateway")
-    .upsert(
-      {
-        id_entidade,
-        gateway_name: "stripe",
-        is_sandbox: is_sandbox ?? true,
-        stripe_account_id: stripe_account_id || null,
-        criado_por: usuario_id || null,
-        modificado_por: usuario_id || null,
-        modificado_em: new Date().toISOString(),
-      } as any,
-      { onConflict: "id_entidade" },
-    )
-    .select()
-    .single()) as any;
+  const { data, error } = await (client.rpc as any)(
+    "com_upsert_config_gateway_admin",
+    {
+      p_id_entidade: idEntidade,
+      p_is_sandbox: body?.is_sandbox ?? true,
+      p_stripe_account_id: body?.stripe_account_id || null,
+    },
+  );
 
   if (error) throw createError({ statusCode: 500, message: error.message });
-  return { success: true, data };
+  return data || { success: false, message: "Configuração não retornada" };
 });

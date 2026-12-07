@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from "vue";
 import type { UseDocentesSelecaoReturn } from "~/composables/docentes/useDocentesSelecao";
 
 const props = defineProps<{
@@ -9,27 +10,28 @@ const emit = defineEmits<{
     (e: "avaliar", inscricao: any): void;
 }>();
 
-const STATUS_MAP: Record<string, { label: string; cls: string }> = {
-    aguardando: {
-        label: "○ Aguardando",
-        cls: "bg-amber-500/10 border-amber-500/20 text-amber-400",
-    },
-    aprovado: {
-        label: "✓ Aprovado",
-        cls: "bg-emerald-500/10 border-emerald-500/20 text-emerald-400",
-    },
-    recusado: {
-        label: "✕ Recusado",
-        cls: "bg-red-500/10 border-red-500/20 text-red-400",
-    },
-    suplente: {
-        label: "◷ Suplente",
-        cls: "bg-orange-500/10 border-orange-500/20 text-orange-400",
-    },
+const STATUS_MAP: Record<
+    string,
+    { label: string; variant: "success" | "warning" | "danger" | "neutral" }
+> = {
+    aguardando: { label: "Aguardando", variant: "warning" },
+    aprovado: { label: "Aprovado", variant: "success" },
+    recusado: { label: "Recusado", variant: "danger" },
+    suplente: { label: "Suplente", variant: "neutral" },
 };
 
-function getStatusInfo(status: string) {
-    return STATUS_MAP[status] || STATUS_MAP.aguardando;
+const opcoesEditais = computed(() =>
+    props.ctx.editaisDisponiveis.value.map((e: any) => ({
+        value: String(e.id),
+        label: String(e.nome || "—").toUpperCase(),
+    })),
+);
+
+function getStatusInfo(status: string): {
+    label: string;
+    variant: "success" | "warning" | "danger" | "neutral";
+} {
+    return STATUS_MAP[status] ?? { label: "Aguardando", variant: "warning" };
 }
 
 function formatDate(d: string) {
@@ -37,267 +39,214 @@ function formatDate(d: string) {
     return new Date(d).toLocaleDateString("pt-BR");
 }
 
+function mudarPagina(p: number) {
+    props.ctx.irParaPagina(p);
+    void props.ctx.fetchInscricoes();
+}
 </script>
 
 <template>
-    <div class="flex flex-col h-full">
-        <!-- Filtros -->
-        <div class="filter-bar">
-            <select
-                :value="ctx.editalSelecionado.value"
-                @change="ctx.selecionarEdital(($event.target as HTMLSelectElement).value)"
-                class="filter-select"
-            >
-                <option value="" disabled>Selecione um edital</option>
-                <option
-                    v-for="e in ctx.editaisDisponiveis.value"
-                    :key="e.id"
-                    :value="e.id"
-                >
-                    {{ e.nome }}
-                </option>
-            </select>
+    <div class="flex flex-col gap-5 flex-1">
+        <!-- Filter Matrix -->
+        <section
+            aria-label="Filtros de seleção"
+            class="ed-filter-box shrink-0"
+        >
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div class="ed-select-cell flex-1 sm:max-w-sm">
+                    <EdDropdown
+                        :modelValue="ctx.editalSelecionado.value"
+                        :options="opcoesEditais"
+                        placeholder="SELECIONE UM EDITAL"
+                        ariaLabel="Filtrar por edital"
+                        variant="inline"
+                        @update:modelValue="(v) => ctx.selecionarEdital(v)"
+                    />
+                </div>
 
-            <span class="filter-count">
-                {{ ctx.total.value }} candidato(s)
+                <div class="px-3.5 py-2 sm:py-0 flex items-center justify-end">
+                    <span
+                        class="ed-label-sm uppercase tabular-nums"
+                        style="color: var(--ed-on-surface-variant)"
+                    >
+                        {{ ctx.total.value }} CANDIDATO(S)
+                    </span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Loading -->
+        <div
+            v-if="ctx.loading.value"
+            class="py-16 flex flex-col items-center justify-center gap-3"
+        >
+            <div class="ed-spinner" />
+            <span
+                class="ed-label-sm uppercase"
+                style="color: var(--ed-on-surface-variant)"
+            >
+                Carregando inscrições...
             </span>
         </div>
 
-        <!-- Conteúdo scrollável -->
-        <div class="flex-1 overflow-y-auto custom-scrollbar -mx-1 px-1 space-y-3">
-
-            <!-- Loading -->
-            <div
-                v-if="ctx.loading.value"
-                class="flex items-center justify-center py-16"
+        <!-- Nenhum edital selecionado -->
+        <div v-else-if="!ctx.editalSelecionado.value" class="ed-empty-box">
+            <Icon
+                name="ph:funnel-bold"
+                class="w-9 h-9 mb-3"
+                style="color: var(--ed-outline)"
+            />
+            <p class="text-base font-semibold">Selecione um edital</p>
+            <p
+                class="ed-label-sm uppercase mt-1"
+                style="color: var(--ed-on-surface-variant)"
             >
-                <div class="w-8 h-8 border-2 border-secondary/10 border-t-primary rounded-full animate-spin" />
-            </div>
+                Escolha um edital no filtro acima para ver os candidatos
+            </p>
+        </div>
 
-            <!-- Nenhum edital selecionado -->
-            <div
-                v-else-if="!ctx.editalSelecionado.value"
-                class="empty-state"
+        <!-- Empty -->
+        <div
+            v-else-if="ctx.inscricoes.value.length === 0"
+            class="ed-empty-box"
+        >
+            <Icon
+                name="ph:users-bold"
+                class="w-9 h-9 mb-3"
+                style="color: var(--ed-outline)"
+            />
+            <p class="text-base font-semibold">Nenhuma inscrição</p>
+            <p
+                class="ed-label-sm uppercase mt-1"
+                style="color: var(--ed-on-surface-variant)"
             >
-                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" class="mb-3 text-secondary/40">
-                    <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-                </svg>
-                <p class="text-sm font-bold text-secondary/60">Selecione um edital</p>
-                <p class="text-[10px] font-bold text-secondary/40 mt-1 uppercase tracking-widest">Escolha um edital no filtro acima para ver os candidatos</p>
-            </div>
+                Nenhum candidato se inscreveu neste edital ainda
+            </p>
+        </div>
 
-            <!-- Empty -->
-            <div
-                v-else-if="ctx.inscricoes.value.length === 0"
-                class="empty-state"
+        <!-- Cards -->
+        <div v-else class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <article
+                v-for="insc in ctx.inscricoes.value"
+                :key="insc.id"
+                class="ed-card"
             >
-                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" class="mb-3 text-secondary/40">
-                    <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-                </svg>
-                <p class="text-sm font-bold text-secondary/60">Nenhuma inscrição</p>
-                <p class="text-[10px] font-bold text-secondary/40 mt-1 uppercase tracking-widest">Nenhum candidato se inscreveu neste edital ainda</p>
-            </div>
-
-            <!-- Cards -->
-            <template v-else>
-                <div
-                    v-for="insc in ctx.inscricoes.value"
-                    :key="insc.id"
-                    class="card-item"
-                >
-                    <div class="flex items-start justify-between gap-4">
-                        <div class="flex items-center gap-3 flex-1 min-w-0">
-                            <div class="card-avatar">
-                                {{ (insc.nome_completo || "?")[0].toUpperCase() }}
-                            </div>
-                            <div class="flex flex-col gap-0.5 min-w-0">
-                                <span class="text-sm font-bold text-text truncate">
-                                    {{ insc.nome_completo || "—" }}
-                                </span>
-                                <span class="text-[10px] text-secondary/60 truncate">
-                                    {{ insc.email || "—" }}
-                                </span>
-                                <span class="text-[9px] text-secondary/50">
-                                    Inscrito em {{ formatDate(insc.criado_em) }}
-                                </span>
-                            </div>
+                <div class="flex items-start justify-between gap-4">
+                    <div class="flex items-center gap-3.5 min-w-0 flex-1">
+                        <div class="ed-avatar">
+                            {{ (insc.nome_completo || "?")[0].toUpperCase() }}
                         </div>
-
-                        <div class="flex items-center gap-2 shrink-0">
-                            <span
-                                class="px-2 py-0.5 rounded text-[8px] font-black uppercase tracking-wider border"
-                                :class="getStatusInfo(insc.status)!.cls"
+                        <div class="flex flex-col gap-0.5 min-w-0 flex-1">
+                            <h3 class="text-base font-semibold truncate">
+                                {{ insc.nome_completo || "—" }}
+                            </h3>
+                            <p
+                                class="text-xs truncate"
+                                style="color: var(--ed-on-surface-variant)"
                             >
-                                {{ getStatusInfo(insc.status)!.label }}
-                            </span>
-                            <button
-                                @click="emit('avaliar', insc)"
-                                class="card-btn-card"
-                            >
-                                Avaliar
-                            </button>
+                                {{ insc.email || "—" }}
+                            </p>
                         </div>
                     </div>
+
+                    <button
+                        type="button"
+                        class="ed-btn-secondary px-3 py-1.5 ed-label-sm uppercase shrink-0"
+                        @click="emit('avaliar', insc)"
+                    >
+                        Avaliar
+                    </button>
                 </div>
-            </template>
+
+                <footer
+                    class="flex items-center justify-between gap-3 pt-3 border-t flex-wrap"
+                    style="border-color: var(--ed-outline-variant)"
+                >
+                    <EdStatusPill
+                        :label="getStatusInfo(insc.status).label"
+                        :variant="getStatusInfo(insc.status).variant"
+                    />
+                    <span
+                        class="ed-label-sm uppercase tabular-nums"
+                        style="color: var(--ed-on-surface-variant)"
+                    >
+                        Inscrito em {{ formatDate(insc.criado_em) }}
+                    </span>
+                </footer>
+            </article>
         </div>
 
         <!-- Paginação -->
-        <div
-            v-if="ctx.totalPaginas.value > 1"
-            class="flex items-center justify-center gap-2 shrink-0 pt-3 pb-1 border-t border-divider mt-3"
-        >
-            <button
-                :disabled="ctx.pagina.value <= 1"
-                @click="ctx.irParaPagina(ctx.pagina.value - 1)"
-                class="paginate-btn"
-            >
-                Anterior
-            </button>
-            <span class="text-[10px] text-secondary/50 font-bold px-2">
-                {{ ctx.pagina.value }} / {{ ctx.totalPaginas.value }}
-            </span>
-            <button
-                :disabled="ctx.pagina.value >= ctx.totalPaginas.value"
-                @click="ctx.irParaPagina(ctx.pagina.value + 1)"
-                class="paginate-btn"
-            >
-                Próximo
-            </button>
-        </div>
+        <EdPagination
+            v-if="ctx.totalPaginas.value > 1 && !ctx.loading.value"
+            :pagina="ctx.pagina.value"
+            :totalPaginas="ctx.totalPaginas.value"
+            @change="mudarPagina"
+        />
     </div>
 </template>
 
 <style scoped>
-/* ── Filter bar ───────────────────────────────────── */
-.filter-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 14px;
-    padding: 10px 14px;
-    background: var(--color-secondary-surface);
-    border: 1px solid var(--color-divider);
-    border-radius: 12px;
-    flex-shrink: 0;
-}
-.filter-select {
-    font-size: 10px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    padding: 8px 12px;
-    padding-right: 28px;
-    border-radius: 8px;
-    border: 1px solid var(--field-border);
-    background: var(--field-bg);
-    color: var(--field-text);
-    outline: none;
-    transition: border-color 0.15s;
-    cursor: pointer;
-    appearance: none;
-    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%238b5cf6' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
-    background-position: right 6px center;
-    background-repeat: no-repeat;
-    background-size: 1em;
-}
-.filter-select:focus {
-    border-color: rgba(139,92,246,0.35);
-}
-.filter-count {
-    font-size: 9px;
-    font-weight: 900;
-    text-transform: uppercase;
-    letter-spacing: 0.12em;
-    color: var(--color-secondary);
-    opacity: 0.5;
-    white-space: nowrap;
-    margin-left: auto;
+.ed-filter-box {
+    border: 1px solid var(--ed-outline-variant);
+    border-radius: 4px;
+    background-color: var(--ed-card-bg);
+    overflow: visible;
+    position: relative;
+    z-index: 10;
 }
 
-/* ── Empty state ──────────────────────────────────── */
-.empty-state {
+.ed-select-cell {
+    border-bottom: 1px solid var(--ed-outline-variant);
+}
+
+@media (min-width: 640px) {
+    .ed-select-cell {
+        border-bottom: none;
+        border-right: 1px solid var(--ed-outline-variant);
+    }
+}
+
+.ed-empty-box {
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: 5rem 2rem;
-    background: var(--color-secondary-surface);
-    border: 2px dashed var(--color-divider);
-    border-radius: 1rem;
+    padding: 56px 24px;
+    border: 1px dashed var(--ed-outline-variant);
+    border-radius: 4px;
+    background-color: var(--ed-card-bg);
     text-align: center;
 }
 
-/* ── Card ──────────────────────────────────────────── */
-.card-item {
-    background: var(--color-secondary-surface);
-    border: 1px solid var(--color-divider);
-    border-radius: 14px;
-    padding: 14px 16px;
-    transition: all 0.15s ease;
+.ed-card {
+    background-color: var(--ed-card-bg);
+    border: 1px solid var(--ed-outline-variant);
+    border-radius: 4px;
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    transition: border-color 100ms ease-out;
 }
-.card-item:hover {
-    border-color: rgba(139,92,246,0.3);
-    background: var(--color-secondary-surface-hover);
-    transform: translateX(2px);
+
+.ed-card:hover {
+    border-color: var(--ed-on-surface);
 }
-.card-avatar {
-    width: 44px;
-    height: 44px;
-    border-radius: 11px;
-    background: rgba(139,92,246,0.1);
-    border: 1px solid rgba(139,92,246,0.2);
-    color: var(--color-primary);
+
+.ed-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 2px;
+    border: 1px solid var(--ed-outline-variant);
+    background-color: var(--ed-secondary-container);
+    color: var(--ed-on-secondary-container);
+    font-family: var(--ed-font-display);
+    font-weight: 700;
+    font-size: 15px;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-weight: 900;
-    font-size: 14px;
     flex-shrink: 0;
 }
-.card-btn-card {
-    padding: 6px 14px;
-    border-radius: 8px;
-    font-size: 9px;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    background: var(--color-secondary-surface-hover);
-    border: 1px solid var(--color-divider);
-    color: var(--color-secondary);
-    cursor: pointer;
-    transition: all 0.15s;
-}
-.card-btn-card:hover {
-    background: rgba(139,92,246,0.14);
-    color: var(--color-primary);
-}
-
-/* ── Paginação ────────────────────────────────────── */
-.paginate-btn {
-    padding: 6px 14px;
-    border-radius: 8px;
-    font-size: 9px;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    background: transparent;
-    border: 1px solid var(--color-divider);
-    color: var(--color-secondary);
-    cursor: pointer;
-    transition: all 0.15s;
-}
-.paginate-btn:hover:not(:disabled) {
-    background: var(--color-secondary-surface-hover);
-    color: var(--color-text);
-}
-.paginate-btn:disabled {
-    opacity: 0.25;
-    cursor: not-allowed;
-}
-
-/* ── Scrollbar ────────────────────────────────────── */
-.custom-scrollbar::-webkit-scrollbar { width: 4px; }
-.custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(139,92,246,0.12); border-radius: 4px; }
 </style>

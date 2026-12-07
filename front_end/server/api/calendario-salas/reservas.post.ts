@@ -1,21 +1,21 @@
-import { serverSupabaseClient } from '#supabase/server'
+import { requireAuthenticatedEntity, requireAuthenticatedUserExpandidoId } from '../../utils/authenticatedEntity'
 
 export default defineEventHandler(async (event) => {
-	const client = await serverSupabaseClient(event)
 	const body = await readBody(event)
 
-	const { reservas, user_id } = body
+	const { reservas } = body
 
 	if (!reservas || !Array.isArray(reservas) || reservas.length === 0) {
 		throw createError({ statusCode: 400, statusMessage: 'reservas é obrigatório' })
 	}
-	if (!user_id) {
-		throw createError({ statusCode: 400, statusMessage: 'user_id é obrigatório' })
-	}
+	const requestedId = reservas.find((reserva: any) => typeof reserva?.id_entidade === 'string')?.id_entidade || null
+	const { client, user, idEntidade } = await requireAuthenticatedEntity(event, requestedId)
+	const userExpandidoId = await requireAuthenticatedUserExpandidoId(client, user)
+	const reservasDaSessao = reservas.map((reserva: any) => ({ ...reserva, id_entidade: idEntidade }))
 
 	const { data, error } = await client.rpc('acd_upsert_reserva_batch', {
-		p_reservas: reservas,
-		p_usuario_id: user_id,
+		p_reservas: reservasDaSessao,
+		p_usuario_id: userExpandidoId,
 	} as any)
 
 	if (error) {

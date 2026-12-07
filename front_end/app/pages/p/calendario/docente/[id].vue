@@ -1,38 +1,13 @@
 <script setup lang="ts">
+import { usePublicCalendar } from "~/composables/public/usePublicCalendar";
+
 definePageMeta({ layout: false });
 
 const route = useRoute();
-const docenteId = computed(() => route.params.id as string);
+const calendario = usePublicCalendar("docente", route.params.id as string);
+const { loading, error, docente, aulas, load, formatDate } = calendario;
 
-const loading = ref(true);
-const error = ref<string | null>(null);
-const docente = ref<any>(null);
-const aulas = ref<any[]>([]);
-
-onMounted(async () => {
-    if (!docenteId.value) return;
-    try {
-        const res = (await $fetch("/api/public/calendario/docente", {
-            params: { id_docente: docenteId.value },
-        })) as any;
-
-        if (res?.success) {
-            docente.value = res.docente;
-            aulas.value = res.aulas || [];
-        } else {
-            error.value = res?.message || "Erro ao carregar calendário público do professor.";
-        }
-    } catch (e: any) {
-        error.value = e.message || "Erro de conexão.";
-    } finally {
-        loading.value = false;
-    }
-});
-
-function formatDate(dateStr?: string) {
-    if (!dateStr) return "-";
-    return dateStr.split("-").reverse().join("/");
-}
+onMounted(load);
 </script>
 
 <template>
@@ -67,7 +42,7 @@ function formatDate(dateStr?: string) {
                 <div class="p-6 rounded-2xl bg-slate-900 border border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div>
                         <h2 class="text-2xl font-bold text-white">Prof. {{ docente?.nome || 'Docente' }}</h2>
-                        <p class="text-xs text-purple-400 font-mono mt-1">{{ docente?.email || '' }}</p>
+                        <p class="text-xs text-purple-400 font-mono mt-1">Agenda pública de aulas</p>
                     </div>
                     <span class="px-3 py-1.5 rounded-full text-xs font-bold bg-purple-500/10 text-purple-300 border border-purple-500/20 self-start md:self-auto">
                         {{ aulas.length }} aulas na agenda

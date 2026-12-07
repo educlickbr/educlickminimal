@@ -1,8 +1,6 @@
 import { ref, reactive, computed } from "vue";
 
 export function useProdutosCore(deps: {
-  getEntidadeAtivaId: () => string | null;
-  garantirEntidade: () => Promise<string>;
   toast: {
     showToast: (
       msg: string,
@@ -22,9 +20,8 @@ export function useProdutosCore(deps: {
   async function fetchProgramas() {
     isLoadingProgramas.value = true;
     try {
-      const id_entidade = await deps.garantirEntidade();
       const res = (await $fetch("/api/programas", {
-        params: { id_entidade, page: 1, limit: 100 },
+        params: { page: 1, limit: 100 },
       })) as any;
       programas.value = Array.isArray(res?.itens) ? res.itens : [];
     } catch (e: any) {
@@ -41,9 +38,8 @@ export function useProdutosCore(deps: {
 
     carregandoProdutos[programaId] = true;
     try {
-      const id_entidade = await deps.garantirEntidade();
       const res = (await $fetch("/api/comercial/produtos", {
-        params: { id_entidade, page: 1, limit: 100, id_programa: programaId },
+        params: { page: 1, limit: 100, id_programa: programaId },
       })) as any;
       produtosPorPrograma[programaId] = Array.isArray(res?.itens)
         ? res.itens
@@ -63,9 +59,8 @@ export function useProdutosCore(deps: {
 
     carregandoOfertas[produtoId] = true;
     try {
-      const id_entidade = await deps.garantirEntidade();
       const res = (await $fetch("/api/comercial/ofertas", {
-        params: { id_entidade, id_produto: produtoId, page: 1, limit: 50 },
+        params: { id_produto: produtoId, page: 1, limit: 50 },
       })) as any;
       ofertasPorProduto[produtoId] = Array.isArray(res?.itens) ? res.itens : [];
     } catch (e: any) {

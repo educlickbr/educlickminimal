@@ -1,167 +1,8 @@
-<template>
-    <div
-        v-if="modelValue"
-        class="ds-modal-overlay"
-        @click.self="$emit('update:modelValue', false)"
-    >
-        <div class="ds-modal-panel ds-modal-panel--lg">
-            <div class="ds-modal-accent-bar"></div>
-            <div class="ds-modal-header">
-                <div class="ds-modal-header-icon">
-                    <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        width="18"
-                        height="18"
-                        fill="currentColor"
-                        viewBox="0 0 256 256"
-                    >
-                        <path
-                            d="M213.66,82.34l-56-56A8,8,0,0,0,152,24H56A16,16,0,0,0,40,40V216a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V88A8,8,0,0,0,213.66,82.34ZM160,51.31,188.69,80H160ZM200,216H56V40h88V88a8,8,0,0,0,8,8h48V216Z"
-                        />
-                    </svg>
-                </div>
-                <div class="flex flex-col gap-0.5 flex-1">
-                    <h3 class="ds-modal-title">
-                        {{ isEdit ? "Editar" : "Novo" }} Módulo
-                    </h3>
-                    <p class="ds-modal-subtitle">
-                        Configuração pedagógica
-                        <span
-                            v-if="totalCargaModulo > 0"
-                            class="ml-2 text-primary font-black"
-                            >· Total: {{ toHHMM(totalCargaModulo) }}</span
-                        >
-                    </p>
-                </div>
-                <button
-                    @click="$emit('update:modelValue', false)"
-                    class="ds-modal-close-btn"
-                >
-                    &times;
-                </button>
-            </div>
-            <div class="modal-tabs">
-                <button
-                    v-for="tab in tabs"
-                    :key="tab.key"
-                    @click="activeTab = tab.key"
-                    :class="[
-                        'modal-tab-btn',
-                        activeTab === tab.key ? 'modal-tab-btn--active' : '',
-                    ]"
-                >
-                    {{ tab.label
-                    }}<span
-                        v-if="
-                            tab.key === 'componentes' &&
-                            componentesDoModulo.length > 0
-                        "
-                        class="modal-tab-badge"
-                        >{{ componentesDoModulo.length }}</span
-                    >
-                </button>
-            </div>
-            <div class="flex-1 overflow-y-auto p-6 custom-scrollbar">
-                <!-- TAB GERAL -->
-                <div v-if="activeTab === 'geral'" class="flex flex-col gap-5">
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        <div class="flex flex-col gap-2 md:col-span-2">
-                            <BaseField
-                                v-model="formModulo.nome_modulo"
-                                label="Nome do Módulo"
-                                placeholder="Ex: Fundamentos de IA"
-                            />
-                        </div>
-                        <div class="flex flex-col gap-2">
-                            <label
-                                class="text-[10px] font-black text-secondary/60 uppercase tracking-widest"
-                                >Carga Horária Total
-                                <span
-                                    class="text-secondary/30 font-bold normal-case tracking-normal"
-                                    >(Calculado)</span
-                                ></label
-                            >
-                            <BaseField
-                                type="display"
-                                :model-value="toHHMM(totalCargaModulo) || '00:00'"
-                            />
-                            <p
-                                class="text-[9px] text-secondary/40 font-bold px-1 italic"
-                            >
-                                Obs: A carga horária é a soma dos componentes na
-                                aba seguinte.
-                            </p>
-                        </div>
-                    </div>
-                    <div class="flex flex-col gap-2">
-                        <label
-                            class="text-[10px] font-black text-secondary/60 uppercase tracking-widest"
-                            >Descrição / Objetivo</label
-                        ><RichTextEditor
-                            v-model="formModulo.descricao"
-                            placeholder="Descreva o que será abordado neste módulo..."
-                        />
-                    </div>
-                </div>
-                <!-- TAB COMPONENTES -->
-                <ModuloTabComponentes
-                    v-if="activeTab === 'componentes'"
-                    :saved-modulo-id="currentModuloId"
-                    :formMC="formMC"
-                    :componentes-disponiveis="componentesDisponiveis"
-                    :componentes-do-modulo="componentesDoModulo"
-                    :loading-componentes-modulo="loadingComponentesModulo"
-                    :loading-add-componente="loadingAddComponente"
-                    @add-componente="handleAddComponente"
-                    @remove-componente="handleRemoveComponente"
-                />
-                <!-- TAB PLANOS -->
-                <ModuloTabPlanos
-                    v-if="activeTab === 'planos'"
-                    :saved-modulo-id="currentModuloId"
-                    :editing-plano-id="editingPlanoId"
-                    :form-plano="formPlano"
-                    :componentes-para-plano="componentesParaPlano"
-                    :planos="planos"
-                    :loading-planos="loadingPlanos"
-                    :loading-plano="loadingPlano"
-                    @save-plano="handleSavePlano"
-                    @reset-plano="resetPlanoForm"
-                    @edit-plano="editPlano"
-                    @delete-plano="confirmDeletePlano"
-                />
-            </div>
-            <div v-if="activeTab === 'geral'" class="ds-modal-footer">
-                <button
-                    @click="$emit('update:modelValue', false)"
-                    class="ds-btn-cancel"
-                >
-                    Cancelar
-                </button>
-                <button
-                    @click="handleSaveModulo"
-                    :disabled="loadingModulo"
-                    class="ds-btn-save"
-                >
-                    {{ loadingModulo ? "Processando..." : "Salvar Módulo" }}
-                </button>
-            </div>
-        </div>
-        <ModalConfirmacao
-            v-model="showConfirmDeletePlano"
-            title="Excluir Plano de Aula"
-            message="Tem certeza?"
-            type="danger"
-            confirmText="Excluir Plano"
-            :loading="isDeletingPlano"
-            @confirm="handleDeletePlano"
-        />
-    </div>
-</template>
-
 <script setup lang="ts">
-import { ref, reactive, computed, watch } from "vue";
+import { computed, reactive, ref, watch } from "vue";
 import { useCargaHoraria } from "~/composables/useCargaHoraria";
+import { useToast } from "~/composables/useToast";
+import OfertaModalConfirmacao from "./OfertaModalConfirmacao.vue";
 import ModuloTabComponentes from "./modulo/ModuloTabComponentes.vue";
 import ModuloTabPlanos from "./modulo/ModuloTabPlanos.vue";
 
@@ -169,6 +10,7 @@ interface Componente {
     id: string;
     nome_componente: string;
 }
+
 interface PlanoAula {
     id?: string;
     id_componente: string | null;
@@ -205,16 +47,13 @@ const props = defineProps<{
     componentes: Componente[];
     moduloCtx: ModuloCtx;
 }>();
+
 const emit = defineEmits<{
     "update:modelValue": [value: boolean];
     saved: [];
 }>();
 
-const tabs = [
-    { key: "geral", label: "Informações Gerais" },
-    { key: "componentes", label: "Componentes" },
-    { key: "planos", label: "Planos de Aula" },
-];
+const toast = useToast();
 const activeTab = ref("geral");
 const savedModuloId = ref<string | null>(null);
 const currentModuloId = computed(() => props.moduloId || savedModuloId.value);
@@ -230,6 +69,24 @@ const planos = computed(() => props.moduloCtx.planos);
 const loadingPlanos = computed(() => props.moduloCtx.loadingPlanos);
 const loadingPlano = computed(() => props.moduloCtx.loadingPlano);
 
+const tabsWithCounts = computed(() => [
+    { key: "geral", label: "Informações Gerais" },
+    {
+        key: "componentes",
+        label:
+            componentesDoModulo.value.length > 0
+                ? `Componentes (${componentesDoModulo.value.length})`
+                : "Componentes",
+    },
+    {
+        key: "planos",
+        label:
+            planos.value.length > 0
+                ? `Planos de Aula (${planos.value.length})`
+                : "Planos de Aula",
+    },
+]);
+
 const loadingModulo = ref(false);
 const { toHHMM } = useCargaHoraria();
 const formModulo = reactive({
@@ -237,11 +94,18 @@ const formModulo = reactive({
     descricao: "",
     carga_horaria: null as number | null,
 });
+
 const totalCargaModulo = computed(() =>
     props.moduloCtx.componentesDoModulo.reduce(
         (sum: number, mc: any) => sum + (mc.carga_horaria || 0),
         0,
     ),
+);
+
+const modalSubtitle = computed(() =>
+    totalCargaModulo.value > 0
+        ? `Configuração pedagógica · Total: ${toHHMM(totalCargaModulo.value)}`
+        : "Configuração pedagógica",
 );
 
 const formMC = reactive({
@@ -250,28 +114,37 @@ const formMC = reactive({
     minutos: null as number | null,
     obrigatorio: true,
 });
+
 const componentesDisponiveis = computed(() => {
     const ids = new Set(
         props.moduloCtx.componentesDoModulo.map((mc: any) => mc.id_componente),
     );
     return props.componentes.filter((c) => !ids.has(c.id));
 });
+
 const componentesParaPlano = computed(() => {
-    if (props.moduloCtx.componentesDoModulo.length > 0)
+    if (props.moduloCtx.componentesDoModulo.length > 0) {
         return props.moduloCtx.componentesDoModulo.map((mc: any) => ({
             id: mc.id_componente,
             nome_componente: mc.nome_componente,
         }));
+    }
     return props.componentes;
 });
 
 async function handleAddComponente() {
     if (!formMC.id_componente) return;
-    if (!currentModuloId.value) return alert("Salve o módulo primeiro");
+    if (!currentModuloId.value) {
+        toast.showToast("Salve o módulo primeiro", { type: "error" });
+        return;
+    }
     const h = parseInt(formMC.horas as any) || 0;
     const m = parseInt(formMC.minutos as any) || 0;
     const tm = h * 60 + m;
-    if (tm <= 0) return alert("Informe a carga horária");
+    if (tm <= 0) {
+        toast.showToast("Informe a carga horária", { type: "error" });
+        return;
+    }
     await props.moduloCtx.addComponente(currentModuloId.value, {
         id_componente: formMC.id_componente,
         carga_horaria: tm,
@@ -281,6 +154,7 @@ async function handleAddComponente() {
     formMC.horas = null;
     formMC.minutos = null;
 }
+
 async function handleRemoveComponente(idc: string) {
     if (!currentModuloId.value) return;
     await props.moduloCtx.removeComponente(currentModuloId.value, idc);
@@ -297,8 +171,12 @@ const planoToDelete = ref<string | null>(null);
 const isDeletingPlano = ref(false);
 
 async function handleSavePlano() {
-    if (!formPlano.id_componente || !formPlano.titulo_plano.trim())
-        return alert("Componente e título são obrigatórios");
+    if (!formPlano.id_componente || !formPlano.titulo_plano.trim()) {
+        toast.showToast("Componente e título são obrigatórios", {
+            type: "error",
+        });
+        return;
+    }
     if (!currentModuloId.value) return;
     const ok = await props.moduloCtx.savePlano(currentModuloId.value, {
         id: editingPlanoId.value,
@@ -308,22 +186,26 @@ async function handleSavePlano() {
     });
     if (ok) resetPlanoForm();
 }
+
 function editPlano(p: any) {
     editingPlanoId.value = p.id;
     formPlano.id_componente = p.id_componente;
     formPlano.titulo_plano = p.titulo_plano;
     formPlano.ementa = p.ementa;
 }
+
 function resetPlanoForm() {
     editingPlanoId.value = null;
     formPlano.id_componente = null;
     formPlano.titulo_plano = "";
     formPlano.ementa = "";
 }
+
 function confirmDeletePlano(id: string) {
     planoToDelete.value = id;
     showConfirmDeletePlano.value = true;
 }
+
 async function handleDeletePlano() {
     if (!planoToDelete.value) return;
     isDeletingPlano.value = true;
@@ -335,8 +217,10 @@ async function handleDeletePlano() {
 }
 
 async function handleSaveModulo() {
-    if (!formModulo.nome_modulo.trim())
-        return alert("O nome do módulo é obrigatório");
+    if (!formModulo.nome_modulo.trim()) {
+        toast.showToast("O nome do módulo é obrigatório", { type: "error" });
+        return;
+    }
     loadingModulo.value = true;
     const id = await props.moduloCtx.saveModulo({
         id: props.moduloId || null,
@@ -350,6 +234,10 @@ async function handleSaveModulo() {
         emit("saved");
         if (!props.isEdit) activeTab.value = "componentes";
     }
+}
+
+function fechar() {
+    emit("update:modelValue", false);
 }
 
 watch(
@@ -383,94 +271,262 @@ watch(
 );
 
 watch(activeTab, async (tab) => {
-    if (tab === "componentes" && currentModuloId.value)
+    if (tab === "componentes" && currentModuloId.value) {
         await props.moduloCtx.fetchComponentesDoModulo(currentModuloId.value);
-    if (tab === "planos" && currentModuloId.value)
+    }
+    if (tab === "planos" && currentModuloId.value) {
         await props.moduloCtx.fetchPlanos(currentModuloId.value);
+    }
 });
 </script>
 
+<template>
+    <div>
+        <EdModal
+            :modelValue="modelValue"
+            :title="isEdit ? 'Editar Módulo' : 'Novo Módulo'"
+            eyebrow="OFERTA ACADÊMICA • MÓDULOS"
+            :subtitle="modalSubtitle"
+            size="lg"
+            @close="fechar"
+        >
+            <template #eyebrow-extra>
+                <EdStatusPill
+                    v-if="totalCargaModulo > 0"
+                    :label="`TOTAL ${toHHMM(totalCargaModulo)}`"
+                    variant="neutral"
+                    :dot="false"
+                />
+            </template>
+
+            <EdTabs
+                :modelValue="activeTab"
+                :options="tabsWithCounts"
+                ariaLabel="Seções do módulo"
+                compact
+                @update:modelValue="activeTab = $event"
+            />
+
+            <!-- TAB GERAL -->
+            <div v-if="activeTab === 'geral'" class="flex flex-col gap-5">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <label class="ed-field-group md:col-span-2">
+                        <span class="ed-field-label ed-label-sm uppercase">
+                            NOME DO MÓDULO *
+                        </span>
+                        <input
+                            v-model="formModulo.nome_modulo"
+                            type="text"
+                            placeholder="Ex: Fundamentos de IA"
+                            class="ed-input"
+                        />
+                    </label>
+
+                    <div class="ed-field-group">
+                        <span class="ed-field-label ed-label-sm uppercase">
+                            CARGA HORÁRIA TOTAL
+                        </span>
+                        <div class="ed-display-field tabular-nums">
+                            {{ toHHMM(totalCargaModulo) || "0:00" }}
+                        </div>
+                        <p
+                            class="text-[11px] leading-snug"
+                            style="color: var(--ed-on-surface-variant)"
+                        >
+                            Soma automática dos componentes na aba seguinte.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="ed-field-group">
+                    <span class="ed-field-label ed-label-sm uppercase">
+                        DESCRIÇÃO / OBJETIVO
+                    </span>
+                    <div class="ed-richtext-wrap">
+                        <RichTextEditor
+                            v-model="formModulo.descricao"
+                            placeholder="Descreva o que será abordado neste módulo..."
+                        />
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB COMPONENTES -->
+            <ModuloTabComponentes
+                v-if="activeTab === 'componentes'"
+                :saved-modulo-id="currentModuloId"
+                :formMC="formMC"
+                :componentes-disponiveis="componentesDisponiveis"
+                :componentes-do-modulo="componentesDoModulo"
+                :loading-componentes-modulo="loadingComponentesModulo"
+                :loading-add-componente="loadingAddComponente"
+                @add-componente="handleAddComponente"
+                @remove-componente="handleRemoveComponente"
+            />
+
+            <!-- TAB PLANOS -->
+            <ModuloTabPlanos
+                v-if="activeTab === 'planos'"
+                :saved-modulo-id="currentModuloId"
+                :editing-plano-id="editingPlanoId"
+                :form-plano="formPlano"
+                :componentes-para-plano="componentesParaPlano"
+                :planos="planos"
+                :loading-planos="loadingPlanos"
+                :loading-plano="loadingPlano"
+                @save-plano="handleSavePlano"
+                @reset-plano="resetPlanoForm"
+                @edit-plano="editPlano"
+                @delete-plano="confirmDeletePlano"
+            />
+
+            <template #footer>
+                <div class="flex items-center justify-end gap-2.5 w-full">
+                    <template v-if="activeTab === 'geral'">
+                        <button
+                            type="button"
+                            class="ed-btn-secondary px-4 py-2"
+                            @click="fechar"
+                        >
+                            Cancelar
+                        </button>
+                        <button
+                            type="button"
+                            class="ed-btn-primary px-5 py-2 inline-flex items-center gap-2"
+                            :disabled="loadingModulo"
+                            @click="handleSaveModulo"
+                        >
+                            <span v-if="loadingModulo" class="ed-btn-spinner" />
+                            <span>
+                                {{
+                                    loadingModulo
+                                        ? "Processando..."
+                                        : "Salvar Módulo"
+                                }}
+                            </span>
+                        </button>
+                    </template>
+                    <button
+                        v-else
+                        type="button"
+                        class="ed-btn-secondary px-5 py-2"
+                        @click="fechar"
+                    >
+                        Fechar
+                    </button>
+                </div>
+            </template>
+        </EdModal>
+
+        <OfertaModalConfirmacao
+            v-model="showConfirmDeletePlano"
+            title="Excluir Plano de Aula"
+            message="Tem certeza que deseja excluir este plano de aula?"
+            type="danger"
+            confirmText="Excluir Plano"
+            :loading="isDeletingPlano"
+            @confirm="handleDeletePlano"
+        />
+    </div>
+</template>
+
 <style scoped>
-.custom-scrollbar::-webkit-scrollbar {
-    width: 4px;
-}
-.custom-scrollbar::-webkit-scrollbar-thumb {
-    background: rgba(139, 92, 246, 0.1);
-    border-radius: 10px;
-}
-.custom-scrollbar::-webkit-scrollbar-track {
-    background: transparent;
-}
-input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
-textarea {
-    background: var(--field-bg) !important;
-    border-color: var(--field-border) !important;
-    color: var(--field-text) !important;
-    transition:
-        border-color 0.18s ease,
-        box-shadow 0.18s ease !important;
-}
-select {
-    background-color: var(--field-bg-select) !important;
-    border-color: var(--field-border) !important;
-    color: var(--field-text) !important;
-    transition:
-        border-color 0.18s ease,
-        box-shadow 0.18s ease !important;
-    appearance: none !important;
-    -webkit-appearance: none !important;
-    -moz-appearance: none !important;
-    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%238b5cf6' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M6 8l4 4 4-4'/%3e%3c/svg%3e") !important;
-    background-position: right 1rem center !important;
-    background-repeat: no-repeat !important;
-    background-size: 1.2em 1.2em !important;
-    padding-right: 2.5rem !important;
-}
-select option {
-    background: var(--field-bg-option) !important;
-    color: var(--field-text) !important;
-}
-.ds-modal-panel--lg {
-    max-width: 900px;
-    max-height: 92vh;
-}
-.modal-tabs {
+.ed-field-group {
     display: flex;
-    gap: 0;
-    border-bottom: 1px solid var(--field-border);
-    background: var(--color-secondary-surface);
-    padding: 0 20px;
-    flex-shrink: 0;
-}
-.modal-tab-btn {
-    padding: 12px 16px;
-    font-size: 10px;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 0.12em;
-    color: var(--color-secondary);
-    background: transparent;
-    border: none;
-    border-bottom: 2px solid transparent;
-    cursor: pointer;
-    transition: all 0.15s ease;
-    display: flex;
-    align-items: center;
+    flex-direction: column;
     gap: 6px;
 }
-.modal-tab-btn:hover {
-    color: var(--color-text);
+
+.ed-field-label {
+    color: var(--ed-on-surface-variant);
 }
-.modal-tab-btn--active {
-    color: var(--color-primary);
-    border-bottom-color: var(--color-primary);
+
+.ed-input {
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 4px;
+    border: 1px solid var(--ed-outline-variant) !important;
+    background-color: var(--ed-surface-lowest) !important;
+    color: var(--ed-on-surface) !important;
+    font-family: var(--ed-font-body);
+    font-size: 14px;
+    line-height: 20px;
 }
-.modal-tab-badge {
-    font-size: 9px;
-    font-weight: 900;
-    background: rgba(139, 92, 246, 0.18);
-    color: var(--color-primary);
-    padding: 1px 6px;
-    border-radius: 999px;
+
+.ed-input:focus {
+    border-color: var(--ed-border-strong) !important;
+    outline: none !important;
+}
+
+.ed-display-field {
+    width: 100%;
+    min-height: 40px;
+    padding: 9px 12px;
+    border-radius: 4px;
+    border: 1px solid var(--ed-outline-variant);
+    background-color: var(--ed-surface-low);
+    color: var(--ed-secondary);
+    font-family: var(--ed-font-mono);
+    font-size: 14px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+}
+
+.ed-richtext-wrap :deep(.rounded-t-lg) {
+    background-color: var(--ed-surface-low) !important;
+    border-color: var(--ed-outline-variant) !important;
+    border-radius: 4px 4px 0 0 !important;
+}
+
+.ed-richtext-wrap :deep(.rounded-b-lg) {
+    background-color: var(--ed-surface-lowest) !important;
+    border-color: var(--ed-outline-variant) !important;
+    color: var(--ed-on-surface) !important;
+    border-radius: 0 0 4px 4px !important;
+}
+
+.ed-richtext-wrap :deep(.prose-editor),
+.ed-richtext-wrap :deep(.prose-editor h3),
+.ed-richtext-wrap :deep(.prose-editor strong) {
+    color: var(--ed-on-surface);
+}
+
+.ed-richtext-wrap :deep(.prose-editor h2) {
+    color: var(--ed-secondary);
+}
+
+.ed-richtext-wrap :deep(.prose-editor p.is-editor-empty:first-child::before) {
+    color: var(--ed-outline);
+}
+
+.ed-richtext-wrap :deep(button) {
+    color: var(--ed-on-surface-variant);
+    border-radius: 2px;
+}
+
+.ed-richtext-wrap :deep(button:hover) {
+    background-color: var(--ed-surface-container);
+    color: var(--ed-on-surface);
+}
+
+.ed-richtext-wrap :deep(button.bg-primary) {
+    background-color: var(--ed-primary) !important;
+    color: var(--ed-on-primary) !important;
+}
+
+.ed-btn-spinner {
+    width: 14px;
+    height: 14px;
+    border-radius: 9999px;
+    border: 2px solid color-mix(in srgb, currentColor 30%, transparent);
+    border-top-color: currentColor;
+    animation: edModSpin 0.8s linear infinite;
+}
+
+@keyframes edModSpin {
+    to {
+        transform: rotate(360deg);
+    }
 }
 </style>

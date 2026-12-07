@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import { usePublicSignup } from '~/composables/auth/usePublicSignup'
 const supabase = useSupabaseClient()
 import { useAppStore } from '~~/stores/app'
 const store = useAppStore()
 const router = useRouter()
 const route = useRoute()
+const { completeAuthenticatedSignup } = usePublicSignup()
 
 const email = ref('')
 const password = ref('')
@@ -166,6 +168,23 @@ const handleLogin = async () => {
         if (error) throw error
 
         if (data.user) {
+            const metadata = (data.user.user_metadata || {}) as Record<string, unknown>
+
+            // O cadastro com confirmação de e-mail só ganha sessão neste
+            // momento. Completa o onboarding uma única vez que o usuário
+            // entra, sem aceitar IDs ou entidade vindos do formulário.
+            if (metadata.educlick_signup === true) {
+                try {
+                    await completeAuthenticatedSignup({
+                        nome: typeof metadata.nome === 'string' ? metadata.nome : null,
+                        sobrenome: typeof metadata.sobrenome === 'string' ? metadata.sobrenome : null,
+                    })
+                } catch (onboardingError: any) {
+                    await supabase.auth.signOut()
+                    throw new Error(onboardingError?.message || 'Não foi possível concluir o cadastro.')
+                }
+            }
+
             await store.initSession()
             const redirectTo = route.query.redirectTo as string
             router.push(redirectTo || store.rota_inicial || '/')

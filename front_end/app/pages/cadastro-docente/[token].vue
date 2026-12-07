@@ -1,129 +1,12 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { useDocenteOnboarding } from "~/composables/docentes/useDocenteOnboarding";
 
 definePageMeta({ layout: false });
 
 const route = useRoute();
 const token = route.params.token as string;
-
-// IDs fixos das perguntas globais (mesmo do ModalDocente)
-const PERGUNTAS = {
-    cpf: "05c0186e-af01-4220-8031-383c8611c4fa",
-    data_nascimento: "ebf7837b-545e-45a7-ac0d-55d7b235a2c2",
-    cep: "a918d49a-8ac2-4796-a656-4181897a00d1",
-    endereco: "745b61c2-161d-4cbb-af1c-e9065d3362f2",
-    numero: "1eebb87e-ec33-4155-be21-cc50f85d7fc5",
-    complemento: "23a6698e-8e01-4d58-965e-f927b2fb3d31",
-    bairro: "b30fee6d-29b4-4bf9-8569-2a141150d10e",
-    cidade: "9b638554-16c5-4a1a-aed8-755d85849c6c",
-    estado: "44b8bfef-6ad1-4a18-8f5c-83949895f44f",
-};
-
-const form = ref({
-    nome: "",
-    email: "",
-    senha: "",
-    confirmarSenha: "",
-    cpf: "",
-    data_nascimento: "",
-    cep: "",
-    endereco: "",
-    numero: "",
-    complemento: "",
-    bairro: "",
-    cidade: "",
-    estado: "",
-});
-
-const step = ref<"form" | "loading" | "erro">("form");
-const errorMsg = ref("");
-
-const supabase = useSupabaseClient();
-
-// Busca CEP
-async function buscarCep() {
-    const cep = form.value.cep.replace(/\D/g, "");
-    if (cep.length !== 8) return;
-    try {
-        const res: any = await $fetch(`https://viacep.com.br/ws/${cep}/json/`);
-        if (!res.erro) {
-            form.value.endereco = res.logradouro || form.value.endereco;
-            form.value.bairro = res.bairro || form.value.bairro;
-            form.value.cidade = res.localidade || form.value.cidade;
-            form.value.estado = res.uf || form.value.estado;
-        }
-    } catch { /* silencioso */ }
-}
-
-// Máscaras
-function mascaraCpf(v: string) {
-    return v.replace(/\D/g, "").replace(/(\d{3})(\d)/, "$1.$2").replace(/(\d{3})(\d)/, "$1.$2").replace(/(\d{3})(\d{1,2})$/, "$1-$2");
-}
-function mascaraCep(v: string) {
-    return v.replace(/\D/g, "").replace(/(\d{5})(\d)/, "$1-$2");
-}
-
-async function handleSubmit() {
-    errorMsg.value = "";
-
-    // Validações
-    if (!form.value.nome.trim()) { errorMsg.value = "Nome completo é obrigatório."; return; }
-    if (!form.value.email.trim()) { errorMsg.value = "Email é obrigatório."; return; }
-    if (!form.value.senha || form.value.senha.length < 6) { errorMsg.value = "Senha deve ter no mínimo 6 caracteres."; return; }
-    if (form.value.senha !== form.value.confirmarSenha) { errorMsg.value = "Senhas não conferem."; return; }
-
-    step.value = "loading";
-
-    try {
-        // 1. Cria conta no Supabase Auth
-        const { data: authData, error: authError } = await supabase.auth.signUp({
-            email: form.value.email.trim(),
-            password: form.value.senha,
-            options: { data: { nome: form.value.nome.trim() } },
-        });
-
-        if (authError) {
-            errorMsg.value = authError.message;
-            step.value = "form";
-            return;
-        }
-
-        const userIdFromAuth = authData.user?.id;
-        if (!userIdFromAuth) {
-            errorMsg.value = "Erro ao criar conta. Tente novamente.";
-            step.value = "form";
-            return;
-        }
-
-        // 2. Completa o cadastro (user_expandido + respostas + docente)
-        const respostas: Record<string, string> = {};
-        if (form.value.cpf) respostas[PERGUNTAS.cpf] = form.value.cpf;
-        if (form.value.data_nascimento) respostas[PERGUNTAS.data_nascimento] = form.value.data_nascimento;
-        if (form.value.cep) respostas[PERGUNTAS.cep] = form.value.cep;
-        if (form.value.endereco) respostas[PERGUNTAS.endereco] = form.value.endereco;
-        if (form.value.numero) respostas[PERGUNTAS.numero] = form.value.numero;
-        if (form.value.complemento) respostas[PERGUNTAS.complemento] = form.value.complemento;
-        if (form.value.bairro) respostas[PERGUNTAS.bairro] = form.value.bairro;
-        if (form.value.cidade) respostas[PERGUNTAS.cidade] = form.value.cidade;
-        if (form.value.estado) respostas[PERGUNTAS.estado] = form.value.estado;
-
-        const res = await $fetch("/api/public/completar-cadastro-docente", {
-            method: "POST",
-            body: {
-                token,
-                nome: form.value.nome.trim(),
-                respostas,
-                id_user_expandido: userIdFromAuth,
-            },
-        });
-
-        // Vai direto pra home (signUp já logou automático)
-        await navigateTo("/", { replace: true });
-    } catch (e: any) {
-        errorMsg.value = e?.message || "Erro ao finalizar cadastro.";
-        step.value = "form";
-    }
-}
+const { form, step, errorMsg, buscarCep, mascaraCpf, mascaraCep, handleSubmit } =
+    useDocenteOnboarding(token);
 </script>
 
 <template>
@@ -239,6 +122,14 @@ async function handleSubmit() {
                     <div v-if="errorMsg" class="text-[10px] font-bold text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-4 py-2">
                         {{ errorMsg }}
                     </div>
+
+                    <NuxtLink
+                        v-if="step === 'confirmation'"
+                        :to="{ path: '/auth/login', query: { redirectTo: `/cadastro-docente/${token}` } }"
+                        class="text-center text-xs font-bold text-primary hover:text-white transition-colors"
+                    >
+                        Ir para o login depois de confirmar o email
+                    </NuxtLink>
 
                     <!-- Submit -->
                     <button type="submit" :disabled="step === 'loading'" class="w-full py-3.5 rounded-xl bg-gradient-to-br from-[#7c3aed] to-[#8b5cf6] text-white text-xs font-black uppercase tracking-widest hover:brightness-110 transition-all shadow-lg shadow-primary/20 disabled:opacity-50 flex items-center justify-center gap-2">

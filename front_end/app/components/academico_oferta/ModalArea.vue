@@ -1,94 +1,5 @@
-<template>
-    <div
-        v-if="modelValue"
-        class="ds-modal-overlay"
-        @click.self="$emit('update:modelValue', false)"
-    >
-        <div class="ds-modal-panel">
-            <!-- Accent top bar -->
-            <div class="ds-modal-accent-bar"></div>
-
-            <!-- Header -->
-            <div class="ds-modal-header">
-                <div class="ds-modal-header-icon">
-                    <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        width="20"
-                        height="20"
-                        fill="currentColor"
-                        viewBox="0 0 256 256"
-                    >
-                        <path
-                            d="M216,72H131.31L104,44.69A15.86,15.86,0,0,0,92.69,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V88A16,16,0,0,0,216,72Zm0,128H40V56H92.69L120,83.31A15.86,15.86,0,0,0,131.31,88H216Z"
-                        />
-                    </svg>
-                </div>
-                <div class="flex flex-col gap-0.5 flex-1">
-                    <h3 class="ds-modal-title">
-                        {{ isEdit ? "Editar" : "Nova" }} Área Educacional
-                    </h3>
-                    <p class="ds-modal-subtitle">
-                        Organização e Categorização da Oferta
-                    </p>
-                </div>
-                <button
-                    @click="$emit('update:modelValue', false)"
-                    class="ds-modal-close-btn"
-                >
-                    &times;
-                </button>
-            </div>
-
-            <!-- Content -->
-            <div class="p-6 flex flex-col gap-5">
-                <BaseField
-                    v-model="formArea.nome_area"
-                    label="Nome da Área"
-                    required
-                    placeholder="Ex: Pós-Graduação, Saúde, Exatas..."
-                />
-
-                <BaseField
-                    v-model="formArea.descricao"
-                    label="Descrição"
-                    type="textarea"
-                    optional
-                    placeholder="Breve descrição dos cursos que compõem esta área..."
-                />
-            </div>
-
-            <!-- Footer -->
-            <div class="ds-modal-footer">
-                <button
-                    @click="$emit('update:modelValue', false)"
-                    class="ds-btn-cancel"
-                >
-                    Cancelar
-                </button>
-                <button
-                    @click="handleSave"
-                    :disabled="loading || !formArea.nome_area.trim()"
-                    class="ds-btn-save"
-                >
-                    <div
-                        v-if="loading"
-                        class="w-3 h-3 border-2 border-white/30 border-t-white rounded-full animate-spin"
-                    ></div>
-                    {{
-                        loading
-                            ? "Salvando..."
-                            : isEdit
-                              ? "Atualizar Área"
-                              : "Criar Área"
-                    }}
-                </button>
-            </div>
-        </div>
-    </div>
-</template>
-
 <script setup lang="ts">
-import { ref, reactive, watch } from "vue";
+import { reactive, ref, watch } from "vue";
 
 const props = defineProps<{
     modelValue: boolean;
@@ -134,6 +45,10 @@ watch(
     { immediate: true },
 );
 
+function fechar() {
+    emit("update:modelValue", false);
+}
+
 async function handleSave() {
     if (!formArea.nome_area.trim()) return;
 
@@ -148,6 +63,128 @@ async function handleSave() {
 }
 </script>
 
+<template>
+    <EdModal
+        :modelValue="modelValue"
+        :title="isEdit ? 'Editar Área Educacional' : 'Nova Área Educacional'"
+        eyebrow="OFERTA ACADÊMICA • ÁREAS"
+        subtitle="Organização e categorização da oferta"
+        size="md"
+        @close="fechar"
+    >
+        <div class="flex flex-col gap-4">
+            <label class="ed-field-group">
+                <span class="ed-field-label ed-label-sm uppercase">
+                    NOME DA ÁREA *
+                </span>
+                <input
+                    v-model="formArea.nome_area"
+                    type="text"
+                    placeholder="Ex: Pós-Graduação, Saúde, Exatas..."
+                    class="ed-input"
+                />
+            </label>
+
+            <label class="ed-field-group">
+                <span class="ed-field-label ed-label-sm uppercase flex items-center gap-2">
+                    <span>DESCRIÇÃO</span>
+                    <span class="ed-optional-tag">OPCIONAL</span>
+                </span>
+                <textarea
+                    v-model="formArea.descricao"
+                    rows="4"
+                    placeholder="Breve descrição dos cursos que compõem esta área..."
+                    class="ed-input ed-textarea"
+                />
+            </label>
+        </div>
+
+        <template #footer>
+            <div class="flex items-center justify-end gap-2.5 w-full">
+                <button
+                    type="button"
+                    class="ed-btn-secondary px-4 py-2"
+                    @click="fechar"
+                >
+                    Cancelar
+                </button>
+                <button
+                    type="button"
+                    class="ed-btn-primary px-5 py-2 inline-flex items-center gap-2"
+                    :disabled="loading || !formArea.nome_area.trim()"
+                    @click="handleSave"
+                >
+                    <span v-if="loading" class="ed-btn-spinner" />
+                    <span>
+                        {{
+                            loading
+                                ? "Salvando..."
+                                : isEdit
+                                  ? "Atualizar Área"
+                                  : "Criar Área"
+                        }}
+                    </span>
+                </button>
+            </div>
+        </template>
+    </EdModal>
+</template>
+
 <style scoped>
-/* SFC Style */
+.ed-field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.ed-field-label {
+    color: var(--ed-on-surface-variant);
+}
+
+.ed-optional-tag {
+    padding: 1px 6px;
+    border-radius: 2px;
+    border: 1px solid var(--ed-outline-variant);
+    background-color: var(--ed-surface-low);
+    color: var(--ed-on-surface-variant);
+    font-size: 9px;
+    line-height: 14px;
+}
+
+.ed-input {
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 4px;
+    border: 1px solid var(--ed-outline-variant) !important;
+    background-color: var(--ed-surface-lowest) !important;
+    color: var(--ed-on-surface) !important;
+    font-family: var(--ed-font-body);
+    font-size: 14px;
+    line-height: 20px;
+}
+
+.ed-textarea {
+    resize: vertical;
+    min-height: 96px;
+}
+
+.ed-input:focus {
+    border-color: var(--ed-border-strong) !important;
+    outline: none !important;
+}
+
+.ed-btn-spinner {
+    width: 14px;
+    height: 14px;
+    border-radius: 9999px;
+    border: 2px solid color-mix(in srgb, currentColor 30%, transparent);
+    border-top-color: currentColor;
+    animation: edAreaSpin 0.8s linear infinite;
+}
+
+@keyframes edAreaSpin {
+    to {
+        transform: rotate(360deg);
+    }
+}
 </style>

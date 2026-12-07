@@ -52,18 +52,30 @@ componentização e o comportamento no navegador tiverem evidência registrada.
 
 ## Primeiro lote
 
+### Bloco atual — autenticação pública
+
+| Página | Fluxo | Relatório | Estado |
+|---|---|---|---|
+| `/auth/cadastro` | cadastro público e onboarding | [`00-auth-publico.md`](./00-auth-publico.md) | implementação local + smoke E2E aprovados; migration e validação manual pendentes |
+| `/auth/recuperar_senha` | recuperação de senha | [`00-auth-publico.md`](./00-auth-publico.md) | composable + smoke E2E aprovados; link real pendente |
+| `/auth/trocar_senha` | sessão PKCE e nova senha | [`00-auth-publico.md`](./00-auth-publico.md) | composable + smoke E2E aprovados; link real pendente |
+
 | Página | Fluxo | Relatório | Estado |
 |---|---|---|---|
 | `/auth/login` | acesso/identidade | [`01-auth-login.md`](./01-auth-login.md) | onboarding corrigido localmente; validação pós-signUp pendente |
 | `/inscricao-edital/:id` | inscrição pública | [`02-inscricao-edital.md`](./02-inscricao-edital.md) | identidade corrigida localmente; teste integrado e callers externos pendentes |
-| `/minhas_atividades` | LMS aluno | [`03-minhas-atividades.md`](./03-minhas-atividades.md) | inventário revisado; ownership pendente |
+| `/minhas_atividades` | LMS aluno | [`03-minhas-atividades.md`](./03-minhas-atividades.md) | cadeia aluno revisada; migrations de search_path, anexos e progresso aplicadas e conferidas no remoto; smokes mockado/real aprovados |
 | `/academico_oferta` | acadêmico | [`04-academico-oferta.md`](./04-academico-oferta.md) | inventário revisado; entidade/identidade pendente |
-| `/oferta` | catálogo/comercial | [`05-oferta.md`](./05-oferta.md) | implementação fechada; migrations aplicadas; validação real de domínios pendente |
+| `/oferta` | catálogo/comercial | [`05-oferta.md`](./05-oferta.md) | implementação fechada; migrations, smoke público/autenticado e resolução real dos dois domínios validados; teste final depende de oferta vigente |
 | `/formularios` | configuração de formulários | [`07-formularios.md`](./07-formularios.md) | implementação validada; migrations aplicadas; correção de overload validada; pendências de matriz negativa/documentação pública |
 | `/processos` | inscrições e avaliação acadêmica | [`08-processos.md`](./08-processos.md) | implementação e migration validadas; smoke mockado/real aprovados; pendências compartilhadas de autorização negativa |
-| `/matriculas` | gestão de matrículas acadêmicas | [`09-matriculas.md`](./09-matriculas.md) | implementação e migration validadas; smoke mockado/real e teste funcional aprovados |
-| `/docentes` | editais, seleção, docentes e currículos | [`10-docentes.md`](./10-docentes.md) | implementação e migration validadas; typecheck/build e smoke aprovados; hidratação do shell compartilhado pendente |
-| `/academico_calendario` | feriados, eventos e calendário acadêmico | [`11-calendario-academico.md`](./11-calendario-academico.md) | implementação, migration e validação manual aprovadas; RPC pública legada e leituras diretas ainda documentadas |
+| `/matriculas` | gestão de matrículas acadêmicas | [`09-matriculas.md`](./09-matriculas.md) | última auditoria revalidada; RPCs/RLS e smoke mockado/real aprovados; validação manual do usuário pendente |
+| `/docentes` | editais, seleção, docentes e currículos | [`10-docentes.md`](./10-docentes.md) | interface e smokes aprovados; migration local de ACL pronta; aplicação/conferência remota e validação manual pendentes |
+| `/academico_calendario` | feriados, eventos e calendário acadêmico | [`11-calendario-academico.md`](./11-calendario-academico.md) | auditoria final revalidada; RPC/RLS, BFFs, componentização e smoke mockado/real aprovados; exceções públicas documentadas |
+| `/calendario-salas` | salas, horários e reservas | [`12-calendario-salas.md`](./12-calendario-salas.md) | hardening remoto aprovado; correção local da RPC de aulas pronta; aplicação, smoke da rota e CRUD manual pendentes |
+| `/atribuicao` | atribuição docente por ciclo/componente | [`13-atribuicao.md`](./13-atribuicao.md) | RPC/RLS, BFFs, componentização, smoke mockado/real e validação manual aprovados |
+| `/programacao_atividades` | repositório, distribuição e currículo LMS | [`14-programacao-atividades.md`](./14-programacao-atividades.md) | auditoria técnica, RPC/RLS, componentização e smoke mockado/real aprovados; CRUD manual pendente |
+| `/portal-docente/entregas` | Portal Docente — entregas e correções | [`15-portal-docente-entregas.md`](./15-portal-docente-entregas.md) | BFFs resolvem entidade/`user_expandido` no servidor; migration local criada; smokes mockado/real aprovados; aplicação remota pendente |
 
 Revisão consolidada: [`06-revisao-primeiro-lote.md`](./06-revisao-primeiro-lote.md)
 
@@ -78,3 +90,69 @@ Revisão consolidada: [`06-revisao-primeiro-lote.md`](./06-revisao-primeiro-lote
 - `npm run typecheck` passa.
 - Playwright cobre o caminho principal e pelo menos um caminho de erro.
 - O usuário recebe um roteiro curto para testar a página.
+
+## Quarto lote — fluxos públicos restantes
+
+| Escopo | Relatório | Estado |
+|---|---|---|
+| Cadastro docente por convite, Trabalhe Conosco e calendários públicos | [20-publico-onboarding-calendarios.md](20-publico-onboarding-calendarios.md) | implementação local concluída; migration, typecheck final, smoke e validação manual pendentes |
+
+
+---
+
+## Segundo lote — Meus Cursos, Meus Processos e Minhas Atividades
+
+| Página | Relatório | Estado |
+|---|---|---|
+| `/meus-cursos` | [17-meus-cursos.md](17-meus-cursos.md) | rota orquestradora + componente visual; migration aplicada; smokes mockado/negativo/real aprovados |
+| `/meus-processos` | [18-meus-processos.md](18-meus-processos.md) | rota orquestradora + componente visual; migration aplicada; smokes mockado/negativo/real aprovados |
+| `/minhas_atividades` | [03-minhas-atividades.md](03-minhas-atividades.md) | anexos/progresso corrigidos com RPCs novas; migrations `173000`/`173100` aplicadas e conferidas no remoto; revisão SSR/timer e smokes aprovados |
+
+### Consolidação técnica
+
+- As três páginas permanecem no workspace e sem commit/push.
+- As páginas e componentes do lote não acessam Supabase diretamente; os dados ficam em composables/BFFs.
+- BFFs do lote resolvem sessão/entidade no servidor; `user_expandido.id` é derivado no servidor quando necessário.
+- Migrations `20261202170000`, `20261202171000` e `20261202172000`: aplicadas e conferidas no remoto.
+- Migrations `20261202173000` e `20261202173100`, para os RPCs de arquivos e progresso do aluno, aplicadas e conferidas no remoto via MCP.
+- `git diff --check` e `npm --prefix front_end run typecheck` passaram; o typecheck manteve somente o warning conhecido de `addCustomTab` depreciado.
+- Playwright ainda não foi executado neste lote; se repetir sandbox/EPERM, será bloqueio ambiental, não falha funcional.
+
+### Próxima revisão manual
+
+1. `/meus-cursos`: lista, vazio, card concluído e entrada em `/minhas_atividades`.
+2. `/meus-processos`: lista, paginação, detalhes, anexos e matrícula.
+3. `/minhas_atividades`: programas, estrutura, conteúdo por escopo, material/pergunta/alternativa, progresso, rascunho, entrega, avaliação, timer, upload próprio, remoção bloqueada após finalização e negações cross-tenant.
+
+### Portal do Aluno — páginas ainda não implementadas
+
+Estas opções já aparecem no catálogo/menu de permissões, mas ainda não possuem
+rota Nuxt nem fluxo vertical para auditar:
+
+| Item do menu | Rota | Estado |
+|---|---|---|
+| Meus Certificados | `/certificados` | Página ainda não implementada |
+| Gestão de Faltas | `/gestao_faltas` | Página ainda não implementada |
+
+O Portal do Aluno não deve ser marcado como totalmente fechado enquanto essas
+duas páginas permanecerem expostas no menu. Elas ficam registradas como backlog
+de produto, fora do segundo lote de auditoria.
+
+`/avaliacoes` não entra na ordem de auditoria: a página ainda não existe no
+workspace e será criada futuramente já sob o contrato novo.
+
+## Terceiro lote — Ilha Comercial
+
+| Escopo | Relatório | Estado |
+|---|---|---|
+| Catálogo, checkout, produtos e gateway | [19-ilha-comercial.md](19-ilha-comercial.md) | `/oferta`, checkout, `/produtos`, gateway administrativo, callback Connect e webhook revisados; migrations `20261203100000`–`20261203140000` confirmadas; Produtos/Gateway 5/5 smokes aprovados; teste Stripe assinado pendente |
+
+As rotas `/vendas` e `/dashboard_vendas` aparecem no catálogo/menu, mas ainda
+não existem no workspace e ficam fora da auditoria até serem implementadas.
+
+### Limites deste lote
+
+- Workspace exclusivo: EduClick Minimal.
+- Sem leitura ou alteração em outros projetos.
+- Sem `db push`, sem SQL remoto de escrita, sem commit e sem push.
+- Não remover RPC/tabela/policy compartilhada sem inventário de callers.

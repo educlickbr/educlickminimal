@@ -1,192 +1,5 @@
-<template>
-    <div
-        v-if="modelValue"
-        class="ds-modal-overlay"
-        @click.self="$emit('update:modelValue', false)"
-    >
-        <div class="ds-modal-panel ds-modal-panel--lg">
-            <div class="ds-modal-accent-bar"></div>
-            <div class="ds-modal-header">
-                <div class="ds-modal-header-icon">
-                    <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        width="18"
-                        height="18"
-                        fill="currentColor"
-                        viewBox="0 0 256 256"
-                    >
-                        <path
-                            d="M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32Z"
-                        />
-                    </svg>
-                </div>
-                <div class="flex flex-col gap-0.5 flex-1">
-                    <h3 class="ds-modal-title">
-                        {{ isEdit ? "Editar" : "Programar" }} Ciclo
-                    </h3>
-                    <p class="ds-modal-subtitle">Alocação Temporal do Módulo</p>
-                </div>
-                <button
-                    @click="$emit('update:modelValue', false)"
-                    class="ds-modal-close-btn"
-                >
-                    &times;
-                </button>
-            </div>
-            <div class="modal-tabs">
-                <button
-                    v-for="tab in tabs"
-                    :key="tab.key"
-                    @click="activeTab = tab.key"
-                    :class="[
-                        'modal-tab-btn',
-                        activeTab === tab.key ? 'modal-tab-btn--active' : '',
-                    ]"
-                >
-                    {{ tab.label
-                    }}<span
-                        v-if="
-                            tab.key === 'programacao' &&
-                            (diasSemana.length > 0 || diasExtras.length > 0)
-                        "
-                        class="modal-tab-badge"
-                        >{{ diasSemana.length + diasExtras.length }}</span
-                    >
-                </button>
-            </div>
-            <div class="flex-1 overflow-y-auto p-6 custom-scrollbar">
-                <!-- TAB GERAL -->
-                <div v-if="activeTab === 'geral'" class="flex flex-col gap-6">
-                    <div class="grid grid-cols-1 gap-4">
-                        <div class="flex flex-col gap-2">
-                            <label
-                                class="text-[10px] font-black text-secondary/60 uppercase tracking-widest px-1"
-                                >Módulo Acadêmico (Obrigatório)</label
-                            ><select
-                                v-model="formGeral.id_modulo"
-                                class="w-full px-4 py-3 rounded-lg border border-secondary/10 text-sm font-bold text-primary outline-none"
-                                :disabled="isEdit"
-                            >
-                                <option :value="null" disabled>
-                                    Selecione um Módulo
-                                </option>
-                                <option
-                                    v-for="m in modulos"
-                                    :key="m.id"
-                                    :value="m.id"
-                                >
-                                    {{ m.nome_modulo
-                                    }}{{
-                                        m.carga_horaria > 0
-                                            ? " · " +
-                                              formatCarga(m.carga_horaria)
-                                            : ""
-                                    }}
-                                </option>
-                            </select>
-                        </div>
-                    </div>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div class="flex flex-col gap-2">
-                            <label
-                                class="text-[10px] font-black text-secondary/60 uppercase tracking-widest px-1"
-                                >Data de Início</label
-                            ><input
-                                type="date"
-                                v-model="formGeral.data_ini"
-                                class="w-full px-4 py-3 rounded-lg border border-secondary/10 bg-background text-sm font-bold text-primary focus:border-primary/50 transition-all outline-none"
-                            />
-                            <p class="text-[9px] text-secondary/40 px-1 italic">
-                                Fim automático pela carga horária.
-                            </p>
-                        </div>
-                        <div class="flex flex-col gap-2">
-                            <BaseField
-                                v-model="formGeral.ano_semestre"
-                                label="Ano/Semestre Letivo"
-                                type="select"
-                                empty-label="Selecione o ano/semestre"
-                                :options="semestreOptions"
-                                option-value-key="id"
-                                option-label-key="nome"
-                            />
-                        </div>
-                    </div>
-                    <div class="flex flex-col gap-2">
-                        <BaseField
-                            v-model="formGeral.turno"
-                            label="Turno"
-                            type="select"
-                            empty-label="Selecione o turno"
-                            :options="TURNO_OPTIONS"
-                            option-value-key="val"
-                            option-label-key="label"
-                        />
-                    </div>
-                    <div class="flex flex-col gap-2">
-                        <BaseField
-                            v-model="formGeral.descricao"
-                            label="Título do Ciclo"
-                            placeholder="Ex: Turma A - Manhã"
-                        />
-                    </div>
-                </div>
-                <!-- TAB PROGRAMAÇÃO -->
-                <CicloTabProgramacao
-                    v-if="activeTab === 'programacao'"
-                    :dias-semana="diasSemana"
-                    :form-semana="formSemana"
-                    :DOW_OPTIONS="DOW_OPTIONS"
-                    :dias-extras="diasExtras"
-                    :form-extra="formExtra"
-                    :simulacao-data="simulacaoData"
-                    :loading-simulacao="loadingSimulacao"
-                    :data-ini="formGeral.data_ini"
-                    :format-carga="formatCarga"
-                    :format-date-short="formatDateShort"
-                    :get-dow-label="getDowLabel"
-                    :get-aula-number="getAulaNumber"
-                    @add-dia-semana="addDiaSemana"
-                    @remove-dia-semana="removeDiaSemana"
-                    @simular-calendario="simularCalendario"
-                    @add-dia-extra="addDiaExtra"
-                    @remove-dia-extra="removeDiaExtra"
-                />
-            </div>
-            <div class="ds-modal-footer" style="justify-content: space-between">
-                <p
-                    v-if="!isValidForSave"
-                    class="text-[10px] font-bold text-red-400 uppercase tracking-widest"
-                >
-                    Rode a simulação e zere o saldo para salvar.
-                </p>
-                <div v-else></div>
-                <div style="display: flex; gap: 10px">
-                    <button
-                        @click="$emit('update:modelValue', false)"
-                        class="ds-btn-cancel"
-                    >
-                        Cancelar / Fechar
-                    </button>
-                    <button
-                        @click="handleSaveFinal"
-                        :disabled="loading || !isValidForSave"
-                        class="ds-btn-save"
-                    >
-                        {{
-                            loading
-                                ? "Processando..."
-                                : "Gravar Ciclo e Calendário"
-                        }}
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-</template>
-
 <script setup lang="ts">
-import { ref, reactive, computed, watch } from "vue";
+import { computed, reactive, ref, watch } from "vue";
 import { useToast } from "~/composables/useToast";
 import { getAnoSemestre, getAnoSemestreList } from "~/utils/anoSemestre";
 import CicloTabProgramacao from "./ciclo/CicloTabProgramacao.vue";
@@ -214,6 +27,7 @@ const props = defineProps<{
     modulos?: any[];
     cicloCtx: CicloCtx;
 }>();
+
 const emit = defineEmits<{
     "update:modelValue": [value: boolean];
     saved: [];
@@ -221,11 +35,8 @@ const emit = defineEmits<{
 
 const toast = useToast();
 const loading = ref(false);
-const tabs = [
-    { key: "geral", label: "Dados Iniciais" },
-    { key: "programacao", label: "Programação do Ciclo" },
-];
 const activeTab = ref("geral");
+
 const DOW_OPTIONS = [
     { val: 0, label: "Domingo" },
     { val: 1, label: "Segunda-feira" },
@@ -236,6 +47,16 @@ const DOW_OPTIONS = [
     { val: 6, label: "Sábado" },
 ];
 
+const TURNO_OPTIONS = [
+    { val: null as string | null, label: "Não definido" },
+    { val: "Matutino", label: "Matutino" },
+    { val: "Vespertino", label: "Vespertino" },
+    { val: "Noturno", label: "Noturno" },
+    { val: "Matutino/Vespertino", label: "Matutino/Vespertino" },
+    { val: "Vespertino/Noturno", label: "Vespertino/Noturno" },
+    { val: "Integral", label: "Integral" },
+];
+
 function formatCarga(minutos: any) {
     const min = parseInt(minutos) || 0;
     if (min === 0) return "00:00";
@@ -243,14 +64,17 @@ function formatCarga(minutos: any) {
     const m = min % 60;
     return `${h.toString().padStart(2, "0")}:${m.toString().padStart(2, "0")}`;
 }
+
 function getDowLabel(val: number) {
     return DOW_OPTIONS.find((d) => d.val === val)?.label || "";
 }
+
 function formatDateShort(dateStr: string) {
     if (!dateStr) return "";
     const [y, m, d] = dateStr.split("-");
     return `${d}/${m}/${y}`;
 }
+
 function getAulaNumber(dia: any, index: number | string) {
     const n = Number(index);
     if (!simulacaoData.value?.dias_gerados) return n + 1;
@@ -260,16 +84,6 @@ function getAulaNumber(dia: any, index: number | string) {
     ).length;
 }
 
-const TURNO_OPTIONS = [
-    { val: null, label: "Não definido" },
-    { val: "Matutino", label: "Matutino" },
-    { val: "Vespertino", label: "Vespertino" },
-    { val: "Noturno", label: "Noturno" },
-    { val: "Matutino/Vespertino", label: "Matutino/Vespertino" },
-    { val: "Vespertino/Noturno", label: "Vespertino/Noturno" },
-    { val: "Integral", label: "Integral" },
-];
-
 const formGeral = reactive({
     id_modulo: null as string | null,
     data_ini: "",
@@ -277,14 +91,65 @@ const formGeral = reactive({
     ano_semestre: null as string | null,
     turno: null as string | null,
 });
+
 const semestreOptions = computed(() => getAnoSemestreList(10));
+
+const opcoesModulosCiclo = computed(() => [
+    { value: "", label: "SELECIONE UM MÓDULO" },
+    ...(props.modulos || []).map((m) => ({
+        value: m.id,
+        label:
+            m.carga_horaria > 0
+                ? `${m.nome_modulo} · ${formatCarga(m.carga_horaria)}`
+                : m.nome_modulo,
+    })),
+]);
+
+const moduloCicloModel = computed({
+    get: () => formGeral.id_modulo || "",
+    set: (v: string) => {
+        formGeral.id_modulo = v || null;
+    },
+});
+
+const opcoesSemestre = computed(() => [
+    { value: "", label: "SELECIONE O ANO/SEMESTRE" },
+    ...semestreOptions.value.map((s) => ({
+        value: s.id,
+        label: s.nome,
+    })),
+]);
+
+const anoSemestreModel = computed({
+    get: () => formGeral.ano_semestre || "",
+    set: (v: string) => {
+        formGeral.ano_semestre = v || null;
+    },
+});
+
+const opcoesTurno = computed(() =>
+    TURNO_OPTIONS.map((t) => ({
+        value: t.val ?? "",
+        label: t.label,
+    })),
+);
+
+const turnoModel = computed({
+    get: () => formGeral.turno || "",
+    set: (v: string) => {
+        formGeral.turno = v || null;
+    },
+});
+
 watch(
     () => formGeral.data_ini,
     (newDate) => {
-        if (newDate && !formGeral.ano_semestre)
+        if (newDate && !formGeral.ano_semestre) {
             formGeral.ano_semestre = getAnoSemestre(newDate + "T12:00:00");
+        }
     },
 );
+
 watch([() => formGeral.id_modulo, () => formGeral.ano_semestre], ([nm, ns]) => {
     if (nm && ns && !formGeral.descricao) {
         const mod = props.modulos?.find((m) => m.id === nm);
@@ -308,20 +173,36 @@ const formExtra = reactive({
 const simulacaoData = ref<any>(null);
 const loadingSimulacao = ref(false);
 
+const tabsWithCounts = computed(() => {
+    const totalDias = diasSemana.value.length + diasExtras.value.length;
+    return [
+        { key: "geral", label: "Dados Iniciais" },
+        {
+            key: "programacao",
+            label:
+                totalDias > 0
+                    ? `Programação do Ciclo (${totalDias})`
+                    : "Programação do Ciclo",
+        },
+    ];
+});
+
 function addDiaSemana() {
     if (
         formSemana.dia_sem === null ||
         !formSemana.hora_ini ||
         !formSemana.hora_fim
-    )
+    ) {
         return toast.showToast("Preencha os campos de horário e dia", {
             type: "error",
         });
-    if (diasSemana.value.some((d) => d.dia_sem === formSemana.dia_sem))
+    }
+    if (diasSemana.value.some((d) => d.dia_sem === formSemana.dia_sem)) {
         return toast.showToast(
             "Esse dia da semana já tem uma regra cadastrada",
             { type: "error" },
         );
+    }
     diasSemana.value.push({
         dia_sem: formSemana.dia_sem,
         hora_ini: formSemana.hora_ini,
@@ -333,15 +214,18 @@ function addDiaSemana() {
     formSemana.hora_fim = "";
     invalidateSimulacao();
 }
+
 function removeDiaSemana(idx: number) {
     diasSemana.value.splice(idx, 1);
     invalidateSimulacao();
 }
+
 function addDiaExtra() {
-    if (!formExtra.data || !formExtra.hora_ini || !formExtra.hora_fim)
+    if (!formExtra.data || !formExtra.hora_ini || !formExtra.hora_fim) {
         return toast.showToast("Data e horários obrigatórios", {
             type: "error",
         });
+    }
     diasExtras.value.push({ ...formExtra });
     formExtra.data = "";
     formExtra.hora_ini = "";
@@ -349,10 +233,12 @@ function addDiaExtra() {
     formExtra.observacoes = "";
     invalidateSimulacao();
 }
+
 function removeDiaExtra(idx: number) {
     diasExtras.value.splice(idx, 1);
     invalidateSimulacao();
 }
+
 function invalidateSimulacao() {
     simulacaoData.value = null;
 }
@@ -375,10 +261,11 @@ async function simularCalendario() {
         activeTab.value = "geral";
         return toast.showToast("Preencha a Data de Início.", { type: "error" });
     }
-    if (diasSemana.value.length === 0)
+    if (diasSemana.value.length === 0) {
         return toast.showToast("Adiciona ao menos um Dia Semanal Regular.", {
             type: "error",
         });
+    }
     loadingSimulacao.value = true;
     try {
         simulacaoData.value = await props.cicloCtx.simularCalendario({
@@ -421,6 +308,10 @@ async function handleSaveFinal() {
     }
 }
 
+function fechar() {
+    emit("update:modelValue", false);
+}
+
 watch(
     () => props.modelValue,
     async (val) => {
@@ -455,87 +346,206 @@ watch(
 );
 </script>
 
+<template>
+    <EdModal
+        :modelValue="modelValue"
+        :title="isEdit ? 'Editar Ciclo' : 'Programar Ciclo'"
+        eyebrow="OFERTA ACADÊMICA • CICLOS"
+        subtitle="Alocação temporal do módulo"
+        size="lg"
+        @close="fechar"
+    >
+        <EdTabs
+            :modelValue="activeTab"
+            :options="tabsWithCounts"
+            ariaLabel="Seções do ciclo"
+            compact
+            @update:modelValue="activeTab = $event"
+        />
+
+        <!-- TAB GERAL -->
+        <div v-if="activeTab === 'geral'" class="flex flex-col gap-5">
+            <div class="ed-field-group">
+                <span class="ed-field-label ed-label-sm uppercase">
+                    MÓDULO ACADÊMICO (OBRIGATÓRIO) *
+                </span>
+                <EdDropdown
+                    v-model="moduloCicloModel"
+                    :options="opcoesModulosCiclo"
+                    :disabled="isEdit"
+                    aria-label="Módulo acadêmico"
+                    variant="outlined"
+                />
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <label class="ed-field-group">
+                    <span class="ed-field-label ed-label-sm uppercase">
+                        DATA DE INÍCIO *
+                    </span>
+                    <input
+                        v-model="formGeral.data_ini"
+                        type="date"
+                        class="ed-input tabular-nums"
+                    />
+                    <p
+                        class="text-[11px] leading-snug"
+                        style="color: var(--ed-on-surface-variant)"
+                    >
+                        Fim automático pela carga horária.
+                    </p>
+                </label>
+
+                <div class="ed-field-group">
+                    <span class="ed-field-label ed-label-sm uppercase">
+                        ANO / SEMESTRE LETIVO
+                    </span>
+                    <EdDropdown
+                        v-model="anoSemestreModel"
+                        :options="opcoesSemestre"
+                        aria-label="Ano ou semestre letivo"
+                        variant="outlined"
+                    />
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="ed-field-group">
+                    <span class="ed-field-label ed-label-sm uppercase">
+                        TURNO
+                    </span>
+                    <EdDropdown
+                        v-model="turnoModel"
+                        :options="opcoesTurno"
+                        aria-label="Turno"
+                        variant="outlined"
+                    />
+                </div>
+
+                <label class="ed-field-group">
+                    <span class="ed-field-label ed-label-sm uppercase">
+                        TÍTULO DO CICLO
+                    </span>
+                    <input
+                        v-model="formGeral.descricao"
+                        type="text"
+                        placeholder="Ex: Turma A - Manhã"
+                        class="ed-input"
+                    />
+                </label>
+            </div>
+        </div>
+
+        <!-- TAB PROGRAMAÇÃO -->
+        <CicloTabProgramacao
+            v-if="activeTab === 'programacao'"
+            :dias-semana="diasSemana"
+            :form-semana="formSemana"
+            :DOW_OPTIONS="DOW_OPTIONS"
+            :dias-extras="diasExtras"
+            :form-extra="formExtra"
+            :simulacao-data="simulacaoData"
+            :loading-simulacao="loadingSimulacao"
+            :data-ini="formGeral.data_ini"
+            :format-carga="formatCarga"
+            :format-date-short="formatDateShort"
+            :get-dow-label="getDowLabel"
+            :get-aula-number="getAulaNumber"
+            @add-dia-semana="addDiaSemana"
+            @remove-dia-semana="removeDiaSemana"
+            @simular-calendario="simularCalendario"
+            @add-dia-extra="addDiaExtra"
+            @remove-dia-extra="removeDiaExtra"
+        />
+
+        <template #footer>
+            <div
+                class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 w-full"
+            >
+                <div class="min-w-0">
+                    <span
+                        v-if="!isValidForSave"
+                        class="ed-label-sm uppercase"
+                        style="color: var(--ed-error)"
+                    >
+                        Rode a simulação e zere o saldo para salvar.
+                    </span>
+                    <EdStatusPill
+                        v-else
+                        label="CRONOGRAMA VÁLIDO · SALDO ZERO"
+                        variant="success"
+                    />
+                </div>
+
+                <div class="flex items-center justify-end gap-2.5 shrink-0">
+                    <button
+                        type="button"
+                        class="ed-btn-secondary px-4 py-2"
+                        @click="fechar"
+                    >
+                        Cancelar / Fechar
+                    </button>
+                    <button
+                        type="button"
+                        class="ed-btn-primary px-5 py-2 inline-flex items-center gap-2"
+                        :disabled="loading || !isValidForSave"
+                        @click="handleSaveFinal"
+                    >
+                        <span v-if="loading" class="ed-btn-spinner" />
+                        <span>
+                            {{
+                                loading
+                                    ? "Processando..."
+                                    : "Gravar Ciclo e Calendário"
+                            }}
+                        </span>
+                    </button>
+                </div>
+            </div>
+        </template>
+    </EdModal>
+</template>
+
 <style scoped>
-.custom-scrollbar::-webkit-scrollbar {
-    width: 4px;
-}
-.custom-scrollbar::-webkit-scrollbar-thumb {
-    background: rgba(139, 92, 246, 0.1);
-    border-radius: 10px;
-}
-.custom-scrollbar::-webkit-scrollbar-track {
-    background: transparent;
-}
-input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
-textarea {
-    background: var(--field-bg) !important;
-    border-color: var(--field-border) !important;
-    color: var(--field-text) !important;
-    transition:
-        border-color 0.18s ease,
-        box-shadow 0.18s ease !important;
-}
-select {
-    background-color: var(--field-bg-select) !important;
-    border-color: var(--field-border) !important;
-    color: var(--field-text) !important;
-    transition:
-        border-color 0.18s ease,
-        box-shadow 0.18s ease !important;
-    appearance: none !important;
-    -webkit-appearance: none !important;
-    -moz-appearance: none !important;
-    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%238b5cf6' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M6 8l4 4 4-4'/%3e%3c/svg%3e") !important;
-    background-position: right 1rem center !important;
-    background-repeat: no-repeat !important;
-    background-size: 1.2em 1.2em !important;
-    padding-right: 2.5rem !important;
-}
-select option {
-    background: var(--field-bg-option) !important;
-    color: var(--field-text) !important;
-}
-.ds-modal-panel--lg {
-    max-width: 900px;
-    max-height: 92vh;
-}
-.modal-tabs {
+.ed-field-group {
     display: flex;
-    gap: 0;
-    border-bottom: 1px solid var(--field-border);
-    background: var(--color-secondary-surface);
-    padding: 0 20px;
-    flex-shrink: 0;
-}
-.modal-tab-btn {
-    padding: 12px 16px;
-    font-size: 10px;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 0.12em;
-    color: var(--color-secondary);
-    background: transparent;
-    border: none;
-    border-bottom: 2px solid transparent;
-    cursor: pointer;
-    transition: all 0.15s ease;
-    display: flex;
-    align-items: center;
+    flex-direction: column;
     gap: 6px;
 }
-.modal-tab-btn:hover {
-    color: var(--color-text);
+
+.ed-field-label {
+    color: var(--ed-on-surface-variant);
 }
-.modal-tab-btn--active {
-    color: var(--color-primary);
-    border-bottom-color: var(--color-primary);
+
+.ed-input {
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 4px;
+    border: 1px solid var(--ed-outline-variant) !important;
+    background-color: var(--ed-surface-lowest) !important;
+    color: var(--ed-on-surface) !important;
+    font-family: var(--ed-font-body);
+    font-size: 14px;
+    line-height: 20px;
 }
-.modal-tab-badge {
-    font-size: 9px;
-    font-weight: 900;
-    background: rgba(139, 92, 246, 0.18);
-    color: var(--color-primary);
-    padding: 1px 6px;
-    border-radius: 999px;
+
+.ed-input:focus {
+    border-color: var(--ed-border-strong) !important;
+    outline: none !important;
+}
+
+.ed-btn-spinner {
+    width: 14px;
+    height: 14px;
+    border-radius: 9999px;
+    border: 2px solid color-mix(in srgb, currentColor 30%, transparent);
+    border-top-color: currentColor;
+    animation: edCicSpin 0.8s linear infinite;
+}
+
+@keyframes edCicSpin {
+    to {
+        transform: rotate(360deg);
+    }
 }
 </style>

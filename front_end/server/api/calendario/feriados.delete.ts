@@ -10,12 +10,11 @@ export default defineEventHandler(async (event) => {
     return { success: false, message: 'ID é obrigatório' }
   }
 
-  const { error } = await client
-    .from('aca_feriado')
-    .delete()
-    .eq('id', id)
-    .eq('id_entidade', idEntidade)
+  const { data, error } = await client.rpc('aca_delete_feriado_calendario', {
+    p_id_entidade: idEntidade,
+    p_id: id,
+  } as any)
 
   if (error) return { success: false, message: error.message }
-  return { success: true, message: 'Feriado excluído com sucesso' }
+  return data as { success: boolean; message?: string }
 })

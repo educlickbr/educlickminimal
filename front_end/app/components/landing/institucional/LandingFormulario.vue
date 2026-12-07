@@ -1,119 +1,3 @@
-<template>
-    <section id="contato" class="relative px-6 md:px-16 py-24 md:py-32">
-        <div class="absolute inset-0 bg-[#181820]" />
-        <div class="relative z-10">
-
-        <div class="max-w-2xl mx-auto">
-            <div class="text-center mb-12">
-                <span
-                    class="text-[10px] font-black uppercase tracking-[0.2em] text-primary mb-4 inline-block">
-                    Contato
-                </span>
-                <h2 class="text-3xl md:text-4xl lg:text-5xl font-black tracking-tight leading-[1.1] mb-4">
-                    Inicie o Contato
-                </h2>
-                <p class="text-secondary text-sm max-w-md mx-auto">
-                    Conte qual é o cenário atual da sua escola. Vamos desenhar juntos
-                    o próximo passo.
-                </p>
-            </div>
-
-            <form
-                @submit.prevent="submitLead"
-                class="space-y-5"
-            >
-                <!-- Nome -->
-                <div class="flex flex-col gap-1.5">
-                    <label for="personName" class="text-[10px] font-bold uppercase tracking-wider text-secondary">
-                        Seu nome
-                    </label>
-                    <input
-                        id="personName"
-                        v-model.trim="form.personName"
-                        type="text"
-                        placeholder="Ex: Maria Silva"
-                        required
-                        class="w-full rounded-lg px-4 py-3 text-sm"
-                    />
-                </div>
-
-                <!-- Empresa -->
-                <div class="flex flex-col gap-1.5">
-                    <label for="companyName" class="text-[10px] font-bold uppercase tracking-wider text-secondary">
-                        Nome da instituição
-                    </label>
-                    <input
-                        id="companyName"
-                        v-model.trim="form.companyName"
-                        type="text"
-                        placeholder="Ex: Escola Exemplo"
-                        required
-                        class="w-full rounded-lg px-4 py-3 text-sm"
-                    />
-                </div>
-
-                <!-- Email -->
-                <div class="flex flex-col gap-1.5">
-                    <label for="email" class="text-[10px] font-bold uppercase tracking-wider text-secondary">
-                        E-mail para retorno
-                    </label>
-                    <input
-                        id="email"
-                        v-model.trim="form.email"
-                        type="email"
-                        placeholder="maria@escolaexemplo.com"
-                        required
-                        class="w-full rounded-lg px-4 py-3 text-sm"
-                    />
-                </div>
-
-                <!-- Mensagem -->
-                <div class="flex flex-col gap-1.5">
-                    <label for="message" class="text-[10px] font-bold uppercase tracking-wider text-secondary">
-                        Qual o cenário atual?
-                    </label>
-                    <textarea
-                        id="message"
-                        v-model.trim="form.message"
-                        rows="4"
-                        placeholder="Descreva brevemente como a escola opera hoje e o que precisa ser resolvido..."
-                        required
-                        class="w-full rounded-lg px-4 py-3 text-sm resize-none"
-                    />
-                </div>
-
-                <!-- Feedback -->
-                <p
-                    v-if="feedback.message"
-                    :class="[
-                        feedback.type === 'success'
-                            ? 'text-emerald-400 bg-emerald-500/10 border border-emerald-500/20'
-                            : 'text-red-400 bg-red-500/10 border border-red-500/20',
-                        'text-xs rounded-lg px-4 py-3 font-bold',
-                    ]"
-                >
-                    {{ feedback.message }}
-                </p>
-
-                <!-- Submit -->
-                <button
-                    type="submit"
-                    :disabled="isSubmitting"
-                    class="w-full bg-primary text-white font-black text-sm uppercase tracking-wider px-8 py-4 rounded-xl transition-all duration-200 hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-primary-dark disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-none"
-                    style="box-shadow: 5px 5px 0 #4c1d95;"
-                >
-                    <span v-if="isSubmitting" class="flex items-center justify-center gap-2">
-                        <span class="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                        Enviando...
-                    </span>
-                    <span v-else>Enviar</span>
-                </button>
-            </form>
-        </div>
-        </div>
-    </section>
-</template>
-
 <script setup lang="ts">
 const form = reactive({
     personName: "",
@@ -127,6 +11,21 @@ const feedback = reactive<{ type: "success" | "error"; message: string }>({
     type: "success",
     message: "",
 });
+
+const nextStepsList = [
+    {
+        code: "01 / CENÁRIO REAL",
+        text: "Entendemos sua estrutura acadêmica, regras de avaliação e processo de matrícula.",
+    },
+    {
+        code: "02 / DEMONSTRAÇÃO DIRETA",
+        text: "Mostramos o núcleo funcionando na prática e onde entra a adaptação da sua escola.",
+    },
+    {
+        code: "03 / PRÓXIMO PASSO CLARO",
+        text: "Plano objetivo de implantação sem amarras de longo prazo.",
+    },
+];
 
 const submitLead = async () => {
     if (isSubmitting.value) return;
@@ -146,22 +45,254 @@ const submitLead = async () => {
         });
 
         feedback.type = "success";
-        feedback.message = "Recebido! Seu contato foi enviado para nosso CRM com sucesso.";
+        feedback.message =
+            "Recebido! Seu contato foi enviado para nosso CRM com sucesso.";
 
         form.personName = "";
         form.companyName = "";
         form.email = "";
         form.message = "";
     } catch (error) {
-        const defaultMsg = "Não foi possível enviar agora. Tente novamente em instantes.";
+        const defaultMsg =
+            "Não foi possível enviar agora. Tente novamente em instantes.";
         feedback.type = "error";
-        feedback.message = (error as { data?: { message?: string } })?.data?.message ?? defaultMsg;
+        feedback.message =
+            (error as { data?: { message?: string } })?.data?.message ??
+            defaultMsg;
     } finally {
         isSubmitting.value = false;
     }
 };
 </script>
 
+<template>
+    <section
+        id="contato"
+        class="px-4 sm:px-8 py-16 sm:py-24"
+        style="background-color: var(--ed-surface-low)"
+    >
+        <div
+            class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start"
+        >
+            <!-- Contexto Esquerda -->
+            <div class="lg:col-span-5 flex flex-col gap-6">
+                <div>
+                    <span
+                        class="ed-label-sm uppercase inline-block mb-3"
+                        style="color: var(--ed-secondary)"
+                    >
+                        05 / CONTATO
+                    </span>
+                    <h2
+                        class="ed-font-headline text-2xl sm:text-4xl leading-[1.12] mb-3"
+                        style="color: var(--ed-on-surface)"
+                    >
+                        Inicie o Contato
+                    </h2>
+                    <p
+                        class="text-sm sm:text-base leading-relaxed"
+                        style="color: var(--ed-on-surface-variant)"
+                    >
+                        Conte qual é o cenário atual da sua escola. Vamos
+                        desenhar juntos o próximo passo.
+                    </p>
+                </div>
+
+                <ol class="flex flex-col gap-2.5">
+                    <li
+                        v-for="step in nextStepsList"
+                        :key="step.code"
+                        class="ed-step-card"
+                    >
+                        <span
+                            class="ed-label-sm uppercase"
+                            style="color: var(--ed-secondary)"
+                        >
+                            {{ step.code }}
+                        </span>
+                        <p
+                            class="text-xs sm:text-sm leading-relaxed"
+                            style="color: var(--ed-on-surface-variant)"
+                        >
+                            {{ step.text }}
+                        </p>
+                    </li>
+                </ol>
+            </div>
+
+            <!-- Formulário Direita -->
+            <div class="lg:col-span-7">
+                <form class="ed-form-card" @submit.prevent="submitLead">
+                    <div
+                        class="flex items-center justify-between gap-2 pb-4 mb-5 border-b"
+                        style="border-color: var(--ed-outline-variant)"
+                    >
+                        <span
+                            class="ed-label-sm uppercase"
+                            style="color: var(--ed-secondary)"
+                        >
+                            SOLICITAR DEMONSTRAÇÃO
+                        </span>
+                        <span
+                            class="ed-label-sm uppercase"
+                            style="color: var(--ed-outline)"
+                        >
+                            RESPOSTA RÁPIDA
+                        </span>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="flex flex-col gap-1.5">
+                            <label
+                                for="personName"
+                                class="ed-label-sm uppercase"
+                                style="color: var(--ed-on-surface-variant)"
+                            >
+                                Seu nome
+                            </label>
+                            <input
+                                id="personName"
+                                v-model.trim="form.personName"
+                                type="text"
+                                placeholder="Ex: Maria Silva"
+                                required
+                                class="ed-input"
+                            />
+                        </div>
+
+                        <div class="flex flex-col gap-1.5">
+                            <label
+                                for="companyName"
+                                class="ed-label-sm uppercase"
+                                style="color: var(--ed-on-surface-variant)"
+                            >
+                                Nome da instituição
+                            </label>
+                            <input
+                                id="companyName"
+                                v-model.trim="form.companyName"
+                                type="text"
+                                placeholder="Ex: Escola Exemplo"
+                                required
+                                class="ed-input"
+                            />
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col gap-1.5 mt-4">
+                        <label
+                            for="email"
+                            class="ed-label-sm uppercase"
+                            style="color: var(--ed-on-surface-variant)"
+                        >
+                            E-mail para retorno
+                        </label>
+                        <input
+                            id="email"
+                            v-model.trim="form.email"
+                            type="email"
+                            placeholder="maria@escolaexemplo.com"
+                            required
+                            class="ed-input"
+                        />
+                    </div>
+
+                    <div class="flex flex-col gap-1.5 mt-4">
+                        <label
+                            for="message"
+                            class="ed-label-sm uppercase"
+                            style="color: var(--ed-on-surface-variant)"
+                        >
+                            Qual o cenário atual?
+                        </label>
+                        <textarea
+                            id="message"
+                            v-model.trim="form.message"
+                            rows="4"
+                            placeholder="Descreva brevemente como a escola opera hoje e o que precisa ser resolvido..."
+                            required
+                            class="ed-input ed-textarea"
+                        />
+                    </div>
+
+                    <p
+                        v-if="feedback.message"
+                        role="status"
+                        class="mt-4 px-4 py-3 text-xs font-semibold rounded"
+                        :class="
+                            feedback.type === 'success'
+                                ? 'ed-feedback--ok'
+                                : 'ed-feedback--err'
+                        "
+                    >
+                        {{ feedback.message }}
+                    </p>
+
+                    <button
+                        type="submit"
+                        :disabled="isSubmitting"
+                        class="ed-btn-primary w-full py-3.5 px-6 mt-5 inline-flex items-center justify-center gap-2 ed-label-md uppercase"
+                    >
+                        <span
+                            v-if="isSubmitting"
+                            class="ed-btn-spinner"
+                            aria-hidden="true"
+                        />
+                        <span>{{ isSubmitting ? "Enviando..." : "Enviar" }}</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </section>
+</template>
+
 <style scoped>
-/* SFC Style */
+.ed-step-card {
+    padding: 12px 14px;
+    border-radius: 4px;
+    border: 1px solid var(--ed-outline-variant);
+    background-color: var(--ed-card-bg);
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.ed-form-card {
+    padding: 24px;
+    border-radius: 4px;
+    border: 1px solid var(--ed-aside-border);
+    background-color: var(--ed-card-bg);
+}
+
+.ed-textarea {
+    resize: vertical;
+    min-height: 108px;
+}
+
+.ed-feedback--ok {
+    border: 1px solid var(--ed-success);
+    background-color: var(--ed-success-container);
+    color: var(--ed-on-success-container);
+}
+
+.ed-feedback--err {
+    border: 1px solid var(--ed-error);
+    background-color: var(--ed-error-container);
+    color: var(--ed-on-error-container);
+}
+
+.ed-btn-spinner {
+    width: 14px;
+    height: 14px;
+    border-radius: 9999px;
+    border: 2px solid currentColor;
+    border-top-color: transparent;
+    animation: edBtnSpin 0.75s linear infinite;
+}
+
+@keyframes edBtnSpin {
+    to {
+        transform: rotate(360deg);
+    }
+}
 </style>

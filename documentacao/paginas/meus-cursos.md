@@ -118,3 +118,13 @@ Exibido como `R$ 12,00` (centavos convertidos). Zero para cursos gratuitos.
 - **Página:** `pages/meus-cursos/index.vue` — layout base, fetch de pedidos concluídos do usuário
 - **BFF:** `pedidos.get.ts` — extrai `id_usuario` da sessão e filtra por ele
 - **RPC:** `com_get_pedidos` — adicionado parâmetro `p_id_usuario` + fix coluna `nome_completo`
+
+## Atualização arquitetural — 2026-12-03
+
+`pages/meus-cursos/index.vue` é agora somente o orquestrador da rota. A UI foi
+extraída para `components/meus_cursos/MeusCursosPage.vue` e a data de aquisição
+é formatada pelo composable `useMeusCursos`. O BFF continua resolvendo entidade
+e `user_expandido` no servidor. A RPC usada pela página foi conferida como
+invoker, com `search_path` fixado e EXECUTE para `authenticated`; a ACL legada
+compartilhada com `PUBLIC`, `anon` e `service_role` permanece preservada até o
+inventário dos outros sistemas.

@@ -187,7 +187,6 @@ export function useProgAtividadesDistribuicao(deps: {
         const body: any = {
           id_entidade,
           id_conteudo: conteudo.id,
-          usuario_id: store.user_expandido_id,
         };
         body[`id_${escopoAtivo.value}`] = escopoSelecionado.value.id;
 

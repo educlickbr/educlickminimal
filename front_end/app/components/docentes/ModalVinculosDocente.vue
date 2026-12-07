@@ -21,7 +21,6 @@ watch(
     () => props.modelValue,
     (val) => {
         if (val) {
-            // Monta lista de vínculos: mescla componentes disponíveis com vínculos atuais
             vinculos.value = props.componentesDisponiveis.map((comp) => {
                 const existente = props.vinculosAtuais.find(
                     (v: any) => v.id_componente === comp.id,
@@ -35,6 +34,7 @@ watch(
             error.value = "";
         }
     },
+    { immediate: true },
 );
 
 function toggleElegivel(index: number) {
@@ -64,117 +64,170 @@ async function handleSave() {
 </script>
 
 <template>
-    <div
-        v-if="modelValue"
-        class="ds-modal-overlay"
-        @click.self="emit('update:modelValue', false)"
+    <EdModal
+        :modelValue="modelValue"
+        title="Vínculos do Docente"
+        eyebrow="COMPONENTES CURRICULARES"
+        :subtitle="docente?.nome_completo || '—'"
+        size="md"
+        closeButtonClass="ds-modal-close-btn"
+        @update:modelValue="emit('update:modelValue', $event)"
     >
-        <div class="ds-modal-panel max-w-lg">
-            <div class="ds-modal-accent-bar" />
+        <div
+            v-if="componentesDisponiveis.length === 0"
+            class="ed-empty-box text-xs"
+            style="color: var(--ed-on-surface-variant)"
+        >
+            Nenhum componente disponível. Crie componentes em Oferta de Cursos
+            primeiro.
+        </div>
 
-            <div class="ds-modal-header">
-                <div class="ds-modal-header-icon">
-                    <Icon name="ph:link-light" class="w-5 h-5" />
-                </div>
-                <div class="flex flex-col gap-0.5 flex-1">
-                    <h3 class="ds-modal-title">Vínculos do Docente</h3>
-                    <p class="ds-modal-subtitle">
-                        {{ docente?.nome_completo || "—" }}
-                    </p>
-                </div>
-                <button @click="emit('update:modelValue', false)" class="ds-modal-close-btn">
-                    &times;
-                </button>
-            </div>
-
-            <div class="p-6 flex flex-col gap-3 max-h-[400px] overflow-y-auto custom-scrollbar">
-                <div
-                    v-if="componentesDisponiveis.length === 0"
-                    class="text-center py-6 text-xs text-secondary/50"
-                >
-                    Nenhum componente disponível. Crie componentes em Oferta de Cursos primeiro.
-                </div>
-
-                <div
-                    v-for="(v, idx) in vinculos"
-                    :key="v.id_componente"
-                    @click="toggleElegivel(idx)"
-                    class="flex items-center justify-between p-3 rounded-xl border cursor-pointer transition-all"
-                    :class="
-                        v.elegivel
-                            ? 'border-primary/30 bg-primary/5'
-                            : 'border-divider bg-div-15 hover:border-primary/20'
-                    "
-                >
-                    <div class="flex items-center gap-3">
-                        <div
-                            class="w-5 h-5 rounded border-2 flex items-center justify-center transition-all"
-                            :class="
-                                v.elegivel
-                                    ? 'bg-primary border-primary'
-                                    : 'border-divider'
-                            "
-                        >
-                            <Icon
-                                v-if="v.elegivel"
-                                name="ph:check-bold"
-                                class="w-3 h-3 text-white"
-                            />
-                        </div>
-                        <span
-                            class="text-xs font-bold"
-                            :class="v.elegivel ? 'text-text' : 'text-secondary/50'"
-                        >
-                            {{ v.componente_nome }}
-                        </span>
+        <div
+            v-else
+            class="flex flex-col gap-2 max-h-[380px] overflow-y-auto ed-scrollbar pr-1"
+        >
+            <div
+                v-for="(v, idx) in vinculos"
+                :key="v.id_componente"
+                role="checkbox"
+                :aria-checked="v.elegivel"
+                tabindex="0"
+                class="ed-vinculo-item"
+                :class="{ 'ed-vinculo-item--active': v.elegivel }"
+                @click="toggleElegivel(idx)"
+                @keydown.space.prevent="toggleElegivel(idx)"
+                @keydown.enter.prevent="toggleElegivel(idx)"
+            >
+                <div class="flex items-center gap-3 min-w-0 flex-1">
+                    <div
+                        class="ed-checkbox"
+                        :class="{ 'ed-checkbox--checked': v.elegivel }"
+                    >
+                        <Icon
+                            v-if="v.elegivel"
+                            name="ph:check-bold"
+                            class="w-3 h-3"
+                        />
                     </div>
                     <span
-                        v-if="v.elegivel"
-                        class="text-[9px] font-black uppercase tracking-widest text-emerald-400"
+                        class="text-sm font-medium truncate"
+                        :style="{
+                            color: v.elegivel
+                                ? 'var(--ed-on-surface)'
+                                : 'var(--ed-on-surface-variant)',
+                        }"
                     >
-                        Elegível
+                        {{ v.componente_nome }}
                     </span>
                 </div>
-            </div>
 
-            <!-- Erro -->
-            <div
-                v-if="error"
-                class="text-[10px] font-bold text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-4 py-2 mx-6 mb-4"
-            >
-                {{ error }}
+                <EdStatusPill
+                    v-if="v.elegivel"
+                    label="Elegível"
+                    variant="success"
+                />
             </div>
+        </div>
 
-            <div class="ds-modal-footer">
+        <div v-if="error" class="ed-alert-error ed-label-sm">
+            {{ error }}
+        </div>
+
+        <template #footer>
+            <div class="flex items-center justify-end gap-2.5 w-full">
                 <button
-                    @click="emit('update:modelValue', false)"
-                    class="ds-btn-cancel"
+                    type="button"
+                    class="ed-btn-secondary px-4 py-2"
                     :disabled="saving"
+                    @click="emit('update:modelValue', false)"
                 >
                     Cancelar
                 </button>
                 <button
-                    @click="handleSave"
+                    type="button"
+                    class="ed-btn-primary px-5 py-2 inline-flex items-center gap-2"
                     :disabled="saving"
-                    class="ds-btn-save"
+                    @click="handleSave"
                 >
-                    <div
-                        v-if="saving"
-                        class="w-3 h-3 border-2 border-white/30 border-t-white rounded-full animate-spin"
-                    />
+                    <div v-if="saving" class="ed-btn-spinner" />
                     <span>Salvar Vínculos</span>
                 </button>
             </div>
-        </div>
-    </div>
+        </template>
+    </EdModal>
 </template>
 
 <style scoped>
-.custom-scrollbar::-webkit-scrollbar {
-    width: 4px;
-}
-.custom-scrollbar::-webkit-scrollbar-thumb {
-    background: rgba(139, 92, 246, 0.12);
+.ed-empty-box {
+    padding: 32px 20px;
+    border: 1px dashed var(--ed-outline-variant);
     border-radius: 4px;
+    background-color: var(--ed-surface-low);
+    text-align: center;
+}
+
+.ed-vinculo-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 11px 14px;
+    border-radius: 4px;
+    border: 1px solid var(--ed-outline-variant);
+    background-color: var(--ed-surface-low);
+    cursor: pointer;
+    transition: border-color 100ms ease-out, background-color 100ms ease-out;
+}
+
+.ed-vinculo-item:hover {
+    border-color: var(--ed-on-surface);
+}
+
+.ed-vinculo-item--active {
+    border-color: var(--ed-secondary);
+    background-color: var(--ed-secondary-container);
+}
+
+.ed-checkbox {
+    width: 18px;
+    height: 18px;
+    border-radius: 2px;
+    border: 1px solid var(--ed-outline);
+    background-color: var(--ed-surface-lowest);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: border-color 100ms ease-out, background-color 100ms ease-out,
+        color 100ms ease-out;
+}
+
+.ed-checkbox--checked {
+    border-color: var(--ed-primary);
+    background-color: var(--ed-primary);
+    color: var(--ed-on-primary);
+}
+
+.ed-alert-error {
+    padding: 10px 12px;
+    border-radius: 4px;
+    border: 1px solid var(--ed-error);
+    background-color: var(--ed-error-container);
+    color: var(--ed-on-error-container);
+}
+
+.ed-btn-spinner {
+    width: 14px;
+    height: 14px;
+    border-radius: 9999px;
+    border: 2px solid var(--ed-outline-variant);
+    border-top-color: var(--ed-on-primary);
+    animation: edSpin 0.8s linear infinite;
+}
+
+@keyframes edSpin {
+    to {
+        transform: rotate(360deg);
+    }
 }
 </style>

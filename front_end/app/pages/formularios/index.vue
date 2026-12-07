@@ -1,12 +1,14 @@
 <script setup lang="ts">
-definePageMeta({ layout: "wide" });
-
+import { onMounted, ref, watch } from "vue";
 import { useFormularios } from "~/composables/formularios/useFormularios";
 
+definePageMeta({ layout: false });
+
 const tabs = [
-    { key: "perguntas", label: "Banco de Perguntas" },
-    { key: "configuracoes", label: "Formulários" },
+    { key: "perguntas", label: "BANCO DE PERGUNTAS" },
+    { key: "configuracoes", label: "FORMULÁRIOS" },
 ];
+
 const route = useRoute();
 const router = useRouter();
 const initialTab =
@@ -14,7 +16,9 @@ const initialTab =
     tabs.some((t) => t.key === route.query.tab)
         ? route.query.tab
         : "perguntas";
+
 const activeTab = ref(initialTab);
+
 function setActiveTab(k: string) {
     activeTab.value = k;
     router.replace({ query: { ...route.query, tab: k } });
@@ -37,63 +41,47 @@ watch(activeTab, async (val) => {
 </script>
 
 <template>
-    <div class="page-wrap">
-        <div class="page-top-row">
-            <nav class="ds-tabs-nav">
-                <button
-                    v-for="tab in tabs"
-                    :key="tab.key"
-                    @click="setActiveTab(tab.key)"
-                    :class="[
-                        'ds-tab-btn',
-                        activeTab === tab.key ? 'ds-tab-btn--active' : '',
-                    ]"
-                >
-                    {{ tab.label }}
-                </button>
-            </nav>
+    <NuxtLayout name="wide-02">
+        <template #header-tabs>
+            <EdTabs
+                :modelValue="activeTab"
+                :options="tabs"
+                ariaLabel="Seções de formulários"
+                @update:modelValue="setActiveTab"
+            />
+        </template>
+
+        <template #header-actions>
             <button
                 v-if="activeTab === 'perguntas'"
+                type="button"
+                class="ed-btn-primary inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm"
                 @click="formulariosCtx.perguntasCtx.openNova()"
-                class="ds-btn-primary"
             >
-                <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M6 1v10M1 6h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-                Nova Pergunta
+                <Icon name="ph:plus-bold" class="w-3.5 h-3.5" />
+                <span>Nova Pergunta</span>
             </button>
             <button
-                v-if="activeTab === 'configuracoes'"
+                v-if="
+                    activeTab === 'configuracoes' &&
+                    formulariosCtx.formView.value === 'list'
+                "
+                type="button"
+                class="ed-btn-primary inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm"
                 @click="formulariosCtx.novoFormulario()"
-                class="ds-btn-primary"
             >
-                <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M6 1v10M1 6h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-                Novo Formulário
+                <Icon name="ph:plus-bold" class="w-3.5 h-3.5" />
+                <span>Novo Formulário</span>
             </button>
-        </div>
+        </template>
 
-        <div>
-            <FormulariosTabPerguntas
-                v-if="activeTab === 'perguntas'"
-                :perguntasCtx="formulariosCtx.perguntasCtx"
-            />
-            <FormulariosTabConfiguracoes
-                v-if="activeTab === 'configuracoes'"
-                :ctx="formulariosCtx"
-            />
-        </div>
-    </div>
+        <FormulariosTabPerguntas
+            v-if="activeTab === 'perguntas'"
+            :perguntasCtx="formulariosCtx.perguntasCtx"
+        />
+        <FormulariosTabConfiguracoes
+            v-if="activeTab === 'configuracoes'"
+            :ctx="formulariosCtx"
+        />
+    </NuxtLayout>
 </template>
-
-<style scoped>
-.page-wrap {
-    padding: 1rem 1.5rem;
-    min-height: 100vh;
-}
-.page-top-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 2rem;
-    flex-wrap: wrap;
-    gap: 1rem;
-}
-</style>

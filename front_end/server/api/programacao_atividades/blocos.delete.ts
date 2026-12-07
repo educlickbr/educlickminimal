@@ -1,12 +1,6 @@
-import { serverSupabaseClient, serverSupabaseUser } from '#supabase/server'
+import { requireProgramacaoEntity } from '../../utils/programacaoAtividadesAuth'
 
 export default defineEventHandler(async (event) => {
-  const user = await serverSupabaseUser(event)
-  if (!user) {
-    throw createError({ statusCode: 401, message: 'Usuário não autenticado' })
-  }
-
-  const client = await serverSupabaseClient(event)
   const body = await readBody(event)
   const { id, id_entidade } = body
 
@@ -14,9 +8,10 @@ export default defineEventHandler(async (event) => {
     return { success: false, message: 'ID do bloco e ID da entidade são obrigatórios' }
   }
 
+  const { client, idEntidade } = await requireProgramacaoEntity(event, id_entidade)
   const { data, error } = await (client.rpc as any)('lms_delete_bloco', {
     p_id: id,
-    p_id_entidade: id_entidade,
+    p_id_entidade: idEntidade,
   })
 
   if (error) return { success: false, message: error.message }

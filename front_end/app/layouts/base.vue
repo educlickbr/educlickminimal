@@ -3,14 +3,21 @@ import { useAppStore } from "../../stores/app";
 const store = useAppStore();
 const isMenuOpen = useState("menu-open", () => false);
 const semAcesso = ref(false);
+const sessionReady = ref(false);
 
 onMounted(async () => {
     store.initTheme();
-    await store.initSession(); // Single BFF call for everything
-    // Gate de produto (Fase F): sem acesso -> avisa e desloga
-    if (store.sem_acesso) {
-        semAcesso.value = true;
-        await store.logout();
+    try {
+        await store.initSession(); // Single BFF call for everything
+        // Gate de produto (Fase F): sem acesso -> avisa e desloga
+        if (store.sem_acesso) {
+            semAcesso.value = true;
+            await store.logout();
+        }
+    } finally {
+        // O shell só passa a renderizar estado dependente da sessão depois da
+        // hidratação. Assim o SSR e o primeiro render do cliente coincidem.
+        sessionReady.value = true;
     }
 });
 
@@ -69,7 +76,11 @@ const pageTitle = computed(() => {
         </div>
 
         <!-- Full Page Menu Overlay -->
-        <FullPageMenu :isOpen="isMenuOpen" @close="isMenuOpen = false" />
+        <FullPageMenu
+            v-if="sessionReady"
+            :isOpen="isMenuOpen"
+            @close="isMenuOpen = false"
+        />
 
         <!-- Main Content Panel (Contains Header + Content) -->
         <main
@@ -112,7 +123,7 @@ const pageTitle = computed(() => {
                 <!-- Right Controls: Only Menu Button -->
                 <div class="flex items-center">
                     <!-- Auth State Buttons -->
-                    <div v-if="store.user" class="flex items-center gap-2">
+                    <div v-if="sessionReady && store.user" class="flex items-center gap-2">
                         <!-- Theme Toggle -->
                         <button
                             @click="store.toggleTheme()"
@@ -153,7 +164,7 @@ const pageTitle = computed(() => {
                     </div>
 
                     <NuxtLink
-                        v-else
+                        v-else-if="sessionReady"
                         to="/auth/login"
                         class="flex items-center gap-2 text-[10px] font-black uppercase tracking-wider text-text hover:text-primary bg-div-30 px-3 py-1.5 rounded transition-all hover:bg-div-30/80 border border-transparent hover:border-divider"
                     >

@@ -1,8 +1,6 @@
 import { ref, computed } from "vue";
-import { useAppStore } from "~~/stores/app";
 
 export function useProdutosActions(deps: {
-  garantirEntidade: () => Promise<string>;
   toast: {
     showToast: (
       msg: string,
@@ -10,11 +8,13 @@ export function useProdutosActions(deps: {
     ) => void;
   };
   refresh: () => Promise<void>;
+  upsertOfertaLocal: (produtoId: string, ofertaData: any) => void;
 }) {
-  const store = useAppStore();
   const isModalOpen = ref(false);
   const selectedItem = ref<any>(null);
   const filtroPrograma = ref<string | null>(null);
+  const ofertaModalProdutoId = ref<string | null>(null);
+  const ofertaEditData = ref<any>(null);
 
   function handleNew() {
     selectedItem.value = null;
@@ -42,15 +42,9 @@ export function useProdutosActions(deps: {
 
   async function handleSave(data: any): Promise<boolean> {
     try {
-      const id_entidade = await deps.garantirEntidade();
-
       const res = (await $fetch("/api/comercial/produtos", {
         method: "POST",
-        body: {
-          ...data,
-          id_entidade,
-          usuario_id: store.user_expandido_id,
-        },
+        body: data,
       })) as any;
 
       if (res?.success) {
@@ -66,6 +60,49 @@ export function useProdutosActions(deps: {
     }
   }
 
+  function abrirNovaOferta(produtoId: string) {
+    ofertaModalProdutoId.value = produtoId;
+    ofertaEditData.value = null;
+  }
+
+  function abrirEditarOferta(ofertaData: any, produtoId: string) {
+    ofertaModalProdutoId.value = produtoId;
+    ofertaEditData.value = ofertaData;
+  }
+
+  function fecharModalOferta() {
+    ofertaModalProdutoId.value = null;
+    ofertaEditData.value = null;
+  }
+
+  async function handleSaveOferta(data: any): Promise<boolean> {
+    try {
+      const res = (await $fetch("/api/comercial/ofertas", {
+        method: "POST",
+        body: data,
+      })) as any;
+
+      if (res?.success) {
+        deps.toast.showToast(
+          data.id ? "Oferta atualizada!" : "Oferta criada com sucesso!",
+          { type: "success" },
+        );
+        deps.upsertOfertaLocal(data.id_produto, {
+          ...data,
+          id: res.id || data.id,
+        });
+        fecharModalOferta();
+        return true;
+      }
+      throw new Error(res?.message || "Erro ao salvar oferta");
+    } catch (e: any) {
+      deps.toast.showToast(e?.message || "Erro ao salvar oferta", {
+        type: "error",
+      });
+      return false;
+    }
+  }
+
   return {
     isModalOpen: computed(() => isModalOpen.value),
     selectedItem: computed(() => selectedItem.value),
@@ -75,5 +112,11 @@ export function useProdutosActions(deps: {
     handleEdit,
     closeModal,
     handleSave,
+    ofertaModalProdutoId: computed(() => ofertaModalProdutoId.value),
+    ofertaEditData: computed(() => ofertaEditData.value),
+    abrirNovaOferta,
+    abrirEditarOferta,
+    fecharModalOferta,
+    handleSaveOferta,
   };
 }

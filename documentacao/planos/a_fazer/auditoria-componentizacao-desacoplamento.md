@@ -107,6 +107,11 @@ Na página do formulário, a maior parte do domínio já está em composables, m
 - `front_end/app/components/landing/ensi/LandingCursos.vue`
 - `front_end/app/components/landing/institucional/LandingFormulario.vue`
 
+Nota de progresso: no fechamento vertical de `/calendario-salas`, as chamadas BFF
+e as regras do modal foram extraídas localmente para
+`useCalendarioSalas.ts` e `useCalendarioSalaReserva.ts`. Os itens ainda aparecem
+na lista histórica até a validação funcional e a consolidação final do lote.
+
 Os casos de calendário, docentes e processos devem ser tratados por domínio. Os componentes podem continuar emitindo eventos e abrindo modais, mas a leitura/escrita, carregamento e regras de autorização devem ter um único dono no composable ou na página orquestradora.
 
 Uploads de R2 merecem um composable próprio de ciclo de arquivo. A extração deve preservar assinatura, cancelamento, tratamento de erro e invalidação de dados; não deve apenas mover linhas para outro arquivo.

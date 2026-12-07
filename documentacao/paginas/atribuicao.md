@@ -345,3 +345,19 @@ O dropdown de docentes no modal é filtrado pelos **vínculos elegíveis** do co
 - `00006`: Fix `DISTINCT + ORDER BY` na RPC de programas
 - `00007-00010`: Fix `aca_get_docentes_por_entidade` — SECURITY DEFINER + SET search_path + GRANT EXECUTE + DROP de assinatura duplicada
 - `00011-00012`: Fix `aca_atribuir_docente_ciclo` — resolve user_expandido por auth.uid(), DROP de assinatura com p_usuario_id
+
+### 2026-12-02 — Auditoria vertical do lote acadêmico
+
+- A página passou a resolver a entidade pela sessão através de
+  `useAtribuicaoCore.ts`; o UUID fixo legado foi removido.
+- Os BFFs agora validam sessão/entidade com `requireAuthenticatedEntity` e não
+  aceitam identidade de auditoria enviada pelo navegador.
+- A leitura direta de `aca_docente_vinculo` foi substituída pela RPC local
+  `aca_get_vinculos_atribuicao(uuid)`.
+- A migration local
+  `20261202150000_atribuicao_vertical_security.sql` preserva as assinaturas,
+  converte as leituras da tela para `SECURITY INVOKER`, fixa `search_path`,
+  limita grants a `authenticated` e valida a mesma entidade no upsert.
+- O relatório completo, incluindo o inventário remoto e as pendências de RLS/
+  ACL compartilhadas, está em
+  `documentacao/planos/a_fazer/auditoria-paginas-verticais/13-atribuicao.md`.

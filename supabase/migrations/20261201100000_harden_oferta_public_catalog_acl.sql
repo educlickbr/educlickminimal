@@ -2,7 +2,7 @@
 -- Lote /oferta — ACL e search_path das RPCs da vitrine
 -- Data: 2026-12-01
 --
--- Esta migration é local e não foi aplicada ao banco remoto.
+-- Migration aplicada ao banco remoto e conferida por leitura somente.
 -- Preserva assinaturas, retornos, corpos, tabelas, policies e callers.
 -- Não remove funções nem altera qualquer RPC de checkout/pagamento.
 -- ============================================================

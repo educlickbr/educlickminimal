@@ -1,56 +1,18 @@
-<template>
-    <div class="flex flex-col gap-4 p-6 overflow-y-auto custom-scrollbar flex-1">
-        <!-- Cabeçalho -->
-        <div class="flex flex-col gap-1">
-            <span class="text-[10px] font-black text-secondary/60 uppercase tracking-widest">Material</span>
-            <h2 class="text-lg font-black text-text">{{ item.titulo }}</h2>
-            <p v-if="item.descricao" class="text-xs font-semibold text-secondary leading-relaxed whitespace-pre-wrap">{{ item.descricao }}</p>
-        </div>
-
-        <!-- Status -->
-        <div v-if="item.status_visibilidade !== 'disponivel' || item.concluido" class="flex gap-2 flex-wrap">
-            <span v-if="item.status_visibilidade === 'agendado'" class="status-pill status--agendado">
-                ⏰ Disponível a partir de {{ formatData(item.data_disponivel) }}
-            </span>
-            <span v-if="item.status_visibilidade === 'prazo_encerrado'" class="status-pill status--prazo">✕ Prazo encerrado</span>
-            <span v-if="item.concluido" class="status-pill status--ok">✓ Concluído</span>
-        </div>
-
-        <!-- Arquivo -->
-        <div v-if="item.id_arquivo" class="file-card">
-            <div class="file-icon">
-                <Icon name="ph:file-text-bold" class="w-5 h-5 text-primary" />
-            </div>
-            <div class="flex flex-col gap-0.5 flex-1 min-w-0">
-                <span class="text-xs font-bold text-text">Arquivo do material</span>
-                <span class="text-[10px] font-semibold text-secondary/60">Clique para abrir em nova aba</span>
-            </div>
-            <button @click="abrirMaterial(item.id_arquivo)" class="open-btn">Abrir</button>
-        </div>
-
-        <!-- URL externa -->
-        <div v-if="item.url" class="file-card">
-            <div class="file-icon file-icon--url">
-                <Icon name="ph:arrow-square-out-bold" class="w-5 h-5 text-blue-500" />
-            </div>
-            <div class="flex flex-col gap-0.5 flex-1 min-w-0">
-                <span class="text-xs font-bold text-text">Link externo</span>
-                <span class="text-[10px] font-semibold text-secondary/60 truncate">{{ item.url }}</span>
-            </div>
-            <a :href="item.url" target="_blank" rel="noopener" class="open-btn" @click="emit('aberto')">Abrir</a>
-        </div>
-
-        <!-- Vazio -->
-        <div v-if="!item.id_arquivo && !item.url" class="flex-1 flex items-center justify-center">
-            <p class="text-xs font-bold text-secondary/40">Este material não possui arquivo ou link</p>
-        </div>
-    </div>
-</template>
-
 <script setup lang="ts">
 const props = defineProps<{
     item: any;
-    abrirArquivo: (id: string) => void;
+    abrirArquivo: (
+        id: string,
+        contexto?: {
+            recurso:
+                | "conteudo"
+                | "atividade"
+                | "avaliacao"
+                | "pergunta"
+                | "alternativa";
+            recursoId: string;
+        },
+    ) => void;
 }>();
 
 const emit = defineEmits<{
@@ -59,38 +21,183 @@ const emit = defineEmits<{
 
 function abrirMaterial(id: string) {
     emit("aberto");
-    props.abrirArquivo(id);
+    props.abrirArquivo(id, {
+        recurso: "conteudo",
+        recursoId: props.item.id_conteudo,
+    });
 }
 
 function formatData(d: string | null): string {
     if (!d) return "";
-    return new Date(d).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" });
+    return new Date(d).toLocaleDateString("pt-BR", {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+    });
 }
 </script>
 
+<template>
+    <div
+        class="flex flex-col gap-5 p-5 sm:p-6 overflow-y-auto ed-scrollbar flex-1 min-h-0"
+    >
+        <!-- Cabeçalho -->
+        <div
+            class="flex flex-col gap-1.5 pb-3 border-b"
+            style="border-color: var(--ed-outline-variant)"
+        >
+            <span
+                class="ed-label-sm uppercase"
+                style="color: var(--ed-secondary)"
+            >
+                Material
+            </span>
+            <h2
+                class="ed-font-headline text-lg sm:text-xl leading-snug"
+                style="color: var(--ed-on-surface)"
+            >
+                {{ item.titulo }}
+            </h2>
+            <p
+                v-if="item.descricao"
+                class="text-xs sm:text-sm leading-relaxed whitespace-pre-wrap mt-1"
+                style="color: var(--ed-on-surface-variant)"
+            >
+                {{ item.descricao }}
+            </p>
+        </div>
+
+        <!-- Status -->
+        <div
+            v-if="item.status_visibilidade !== 'disponivel' || item.concluido"
+            class="flex gap-2 flex-wrap"
+        >
+            <EdStatusPill
+                v-if="item.status_visibilidade === 'agendado'"
+                :label="`Disponível a partir de ${formatData(item.data_disponivel)}`"
+                variant="warning"
+            />
+            <EdStatusPill
+                v-if="item.status_visibilidade === 'prazo_encerrado'"
+                label="Prazo encerrado"
+                variant="danger"
+            />
+            <EdStatusPill
+                v-if="item.concluido"
+                label="Concluído"
+                variant="success"
+            />
+        </div>
+
+        <!-- Arquivo -->
+        <div v-if="item.id_arquivo" class="ed-file-card">
+            <div class="ed-file-icon">
+                <Icon
+                    name="ph:file-text-bold"
+                    class="w-5 h-5"
+                    style="color: var(--ed-secondary)"
+                />
+            </div>
+            <div class="flex flex-col gap-0.5 flex-1 min-w-0">
+                <span
+                    class="text-xs sm:text-sm font-semibold"
+                    style="color: var(--ed-on-surface)"
+                >
+                    Arquivo do material
+                </span>
+                <span
+                    class="text-xs"
+                    style="color: var(--ed-on-surface-variant)"
+                >
+                    Clique para abrir em nova aba
+                </span>
+            </div>
+            <button
+                type="button"
+                class="ed-btn-primary px-4 py-2 text-xs shrink-0"
+                @click="abrirMaterial(item.id_arquivo)"
+            >
+                Abrir
+            </button>
+        </div>
+
+        <!-- URL externa -->
+        <div v-if="item.url" class="ed-file-card">
+            <div class="ed-file-icon">
+                <Icon
+                    name="ph:arrow-square-out-bold"
+                    class="w-5 h-5"
+                    style="color: var(--ed-secondary)"
+                />
+            </div>
+            <div class="flex flex-col gap-0.5 flex-1 min-w-0">
+                <span
+                    class="text-xs sm:text-sm font-semibold"
+                    style="color: var(--ed-on-surface)"
+                >
+                    Link externo
+                </span>
+                <span
+                    class="text-xs truncate"
+                    style="color: var(--ed-on-surface-variant)"
+                >
+                    {{ item.url }}
+                </span>
+            </div>
+            <a
+                :href="item.url"
+                target="_blank"
+                rel="noopener"
+                class="ed-btn-primary px-4 py-2 text-xs shrink-0 no-underline inline-flex items-center"
+                @click="emit('aberto')"
+            >
+                Abrir
+            </a>
+        </div>
+
+        <!-- Vazio -->
+        <div
+            v-if="!item.id_arquivo && !item.url"
+            class="ed-empty-box flex-1 flex flex-col items-center justify-center py-10 px-6 text-center"
+        >
+            <Icon
+                name="ph:file-dashed-bold"
+                class="w-7 h-7 mb-2"
+                style="color: var(--ed-outline)"
+            />
+            <p class="text-xs" style="color: var(--ed-on-surface-variant)">
+                Este material não possui arquivo ou link
+            </p>
+        </div>
+    </div>
+</template>
+
 <style scoped>
-.status-pill { font-size: 10px; font-weight: 800; padding: 4px 12px; border-radius: 8px; }
-.status--agendado { background: rgba(245,158,11,0.1); color: #f59e0b; border: 1px solid rgba(245,158,11,0.25); }
-.status--prazo { background: rgba(239,68,68,0.1); color: #ef4444; border: 1px solid rgba(239,68,68,0.25); }
-.status--ok { background: rgba(16,185,129,0.1); color: #10b981; border: 1px solid rgba(16,185,129,0.25); }
+.ed-file-card {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 16px;
+    border-radius: 4px;
+    border: 1px solid var(--ed-outline-variant);
+    background-color: var(--ed-surface-low);
+}
 
-.file-card {
-    display: flex; align-items: center; gap: 14px; padding: 16px 18px;
-    border-radius: 12px; border: 1px solid var(--color-divider); background: var(--color-secondary-surface);
+.ed-file-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 4px;
+    background-color: var(--ed-secondary-container);
+    border: 1px solid var(--ed-outline-variant);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
 }
-.file-icon {
-    width: 42px; height: 42px; border-radius: 11px;
-    background: rgba(139,92,246,0.1); border: 1px solid rgba(139,92,246,0.2);
-    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-}
-.file-icon--url { background: rgba(59,130,246,0.1); border-color: rgba(59,130,246,0.2); }
-.open-btn {
-    padding: 8px 18px; border-radius: 9px; border: none;
-    background: var(--color-primary); color: white;
-    font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.05em; cursor: pointer; transition: all 0.15s; flex-shrink: 0; text-decoration: none;
-}
-.open-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 14px rgba(139,92,246,0.3); }
 
-.custom-scrollbar::-webkit-scrollbar { width: 4px; }
-.custom-scrollbar::-webkit-scrollbar-thumb { background: var(--color-divider); border-radius: 4px; }
+.ed-empty-box {
+    border: 1px dashed var(--ed-outline-variant);
+    border-radius: 4px;
+    background-color: var(--ed-surface-low);
+}
 </style>

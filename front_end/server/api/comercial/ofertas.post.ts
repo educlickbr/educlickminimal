@@ -1,7 +1,9 @@
-import { serverSupabaseClient } from '#supabase/server'
+import {
+  requireAuthenticatedEntity,
+  requireAuthenticatedUserExpandidoId,
+} from '../../utils/authenticatedEntity'
 
 export default defineEventHandler(async (event) => {
-  const client = await serverSupabaseClient(event)
   const body = await readBody(event)
 
   const {
@@ -10,16 +12,21 @@ export default defineEventHandler(async (event) => {
     recorrencia_periodo, recorrencia_intervalo,
     disponivel_a_partir_de, disponivel_ate,
     visibilidade, exige_elegibilidade, is_ativa,
-    usuario_id,
   } = body
 
-  if (!id_entidade || !id_produto) {
-    throw createError({ statusCode: 400, message: 'id_entidade e id_produto são obrigatórios' })
+  if (!id_produto) {
+    throw createError({ statusCode: 400, message: 'id_produto é obrigatório' })
   }
+
+  const { client, idEntidade, user } = await requireAuthenticatedEntity(
+    event,
+    typeof id_entidade === 'string' ? id_entidade : null,
+  )
+  const userExpandidoId = await requireAuthenticatedUserExpandidoId(client, user)
 
   const { data, error } = await client.rpc('com_upsert_oferta', {
     p_id: id || null,
-    p_id_entidade: id_entidade,
+    p_id_entidade: idEntidade,
     p_id_produto: id_produto,
     p_slug: slug || null,
     p_nome_curto: nome_curto || null,
@@ -33,7 +40,7 @@ export default defineEventHandler(async (event) => {
     p_visibilidade: visibilidade || 'publica',
     p_exige_elegibilidade: exige_elegibilidade ?? false,
     p_is_ativa: is_ativa ?? true,
-    p_usuario_id: usuario_id || null,
+    p_usuario_id: userExpandidoId,
   } as any)
 
   if (error) throw createError({ statusCode: 500, message: error.message })

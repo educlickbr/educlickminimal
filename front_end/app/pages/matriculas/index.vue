@@ -1,83 +1,103 @@
 <script setup lang="ts">
-import { onMounted } from "vue";
+import { computed, onMounted } from "vue";
 import { useMatriculasPage } from "~/composables/matriculas/useMatriculasPage";
 
-definePageMeta({ layout: "base" });
+definePageMeta({ layout: false });
 
 const ctx = useMatriculasPage();
+
+const tabs = computed(() => [
+    { key: "todas", label: "TODAS" },
+    ...ctx.core.areas.value.map((a: any) => ({
+        key: a.id,
+        label: String(a.nome_area || "").toUpperCase(),
+    })),
+]);
 
 onMounted(ctx.init);
 </script>
 
 <template>
-    <div class="page-wrap flex flex-col">
-        <div class="page-top-row shrink-0" />
+    <NuxtLayout name="base-02">
+        <template #header-tabs>
+            <EdTabs
+                v-if="
+                    !ctx.core.loadingAreas.value &&
+                    ctx.core.areas.value.length > 0
+                "
+                :modelValue="ctx.core.activeTab.value"
+                :options="tabs"
+                ariaLabel="Categorias de matrícula"
+                @update:modelValue="ctx.core.setActiveTab"
+            />
+        </template>
 
-        <div
-            v-if="ctx.core.loadingAreas.value"
-            class="py-16 flex flex-col items-center justify-center gap-4"
-        >
+        <template #default>
             <div
-                class="w-8 h-8 border-2 border-secondary/10 border-t-primary rounded-full animate-spin"
-            />
-            <span
-                class="text-[10px] font-black text-secondary/50 uppercase tracking-widest"
+                v-if="ctx.core.loadingAreas.value"
+                class="py-16 flex flex-col items-center justify-center gap-3"
             >
-                Carregando áreas...
-            </span>
-        </div>
+                <div class="ed-spinner" />
+                <span
+                    class="ed-label-sm uppercase"
+                    style="color: var(--ed-on-surface-variant)"
+                >
+                    Carregando áreas...
+                </span>
+            </div>
 
-        <div v-else-if="ctx.core.areas.value.length === 0" class="empty-state">
-            <Icon
-                name="ph:book-open-light"
-                class="w-16 h-16 text-secondary/40 mb-4"
+            <div
+                v-else-if="ctx.core.areas.value.length === 0"
+                class="ed-empty-areas"
+            >
+                <Icon
+                    name="ph:book-open-light"
+                    class="w-12 h-12 mb-3"
+                    style="color: var(--ed-outline)"
+                />
+                <p class="text-base font-semibold">Nenhuma área cadastrada</p>
+                <p
+                    class="ed-label-sm uppercase mt-1"
+                    style="color: var(--ed-on-surface-variant)"
+                >
+                    Cadastre áreas acadêmicas para gerenciar matrículas.
+                </p>
+            </div>
+
+            <MatriculasList
+                v-else
+                :ctx="ctx.lista"
+                :semestreReferencia="ctx.dashboard.semestreReferencia.value"
+                @verDetalhes="ctx.abrirDetalhes"
+                @inativar="ctx.abrirInativacao"
             />
-            <p class="text-sm font-bold text-secondary/60 mb-2">
-                Nenhuma área cadastrada
-            </p>
-            <p class="text-xs text-secondary/50">
-                Cadastre áreas acadêmicas para gerenciar matrículas.
-            </p>
-        </div>
 
-        <MatriculasList
-            v-else
-            :areas="ctx.core.areas.value"
-            :activeTab="ctx.core.activeTab.value"
-            :setActiveTab="ctx.core.setActiveTab"
-            :ctx="ctx.lista"
-            @verDetalhes="ctx.abrirDetalhes"
-            @inativar="ctx.abrirInativacao"
-        />
-    </div>
+            <!-- Modais dentro do layout para herdar os tokens Light/Dark do base-02 -->
+            <MatriculasModalDetalhes :ctx="ctx.detalhes" />
+            <MatriculasModalInativar :ctx="ctx.acoes" />
+        </template>
 
-    <MatriculasModalDetalhes :ctx="ctx.detalhes" />
-    <MatriculasModalInativar :ctx="ctx.acoes" />
+        <template #sidebar>
+            <MatriculasDashboardSidebar
+                :dashboard="ctx.dashboard"
+                :totalResultados="ctx.lista.total.value"
+                :podeExportar="ctx.lista.matriculasVisiveis.value.length > 0"
+                @exportar="ctx.exportarCsv"
+            />
+        </template>
+    </NuxtLayout>
 </template>
 
 <style scoped>
-.page-wrap {
-    padding: 0.25rem 1.5rem 1rem;
-    height: 100%;
-}
-
-.page-top-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 0.75rem;
-    flex-wrap: wrap;
-    gap: 1rem;
-}
-
-.empty-state {
+.ed-empty-areas {
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: 5rem 2rem;
-    background: var(--color-secondary-surface);
-    border: 2px dashed var(--color-divider);
-    border-radius: 1rem;
+    padding: 64px 24px;
+    border: 1px dashed var(--ed-outline-variant);
+    border-radius: 4px;
+    background-color: var(--ed-card-bg);
+    text-align: center;
 }
 </style>

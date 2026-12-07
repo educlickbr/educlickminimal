@@ -1,4 +1,4 @@
-import { serverSupabaseClient } from "#supabase/server";
+import { requireAuthenticatedEntity } from "../../utils/authenticatedEntity";
 
 /**
  * POST /api/docentes/enviar-convite
@@ -12,6 +12,7 @@ import { serverSupabaseClient } from "#supabase/server";
  * completa o cadastro (RPC aca_completar_cadastro_docente).
  */
 export default defineEventHandler(async (event) => {
+    await requireAuthenticatedEntity(event);
     const body = await readBody(event);
     const config = useRuntimeConfig();
 

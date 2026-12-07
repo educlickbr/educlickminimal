@@ -1,98 +1,146 @@
-<template>
-    <section id="funcionalidades" class="px-6 md:px-16 py-24 md:py-32 relative">
-        <!-- Background accent -->
-        <div class="absolute inset-0 bg-gradient-to-b from-transparent via-primary/[0.03] to-transparent -z-10" />
+<script setup lang="ts">
+const features = [
+    {
+        code: "MÓDULO 01",
+        title: "Diário de Classe Inteligente",
+        description:
+            "Frequência integrada. Aluno enviou atestado? O sistema processa e automatiza abonos — menos trabalho manual pra secretaria.",
+        icon: "ph:clipboard-text-bold",
+        tag: "Automação",
+        variant: "success" as const,
+    },
+    {
+        code: "MÓDULO 02",
+        title: "Processo Seletivo & Matrícula Digital",
+        description:
+            "Da inscrição ao contrato e documentos. Fluxo completo pro aluno, painel de controle centralizado pra sua equipe.",
+        icon: "ph:files-bold",
+        tag: "Ponta a ponta",
+        variant: "warning" as const,
+    },
+    {
+        code: "MÓDULO 03",
+        title: "Gestão de Espaços e Calendários",
+        description:
+            "Calendário escolar + salas integrados. Sem choque de horários, com visibilidade em tempo real.",
+        icon: "ph:calendar-bold",
+        tag: "Integração",
+        variant: "neutral" as const,
+    },
+];
+</script>
 
-        <div class="max-w-6xl mx-auto">
+<template>
+    <section
+        id="funcionalidades"
+        class="px-4 sm:px-8 py-16 sm:py-24 border-b"
+        style="
+            background-color: var(--ed-surface-low);
+            border-color: var(--ed-outline-variant);
+        "
+    >
+        <div class="max-w-7xl mx-auto flex flex-col gap-10 sm:gap-12">
             <!-- Header -->
-            <div class="text-center mb-16">
+            <div class="max-w-3xl">
                 <span
-                    class="text-[10px] font-black uppercase tracking-[0.2em] text-primary mb-4 inline-block">
-                    Funcionalidades
+                    class="ed-label-sm uppercase inline-block mb-3"
+                    style="color: var(--ed-secondary)"
+                >
+                    03 / FUNCIONALIDADES
                 </span>
-                <h2 class="text-3xl md:text-4xl lg:text-5xl font-black tracking-tight leading-[1.1]">
+                <h2
+                    class="ed-font-headline text-2xl sm:text-4xl leading-[1.12]"
+                    style="color: var(--ed-on-surface)"
+                >
                     Tudo que você precisa, pronto para usar
                 </h2>
             </div>
 
-            <!-- Cards de funcionalidades -->
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <!-- Diário de Classe -->
-                <div
-                    class="bg-white/[0.04] border border-white/5 rounded-xl overflow-hidden group hover:border-primary/20 transition-all duration-300 hover:-translate-y-1 flex flex-col">
-                    <div class="p-7 flex-1">
-                        <div
-                            class="w-12 h-12 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center mb-5">
-                            <Icon name="ph:clipboard-text-bold" class="w-6 h-6 text-emerald-400" />
+            <!-- Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6">
+                <article
+                    v-for="feat in features"
+                    :key="feat.code"
+                    class="ed-feat-card"
+                >
+                    <div class="flex flex-col gap-4 flex-1 p-6">
+                        <div class="flex items-center justify-between gap-3">
+                            <div class="ed-feat-icon">
+                                <Icon
+                                    :name="feat.icon"
+                                    class="w-5 h-5"
+                                    style="color: var(--ed-secondary)"
+                                />
+                            </div>
+                            <span
+                                class="ed-label-sm uppercase"
+                                style="color: var(--ed-outline)"
+                            >
+                                {{ feat.code }}
+                            </span>
                         </div>
-                        <h3 class="text-lg font-bold mb-3">
-                            Diário de Classe Inteligente
-                        </h3>
-                        <p class="text-secondary text-sm leading-relaxed">
-                            Frequência integrada. Aluno enviou atestado? O sistema processa
-                            e automatiza abonos — menos trabalho manual pra secretaria.
-                        </p>
-                    </div>
-                    <div class="px-7 pb-7">
-                        <span
-                            class="text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                            Automação
-                        </span>
-                    </div>
-                </div>
 
-                <!-- Processo Seletivo -->
-                <div
-                    class="bg-white/[0.04] border border-white/5 rounded-xl overflow-hidden group hover:border-primary/20 transition-all duration-300 hover:-translate-y-1 flex flex-col">
-                    <div class="p-7 flex-1">
-                        <div
-                            class="w-12 h-12 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center mb-5">
-                            <Icon name="ph:files-bold" class="w-6 h-6 text-amber-400" />
-                        </div>
-                        <h3 class="text-lg font-bold mb-3">
-                            Processo Seletivo & Matrícula Digital
+                        <h3
+                            class="ed-font-headline text-lg leading-snug"
+                            style="color: var(--ed-on-surface)"
+                        >
+                            {{ feat.title }}
                         </h3>
-                        <p class="text-secondary text-sm leading-relaxed">
-                            Da inscrição ao contrato e documentos. Fluxo completo pro aluno,
-                            painel de controle centralizado pra sua equipe.
-                        </p>
-                    </div>
-                    <div class="px-7 pb-7">
-                        <span
-                            class="text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20">
-                            Ponta a ponta
-                        </span>
-                    </div>
-                </div>
 
-                <!-- Calendários -->
-                <div
-                    class="bg-white/[0.04] border border-white/5 rounded-xl overflow-hidden group hover:border-primary/20 transition-all duration-300 hover:-translate-y-1 flex flex-col">
-                    <div class="p-7 flex-1">
-                        <div
-                            class="w-12 h-12 rounded-lg bg-sky-500/10 border border-sky-500/20 flex items-center justify-center mb-5">
-                            <Icon name="ph:calendar-bold" class="w-6 h-6 text-sky-400" />
-                        </div>
-                        <h3 class="text-lg font-bold mb-3">
-                            Gestão de Espaços e Calendários
-                        </h3>
-                        <p class="text-secondary text-sm leading-relaxed">
-                            Calendário escolar + salas integrados. Sem choque de horários,
-                            com visibilidade em tempo real.
+                        <p
+                            class="text-sm leading-relaxed"
+                            style="color: var(--ed-on-surface-variant)"
+                        >
+                            {{ feat.description }}
                         </p>
                     </div>
-                    <div class="px-7 pb-7">
-                        <span
-                            class="text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded bg-sky-500/10 text-sky-400 border border-sky-500/20">
-                            Integração
-                        </span>
+
+                    <div class="ed-feat-foot px-6 py-3.5">
+                        <EdStatusPill
+                            :label="feat.tag"
+                            :variant="feat.variant"
+                        />
                     </div>
-                </div>
+                </article>
             </div>
         </div>
     </section>
 </template>
 
 <style scoped>
-/* SFC Style */
+.ed-feat-card {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--ed-outline-variant);
+    border-radius: 4px;
+    background-color: var(--ed-card-bg);
+    overflow: hidden;
+    transition:
+        border-color 140ms ease-out,
+        background-color 140ms ease-out;
+}
+
+.ed-feat-card:hover {
+    border-color: var(--ed-secondary);
+}
+
+.ed-feat-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 4px;
+    border: 1px solid var(--ed-outline-variant);
+    background-color: var(--ed-secondary-container);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.ed-feat-foot {
+    border-top: 1px solid var(--ed-outline-variant);
+    background-color: var(--ed-surface-low);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
 </style>

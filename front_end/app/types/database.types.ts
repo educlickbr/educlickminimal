@@ -4803,8 +4803,50 @@ export type Database = {
         Args: { p_id_docente: string }
         Returns: Json
       }
-      aca_get_calendario_programa: {
+      aca_get_calendario_programa_auth: {
         Args: { p_id_entidade: string; p_id_programa: string }
+        Returns: Json
+      }
+      aca_get_eventos_calendario: {
+        Args: { p_ano?: number; p_id_entidade: string }
+        Returns: Json
+      }
+      aca_get_feriados_calendario: {
+        Args: { p_ano?: number; p_id_entidade: string }
+        Returns: Json
+      }
+      aca_get_opcoes_aula: {
+        Args: { p_id_ciclo?: string; p_id_entidade: string }
+        Returns: Json
+      }
+      aca_delete_evento_calendario: {
+        Args: { p_id: string; p_id_entidade: string }
+        Returns: Json
+      }
+      aca_delete_feriado_calendario: {
+        Args: { p_id: string; p_id_entidade: string }
+        Returns: Json
+      }
+      aca_upsert_evento_calendario: {
+        Args: {
+          p_data_fim: string
+          p_data_inicio: string
+          p_descricao?: string
+          p_id?: string
+          p_id_entidade: string
+          p_nome_evento: string
+          p_sobrescrever_calendario?: boolean
+        }
+        Returns: Json
+      }
+      aca_upsert_feriado_calendario: {
+        Args: {
+          p_data: string
+          p_id?: string
+          p_id_entidade: string
+          p_nome: string
+          p_recorrente_anual?: boolean
+        }
         Returns: Json
       }
       aca_get_ciclos_do_programa: {
@@ -4990,6 +5032,10 @@ export type Database = {
       }
       aca_get_vinculos_docente: {
         Args: { p_id_docente: string }
+        Returns: Json
+      }
+      aca_get_vinculos_atribuicao: {
+        Args: { p_id_entidade: string }
         Returns: Json
       }
       aca_inativar_matricula: {

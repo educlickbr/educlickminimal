@@ -4,7 +4,7 @@
 **Rota:** `/oferta`  
 **Fluxo:** catálogo público → inscrição seletiva ou checkout  
 **Data:** 2026-12-01  
-**Etapa:** implementação revisada; migrations aplicadas no remoto; validação real de domínios pendente
+**Etapa:** implementação revisada; migrations aplicadas no remoto; smoke local validado; resolução real de domínios validada; teste funcional com catálogo vigente pendente
 
 ## 0. Limites e resultado executivo
 
@@ -663,3 +663,64 @@ O código da página está fechado e as migrations
 no remoto. A validação restante é comportamental nos domínios reais
 `educlick.com.br` e `ensi.educlick.com.br`; por isso o relatório ainda não foi
 movido para `realizados`.
+
+### 12.1 Revisão do executor — 2026-12-03
+
+A revisão adicional confirmou que o lote `/oferta` está fechado no código local
+sem ampliar o escopo para checkout ou outras páginas comerciais:
+
+- `oferta.vue` apenas coordena resolução de branding, estado do catálogo e
+  composição dos componentes;
+- o estado autenticado do header aguarda a hidratação da sessão, evitando
+  mismatch entre SSR (`Entrar`) e cliente (`Meus Cursos`);
+- `useCatalogoPublico` concentra as chamadas BFF, o estado `activeArea`, a
+  lista `filteredProgramas`, a ação `selectArea`, CTAs, estados de erro e
+  verificação de inscrições próprias;
+- os componentes `oferta/*` não fazem leitura de dados nem acessam Supabase;
+- os BFFs públicos resolvem a entidade no servidor; em host real, um
+  `id_entidade` enviado pelo cliente só é aceito se coincidir com o host, e o
+  fluxo normal da página não o inventa;
+- a consulta pós-login usa `aca_verificar_inscricoes_lote` como `INVOKER`,
+  somente `authenticated`, derivando o sujeito por `auth.uid()` →
+  `user_expandido`;
+- as leituras públicas permanecem `DEFINER` por serem a exceção pré-login,
+  com `search_path` fixo e sem `service_role`;
+- `git diff --check` passou e não há `.from()` no escopo da página, composable,
+  componentes e BFFs do catálogo;
+- `npm --prefix front_end run typecheck` passou;
+- Playwright público: 3 testes aprovados;
+- Playwright autenticado: 1 teste aprovado usando o storage state existente.
+
+O primeiro erro do Playwright ocorreu antes da execução dos testes porque o
+Chromium foi bloqueado pelo sandbox; a repetição autorizada passou. Não foi
+criada migration nova nesta revisão e nenhum SQL remoto foi executado por este
+executor.
+
+### 12.2 Validação dos domínios reais — 2026-12-03
+
+Os dois domínios responderam `HTTP 200` em `/oferta` e nos BFFs públicos.
+Também foi confirmada a resolução correta do tenant:
+
+| Domínio | Entidade resolvida | Catálogo retornado |
+|---|---|---|
+| `educlick.com.br` | `educlick_modelo` (`00ca60ea-6667-482d-8a96-09b877707b08`) | vazio |
+| `ensi.educlick.com.br` | `ensi` (`a556bb28-92ef-4a36-9c62-0a6dff5217db`) | vazio |
+
+A consulta read-only ao remoto explicou o catálogo vazio:
+
+- `educlick_modelo` possui 1 programa, 1 produto e 1 oferta, mas o processo
+  seletivo terminou em `10/07/2026` e a oferta terminou em `01/08/2026`;
+- `ensi` não possui áreas, programas, produtos ou ofertas cadastrados;
+- as RPCs públicas filtram corretamente por entidade, visibilidade, atividade e
+  janela de disponibilidade, portanto não devem retornar esses registros fora
+  da janela.
+
+Resultado: a resolução de domínio/tenant está aprovada. Ainda não é possível
+validar visualmente os cards, filtros e CTAs em produção porque não existe uma
+oferta vigente em nenhum dos dois domínios. Isso é uma pendência de dados de
+teste/produto, não uma falha confirmada da página.
+
+O teste manual final deve ser repetido depois que houver uma oferta vigente,
+cobrindo catálogo, filtro por área, CTA anônima para `/auth/login` e, quando
+aplicável, checkout ou formulário seletivo. A auditoria de checkout permanece
+separada.

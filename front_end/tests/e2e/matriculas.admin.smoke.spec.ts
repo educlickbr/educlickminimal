@@ -30,6 +30,35 @@ test('admin percorre o fluxo principal de Matrículas', async ({ page }) => {
       return
     }
 
+    if (url.pathname.endsWith('/dashboard')) {
+      await route.fulfill({
+        contentType: 'application/json',
+        body: JSON.stringify({
+          success: true,
+          semestre_referencia: '2026.2',
+          resumo: {
+            total_matriculas: 1,
+            total_ativas: 1,
+            total_inativas: 0,
+            total_canceladas: 0,
+            percentual_ativas: 100,
+            ultimos_30_dias: 1,
+            total_turmas: 1,
+          },
+          por_area: [
+            {
+              id_area: '44444444-4444-4444-8444-444444444444',
+              nome_area: 'Área de Teste',
+              total_matriculas: 1,
+              total_ativas: 1,
+              total_turmas: 1,
+            },
+          ],
+        }),
+      })
+      return
+    }
+
     if (url.pathname.endsWith('/turmas')) {
       await route.fulfill({
         contentType: 'application/json',

@@ -1,17 +1,13 @@
-import { serverSupabaseClient, serverSupabaseUser } from '#supabase/server'
+import { requireAuthenticatedEntity } from '../../../utils/authenticatedEntity'
 
 export default defineEventHandler(async (event) => {
-  const user = await serverSupabaseUser(event)
-  if (!user) {
-    throw createError({ statusCode: 401, message: 'Usuário não autenticado' })
-  }
-
-  const client = await serverSupabaseClient(event)
   const body = await readBody(event)
+  const requestedId = typeof body?.id_entidade === 'string' ? body.id_entidade : undefined
+  const { client, idEntidade } = await requireAuthenticatedEntity(event, requestedId)
 
   const { data, error } = await (client.rpc as any)('lms_finalizar_submissao_avaliacao', {
     p_id_submissao: body.id_submissao,
-    p_id_entidade: body.id_entidade,
+    p_id_entidade: idEntidade,
     p_respostas: body.respostas || [],
   })
 

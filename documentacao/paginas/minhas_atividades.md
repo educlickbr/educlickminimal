@@ -37,8 +37,9 @@ server/api/minhas_atividades/
 ├── estrutura.get.ts                                         ← estrutura do programa (reusa RPC do admin)
 ├── conteudos.get.ts                                         ← conteúdos de um escopo + status + rascunho + submissões
 ├── avaliacao.get.ts                                         ← perguntas SEM gabarito + flags (ambiente_seguro/autoavaliacao)
-├── progresso.post.ts                                        ← marca material como visto (upsert direto com RLS)
+├── progresso.post.ts                                        ← marca material como visto via RPC invoker
 ├── atividade.post.ts                                        ← rascunho/entrega de atividade
+├── arquivos/                                                ← sign/upload/delete autenticados e vinculados ao aluno
 └── avaliacao/
     ├── iniciar.post.ts                                      ← inicia submissão (valida prazo/tentativas)
     └── finalizar.post.ts                                    ← grava respostas + entrega + nota (autoavaliação)
@@ -48,7 +49,10 @@ supabase/migrations/
 ├── 20260819100001_lms_fase2_dividas_rapidas.sql             ← rascunho na listagem, upload dissertativa, ordem aleatória
 ├── 20260819100002_lms_fase23_avaliacao_avancada.sql         ← flags ambiente_seguro/autoavaliacao + nota automática
 ├── 20260819100003_drop_lms_upsert_avaliacao_overload.sql    ← drop do overload órfão (7 params)
-└── 20260820100003_lms_aluno_ve_comentario.sql               ← feedback da correção no aluno (comentário + quem/quando)
+├── 20260820100003_lms_aluno_ve_comentario.sql               ← feedback da correção no aluno (comentário + quem/quando)
+├── 20261202172000_minhas_atividades_rpc_search_path.sql     ← invoker/search_path/grants das RPCs do aluno (aplicada)
+├── 20261202173000_minhas_atividades_arquivos_rpc.sql        ← autorização/registro/remoção de arquivos do aluno (aplicada)
+└── 20261202173100_minhas_atividades_progresso_rpc.sql       ← progresso via RPC invoker (aplicada)
 ```
 
 ---
@@ -57,10 +61,11 @@ supabase/migrations/
 
 ### Programas do aluno (cards de entrada)
 ```
-GET /api/minhas_atividades/programas?id_entidade=X&id_usuario=Y
+GET /api/minhas_atividades/programas?id_entidade=X
   → RPC lms_get_programas_do_aluno(p_id_entidade, p_id_usuario)
     → aca_matricula JOIN aca_programa JOIN aca_curso
-    → valida p_id_usuario = auth.uid() (ACESSO_NEGADO se não)
+    → BFF resolve a entidade pela sessão/host e deriva p_id_usuario como user_expandido.id
+    → RPC/RLS mantém a validação da matrícula do usuário autenticado
     → retorna { itens[{ id_matricula, id_programa, descricao, nome_curso, qtd_ciclos }] }
 ```
 
@@ -89,10 +94,11 @@ matrícula; alimenta a visão Resumo, o dashboard e a árvore instantânea.
 
 ### Material — abrir + marcar visto
 ```
-GET /api/r2/sign?id_arquivo=X → { signedUrl } (nova aba)
+GET /api/minhas_atividades/arquivos/sign?id_arquivo=X&contexto... → { signedUrl } (nova aba)
 
-POST /api/minhas_atividades/progresso { id_conteudo, id_entidade, id_matricula }
-  → upsert direto em lms_progresso_aluno (concluido=true, visto_em=NOW) — RLS "estudante insert/update own"
+POST /api/minhas_atividades/progresso { id_conteudo, id_entidade?, id_matricula }
+  → BFF exige sessão e resolve id_entidade; chama
+    lms_aluno_marcar_progresso (concluido=true, visto_em=NOW)
 ```
 
 ### Atividade — rascunho / entrega
@@ -130,7 +136,8 @@ POST /api/minhas_atividades/avaliacao/finalizar { id_submissao, id_entidade, res
 | `GET` | `/api/minhas_atividades/estrutura` | → RPC `lms_get_curriculo_estrutura` (reuso admin) |
 | `GET` | `/api/minhas_atividades/conteudos` | → RPC `lms_get_conteudos_do_aluno` |
 | `GET` | `/api/minhas_atividades/avaliacao` | → RPC `lms_get_avaliacao_para_aluno` (sem gabarito + flags) |
-| `POST` | `/api/minhas_atividades/progresso` | → upsert direto `lms_progresso_aluno` (RLS) |
+| `POST` | `/api/minhas_atividades/progresso` | → RPC `lms_aluno_marcar_progresso` |
+| `GET/POST` | `/api/minhas_atividades/arquivos/{sign,upload,delete}` | → RPCs de autorização/registro/remoção + R2 |
 | `POST` | `/api/minhas_atividades/atividade` | → RPC `lms_upsert_submissao_atividade` |
 | `POST` | `/api/minhas_atividades/avaliacao/iniciar` | → RPC `lms_iniciar_submissao_avaliacao` |
 | `POST` | `/api/minhas_atividades/avaliacao/finalizar` | → RPC `lms_finalizar_submissao_avaliacao` |
@@ -149,7 +156,7 @@ POST /api/minhas_atividades/avaliacao/finalizar { id_submissao, id_entidade, res
 
 | Componente | Props | Emits | Descrição |
 |---|---|---|---|
-| `MinhasAtividadesPage` | `ctx`, `getEntidadeId` | — | Visão central grande (Menu/Resumo) ⇄ recolhida + detalhe; drawers mobile (visão + filtros) |
+| `MinhasAtividadesPage` | `ctx` | — | Visão central grande (Menu/Resumo) ⇄ recolhida + detalhe; drawers mobile (visão + filtros) |
 | `MinhasAtividadesSidebar` | `ctx` | — | Painel: Como funciona, Por tipo, Status, Por escopo — cliques filtram/navegam (mesmo componente no aside e no drawer) |
 | `ConteudoArvore` | `ctx` | — | Árvore por escopo; slot `#header-right` (toggle Menu\|Resumo) |
 | `ConteudoLista` | `secoes`, `ativoId` | `abrir` | Seções agrupadas + `ConteudoLinha`; empty state |
@@ -236,13 +243,13 @@ lms_avaliacao               -- + ambiente_seguro, autoavaliacao (flags da 2.3)
 ## Dependências com outras partes do sistema
 
 ### Reusa
-- `global_arquivos` + R2 (`/api/r2/upload`, `/api/r2/sign`)
+- `global_arquivos` + R2, acessados pelo fluxo do aluno em `/api/minhas_atividades/arquivos/*`
 - `lms_get_curriculo_estrutura` (admin) e `lms_conteudo_operacional`/`lms_distribuicao` (via RPC)
 - `aca_matricula`, `aca_programa`, `aca_curso`, `aca_ciclo_programa`
 - `useProgAtividadesCore`, `useToast`, `user_entidades`, `user_expandido`
 
 ### Nova infraestrutura criada
-- 8 BFFs em `server/api/minhas_atividades/`
+- BFFs em `server/api/minhas_atividades/`, incluindo a camada autenticada de arquivos
 - 1 composable + 9 componentes em `components/minhas_atividades/`
 - Migrations `00005` (aluno) + `19100000` (RLS) + `19100001` (2.0) + `19100002` (2.3) + `19100003` (drop overload) + `20260820100003` (aluno vê comentário)
 
@@ -285,3 +292,8 @@ lms_avaliacao               -- + ambiente_seguro, autoavaliacao (flags da 2.3)
 - **Modo prova completo** — trava de navegação (não só aviso); envio automático com mais margem
 - **Reenvio de atividade** — configurável no admin (hoje a entrega de atividade é única)
 - **Rascunho de atividade**: pré-carregado, mas só da última tentativa — múltiplos rascunhos ficam para depois
+## Anexos do aluno — camada autenticada
+
+Os anexos consumidos por esta página usam os BFFs específicos `/api/minhas_atividades/arquivos/sign`, `/upload` e `/delete`. A página envia apenas o ID do arquivo e o contexto do recurso/escopo; o servidor resolve a sessão, `id_entidade` e `user_expandido.id`, valida a matrícula e só então assina ou altera o arquivo.
+
+`UploadMini` continua compartilhado com a Programação/Admin, mas o default administrativo não foi alterado. Os usos do aluno selecionam explicitamente a base `/api/minhas_atividades/arquivos`, com `escopo = minhas_atividades` e ownership pelo `user_expandido.id` resolvido no servidor.

@@ -1,427 +1,692 @@
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
-import { format } from 'date-fns'
-import { ptBR } from 'date-fns/locale'
-import { formatInTimeZone } from 'date-fns-tz'
-import { useToast } from '~/composables/useToast'
+import { computed, watch } from "vue";
+import {
+    useCalendarioSalaReserva,
+    type CalendarioSalaReservaEmit,
+    type CalendarioSalaReservaProps,
+} from "~/composables/calendario-salas/useCalendarioSalaReserva";
 
 const props = defineProps<{
-	modelValue: boolean
-	slotData: any
-	day: Date
-	existingReserva?: any
-	allHorarios: any[]
-	allReservas: any[]
-	idEntidade: string
-	userId: string
-}>()
+    modelValue: boolean;
+    slotData: any;
+    day: Date;
+    existingReserva?: any;
+    allHorarios: any[];
+    allReservas: any[];
+    idEntidade: string;
+}>();
 
 const emit = defineEmits<{
-	(e: 'update:modelValue', value: boolean): void
-	(e: 'refresh'): void
-}>()
+    (e: "update:modelValue", value: boolean): void;
+    (e: "refresh"): void;
+}>();
 
-const isLoading = ref(false)
-const isSaving = ref(false)
-const mode = ref<'create' | 'edit'>('create')
-const tipo = ref<'aula' | 'evento'>('evento')
+const {
+    isLoading,
+    isSaving,
+    mode,
+    tipo,
+    eventoModo,
+    selectedEventoId,
+    eventoNome,
+    eventosDisponiveis,
+    selectedAulaId,
+    aulasDisponiveis,
+    isLoadingAulas,
+    observacoes,
+    scope,
+    compatAula,
+    compatLabel,
+    isPeriodoDisabled,
+    isDiaDisabled,
+    save,
+    showConfirmDelete,
+    deleteScope,
+    handleDeleteClick,
+    handleDeleteScopeClick,
+    grupoSlotsCount,
+    canPeriodo,
+    canDia,
+    confirmRemove,
+    close,
+    dayFormatted,
+} = useCalendarioSalaReserva(
+    props as CalendarioSalaReservaProps,
+    emit as CalendarioSalaReservaEmit,
+);
 
-// Evento
-const eventoModo = ref<'existente' | 'rapido'>('existente')
-const selectedEventoId = ref<string | null>(null)
-const eventoNome = ref('')
-const eventosDisponiveis = ref<any[]>([])
+const tipoOptions = [
+    { key: "evento", label: "Evento" },
+    { key: "aula", label: "Aula" },
+];
 
-// Aula
-const selectedAulaId = ref<string | null>(null)
-const aulasDisponiveis = ref<any[]>([])
-const isLoadingAulas = ref(false)
+const eventoModoOptions = [
+    { key: "existente", label: "Evento existente" },
+    { key: "rapido", label: "Criar rápido" },
+];
 
-const observacoes = ref('')
-const scope = ref<'horario' | 'periodo' | 'dia'>('horario')
+const selectedEventoIdModel = computed({
+    get: () => selectedEventoId.value || "",
+    set: (val: string) => {
+        selectedEventoId.value = val || null;
+    },
+});
 
-watch(() => props.modelValue, (val) => { if (val) initModal() })
+const eventosDropdownOptions = computed(() =>
+    eventosDisponiveis.value.map((e: any) => ({
+        value: String(e.id),
+        label: e.nome_evento || "Evento",
+    })),
+);
 
-const initModal = async () => {
-	scope.value = 'horario'
-	if (props.existingReserva) {
-		mode.value = 'edit'
-		tipo.value = props.existingReserva.tipo === 'aula' ? 'aula' : 'evento'
-		observacoes.value = props.existingReserva.observacoes || ''
-		if (tipo.value === 'evento') {
-			selectedEventoId.value = props.existingReserva.id_evento || null
-			eventoNome.value = props.existingReserva.evento_nome || ''
-			eventoModo.value = selectedEventoId.value ? 'existente' : 'rapido'
-		} else {
-			selectedAulaId.value = props.existingReserva.id_aula
-		}
-	} else {
-		mode.value = 'create'; tipo.value = 'evento'
-		eventoModo.value = 'existente'; selectedEventoId.value = null
-		eventoNome.value = ''; observacoes.value = ''
-		selectedAulaId.value = null
-	}
-	await loadOptions()
+function compatPillVariant(aula: any): "success" | "warning" | "danger" {
+    const status = compatAula(aula);
+    if (status === "ok") return "success";
+    if (status === "partial") return "warning";
+    return "danger";
 }
 
-const loadOptions = async () => {
-	if (tipo.value === 'evento') await fetchEventos()
-	else await fetchAulas()
-}
-watch(tipo, async () => { if (props.modelValue) await loadOptions() })
-
-const fetchEventos = async () => {
-	const dayStr = formatInTimeZone(props.day, 'America/Sao_Paulo', 'yyyy-MM-dd')
-	isLoading.value = true
-	try {
-		const data = await $fetch('/api/calendario-salas/eventos', { params: { id_entidade: props.idEntidade, start: dayStr, end: dayStr } })
-		eventosDisponiveis.value = (data as any[]) || []
-	} finally { isLoading.value = false }
+function handleModalClose() {
+    showConfirmDelete.value = false;
+    close();
 }
 
-const fetchAulas = async () => {
-	const dayStr = formatInTimeZone(props.day, 'America/Sao_Paulo', 'yyyy-MM-dd')
-	isLoadingAulas.value = true
-	try {
-		const data = await $fetch('/api/calendario-salas/aulas', { params: { id_entidade: props.idEntidade, start: dayStr, end: dayStr } })
-		aulasDisponiveis.value = (data as any[]) || []
-	} finally { isLoadingAulas.value = false }
-}
-
-const compatAula = (aula: any): 'ok' | 'partial' | 'mismatch' => {
-	if (!props.slotData) return 'mismatch'
-	const slotIni = props.slotData.hora_ini || ''
-	const slotFim = props.slotData.hora_fim || ''
-	const aIni = aula.hora_ini?.substring(0, 5) || ''
-	const aFim = aula.hora_fim?.substring(0, 5) || ''
-	if (aIni === slotIni) return 'ok'
-	if (aIni <= slotIni && aFim >= slotFim) return 'partial'
-	return 'mismatch'
-}
-const compatLabel = (c: string) => c === 'ok' ? '✅ Encaixa' : c === 'partial' ? '⚠️ Janela maior' : '❌ Horário diferente'
-const compatBadge = (c: string) => c === 'ok' ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-500' : c === 'partial' ? 'bg-amber-500/10 border-amber-500/20 text-amber-500' : 'bg-red-500/10 border-red-500/20 text-red-500'
-
-const targetSlots = computed(() => {
-	if (!props.slotData) return []
-	const salaId = props.slotData.sala_id
-	if (scope.value === 'horario') return [props.slotData]
-	if (scope.value === 'periodo') return props.allHorarios.filter((h: any) => h.sala_id === salaId && h.turno_nome === props.slotData.turno_nome && !h.is_intervalo)
-	if (scope.value === 'dia') return props.allHorarios.filter((h: any) => h.sala_id === salaId && !h.is_intervalo)
-})
-
-const checkConflict = (s: 'horario' | 'periodo' | 'dia'): boolean => {
-	const salaId = props.slotData?.sala_id
-	let slots: any[] = []
-	if (s === 'horario') slots = [props.slotData]
-	else if (s === 'periodo') slots = props.allHorarios.filter((h: any) => h.sala_id === salaId && h.turno_nome === props.slotData?.turno_nome && !h.is_intervalo)
-	else slots = props.allHorarios.filter((h: any) => h.sala_id === salaId && !h.is_intervalo)
-	const dayStr = formatInTimeZone(props.day, 'America/Sao_Paulo', 'yyyy-MM-dd')
-	const exList = props.allReservas.filter((r: any) => r.data === dayStr)
-	for (const slot of slots) {
-		const c = exList.find((r: any) => r.id_sala === slot.sala_id && r.id_horario === slot.horario_id)
-		if (c && (!props.existingReserva || c.id !== props.existingReserva.id)) return true
-	}
-	return false
-}
-const isPeriodoDisabled = computed(() => checkConflict('periodo'))
-const isDiaDisabled = computed(() => checkConflict('dia'))
-
-// ── Save ──
-const save = async () => {
-	if (tipo.value === 'evento') {
-		if (eventoModo.value === 'existente' && !selectedEventoId.value) { useToast().showToast('Selecione um evento', { type: 'error' }); return }
-		if (eventoModo.value === 'rapido' && !eventoNome.value.trim()) { useToast().showToast('Informe o nome do evento', { type: 'error' }); return }
-	}
-	if (tipo.value === 'aula' && !selectedAulaId.value) { useToast().showToast('Selecione uma aula', { type: 'error' }); return }
-
-	isSaving.value = true
-	try {
-		let eventoId = selectedEventoId.value
-
-		if (tipo.value === 'evento' && eventoModo.value === 'rapido') {
-			const dayStr2 = formatInTimeZone(props.day, 'America/Sao_Paulo', 'yyyy-MM-dd')
-			const created = await $fetch('/api/calendario-salas/eventos', {
-				method: 'POST',
-				body: { id_entidade: props.idEntidade, nome_evento: eventoNome.value.trim(), data: dayStr2, user_id: props.userId },
-			}) as any
-			eventoId = created.id
-		}
-
-		const slots = targetSlots.value || []
-		const dayStr = formatInTimeZone(props.day, 'America/Sao_Paulo', 'yyyy-MM-dd')
-		const payload = slots.map((s: any) => ({
-			id_entidade: props.idEntidade, id_sala: s.sala_id, id_horario: s.horario_id,
-			data: dayStr, status: 'reservado', tipo: tipo.value,
-			id_evento: tipo.value === 'evento' ? eventoId : null,
-			id_aula: tipo.value === 'aula' ? selectedAulaId.value : null,
-			observacoes: observacoes.value,
-			reserva_escopo: scope.value,
-		}))
-		await $fetch('/api/calendario-salas/reservas', { method: 'POST', body: { reservas: payload, user_id: props.userId } })
-		useToast().showToast('Reserva salva com sucesso', { type: 'success' })
-		emit('refresh'); emit('update:modelValue', false)
-	} catch (e: any) { useToast().showToast('Erro ao salvar: ' + e.message, { type: 'error' })
-	} finally { isSaving.value = false }
-}
-
-// ── Delete ──
-const showConfirmDelete = ref(false)
-const deleteScope = ref<'horario' | 'periodo' | 'dia'>('horario')
-
-const handleDeleteClick = () => { showConfirmDelete.value = true; deleteScope.value = 'horario' }
-
-const handleDeleteScopeClick = (scope: 'horario' | 'periodo' | 'dia', enabled: boolean) => {
-	if (enabled) deleteScope.value = scope
-}
-
-const getDeleteTargetIds = (): string[] => {
-	const reserva = props.existingReserva
-	if (!reserva) return []
-
-	if (deleteScope.value === 'horario') return [reserva.id]
-
-	const grupoId = reserva.reserva_grupo_id
-	if (!grupoId) return [reserva.id]
-
-	const dayStr = formatInTimeZone(props.day, 'America/Sao_Paulo', 'yyyy-MM-dd')
-	const targets = props.allReservas.filter((r: any) => {
-		if (r.reserva_grupo_id !== grupoId) return false
-		if (r.data !== dayStr) return false
-		if (deleteScope.value === 'periodo') {
-			const slotH = props.allHorarios.find((h: any) => h.horario_id === r.id_horario)
-			const currH = props.allHorarios.find((h: any) => h.horario_id === reserva.id_horario)
-			return slotH?.turno_nome === currH?.turno_nome
-		}
-		return true
-	})
-	return targets.map((r: any) => r.id)
-}
-
-const grupoSlotsCount = computed(() => {
-	const reserva = props.existingReserva
-	if (!reserva?.reserva_grupo_id) return 1
-	const dayStr = formatInTimeZone(props.day, 'America/Sao_Paulo', 'yyyy-MM-dd')
-	return props.allReservas.filter((r: any) =>
-		r.reserva_grupo_id === reserva.reserva_grupo_id && r.data === dayStr
-	).length
-})
-
-const horariosPorTurno = computed(() => {
-	const map: Record<string, number> = {}
-	for (const h of props.allHorarios) {
-		if (!h.is_intervalo) {
-			map[h.turno_nome] = (map[h.turno_nome] || 0) + 1
-		}
-	}
-	return map
-})
-
-const horariosTotalDia = computed(() =>
-	Object.values(horariosPorTurno.value).reduce((a, b) => a + b, 0)
-)
-
-const canPeriodo = computed(() => {
-	const reserva = props.existingReserva
-	if (!reserva?.reserva_grupo_id) return false
-	const dayStr = formatInTimeZone(props.day, 'America/Sao_Paulo', 'yyyy-MM-dd')
-	const grupo = props.allReservas.filter((r: any) =>
-		r.reserva_grupo_id === reserva.reserva_grupo_id && r.data === dayStr
-	)
-	const turnos = new Set(grupo.map((r: any) => {
-		const hh = props.allHorarios.find((h: any) => h.horario_id === r.id_horario)
-		return hh?.turno_nome
-	}))
-	if (turnos.size !== 1) return false
-	const turno = [...turnos][0]
-	const total = horariosPorTurno.value[turno] || 0
-	return grupo.length >= total && total > 1
-})
-
-const canDia = computed(() => {
-	const reserva = props.existingReserva
-	if (!reserva?.reserva_grupo_id) return false
-	const dayStr = formatInTimeZone(props.day, 'America/Sao_Paulo', 'yyyy-MM-dd')
-	const grupoCount = props.allReservas.filter((r: any) =>
-		r.reserva_grupo_id === reserva.reserva_grupo_id && r.data === dayStr
-	).length
-	return grupoCount >= horariosTotalDia.value && horariosTotalDia.value > 1
-})
-
-const confirmRemove = async () => {
-	const targetIds = getDeleteTargetIds()
-	if (!targetIds.length) return
-	isSaving.value = true
-	try {
-		for (const id of targetIds) {
-			await $fetch('/api/calendario-salas/reservas', { method: 'DELETE', params: { id } })
-		}
-		useToast().showToast(`${targetIds.length} reserva(s) excluída(s)`, { type: 'info' })
-		emit('refresh'); emit('update:modelValue', false)
-	} catch (e: any) { useToast().showToast('Erro ao excluir: ' + e.message, { type: 'error' })
-	} finally { isSaving.value = false; showConfirmDelete.value = false }
-}
-
-const close = () => emit('update:modelValue', false)
-const dayFormatted = computed(() => props.day ? format(props.day, "dd 'de' MMMM 'de' yyyy", { locale: ptBR }) : '')
+watch(
+    () => props.modelValue,
+    (open) => {
+        if (!open) {
+            showConfirmDelete.value = false;
+        }
+    },
+);
 </script>
 
 <template>
-	<div v-if="modelValue" class="ds-modal-overlay" @click.self="close">
-		<div class="ds-modal-panel max-w-lg">
-			<div class="ds-modal-accent-bar" />
-			<div class="ds-modal-header">
-				<div class="ds-modal-header-icon">
-					<Icon name="ph:calendar-plus-bold" class="w-5 h-5 text-primary" />
-				</div>
-				<div class="flex flex-col gap-0.5 flex-1">
-					<h3 class="ds-modal-title">{{ mode === 'create' ? 'Nova Reserva' : showConfirmDelete ? 'Excluir Reserva' : 'Editar Reserva' }}</h3>
-					<p class="ds-modal-subtitle">{{ slotData?.sala_nome }} — {{ dayFormatted }}</p>
-				</div>
-				<button @click="close" class="ds-modal-close-btn">&times;</button>
-			</div>
+    <EdModal
+        :modelValue="modelValue"
+        :title="
+            mode === 'create'
+                ? 'Nova Reserva'
+                : showConfirmDelete
+                  ? 'Excluir Reserva'
+                  : 'Editar Reserva'
+        "
+        eyebrow="CALENDÁRIO DE SALAS • RESERVA"
+        :eyebrowTone="showConfirmDelete ? 'error' : 'secondary'"
+        :subtitle="`${slotData?.sala_nome || 'Sala'} — ${dayFormatted}`"
+        size="md"
+        closeButtonClass="ds-modal-close-btn"
+        @update:modelValue="emit('update:modelValue', $event)"
+        @close="handleModalClose"
+    >
+        <!-- Painel de Edição (criação ou edição) -->
+        <div v-show="!showConfirmDelete" class="flex flex-col gap-5">
+            <!-- 01 / Tipo de Reserva -->
+            <section class="flex flex-col gap-3">
+                <div class="ed-section-head">
+                    <h3 class="ed-label-md uppercase">01 / TIPO DE RESERVA</h3>
+                </div>
 
-			<!-- Painel de Edição (criação ou edição) -->
-			<div v-show="!showConfirmDelete" class="p-6 overflow-y-auto flex-1 space-y-5 max-h-[65vh] custom-scrollbar">
-				<!-- Tipo -->
-				<div>
-					<label class="block text-[10px] font-black uppercase tracking-widest text-secondary/60 mb-2">Tipo de Reserva</label>
-					<div class="flex p-1 bg-div-15 border border-divider rounded-xl gap-1">
-						<button v-for="opt in [{ id: 'evento', label: 'Evento' }, { id: 'aula', label: 'Aula' }]" :key="opt.id"
-							@click="tipo = opt.id as 'aula' | 'evento'"
-							class="flex-1 px-4 py-2.5 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all"
-							:class="tipo === opt.id ? 'bg-primary/20 text-primary border border-primary/30' : 'text-secondary/60 hover:text-text'">{{ opt.label }}</button>
-					</div>
-				</div>
+                <EdTabs
+                    :modelValue="tipo"
+                    :options="tipoOptions"
+                    compact
+                    ariaLabel="Tipo de reserva"
+                    @update:modelValue="tipo = $event as 'aula' | 'evento'"
+                />
+            </section>
 
-				<!-- EVENTO -->
-				<template v-if="tipo === 'evento'">
-					<div class="flex p-1 bg-div-15 border border-divider rounded-xl gap-1">
-						<button v-for="opt in [{ id: 'existente', label: 'Evento existente' }, { id: 'rapido', label: 'Criar rápido' }]" :key="opt.id"
-							@click="eventoModo = opt.id as 'existente' | 'rapido'"
-							class="flex-1 px-3 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all"
-							:class="eventoModo === opt.id ? 'bg-primary/20 text-primary border border-primary/30' : 'text-secondary/60 hover:text-text'">{{ opt.label }}</button>
-					</div>
-					<div v-if="eventoModo === 'existente'">
-						<label class="block text-[10px] font-black uppercase tracking-widest text-secondary/60 mb-2">Selecionar Evento</label>
-						<BaseSelect v-if="!isLoading" v-model="selectedEventoId"
-							:options="eventosDisponiveis.map((e: any) => ({ id: e.id, nome: e.nome_evento }))" placeholder="Selecione um evento..." />
-						<div v-else class="flex items-center gap-2 text-xs text-secondary/60 py-2">
-							<div class="w-4 h-4 border-2 border-secondary/20 border-t-primary rounded-full animate-spin" />Carregando eventos...
-						</div>
-						<p v-if="!isLoading && eventosDisponiveis.length === 0" class="text-xs text-secondary/40 mt-1">Nenhum evento nesta data.</p>
-					</div>
-					<div v-else>
-						<BaseField
-							v-model="eventoNome"
-							label="Nome do Evento"
-							required
-							placeholder="Ex: Palestra, Reunião..."
-						/>
-					</div>
-				</template>
+            <!-- 02 / EVENTO -->
+            <section v-if="tipo === 'evento'" class="flex flex-col gap-3">
+                <div class="ed-section-head">
+                    <h3 class="ed-label-md uppercase">02 / EVENTO</h3>
+                </div>
 
-				<!-- AULA -->
-				<div v-else>
-					<label class="block text-[10px] font-black uppercase tracking-widest text-secondary/60 mb-2">Aulas de {{ dayFormatted }}</label>
-					<div v-if="isLoadingAulas" class="flex items-center gap-2 text-xs text-secondary/60 py-4">
-						<div class="w-4 h-4 border-2 border-secondary/20 border-t-primary rounded-full animate-spin" />Carregando aulas...
-					</div>
-					<p v-else-if="aulasDisponiveis.length === 0" class="text-xs text-secondary/40 py-2">Nenhuma aula disponível nesta data.</p>
-					<div v-else class="space-y-2 max-h-48 overflow-y-auto custom-scrollbar">
-						<label v-for="aula in aulasDisponiveis" :key="aula.id"
-							class="flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition-all"
-							:class="selectedAulaId === aula.id ? 'border-primary/30 bg-primary/5' : 'border-divider hover:bg-div-15'">
-							<input type="radio" :value="aula.id" v-model="selectedAulaId" class="accent-primary mt-1 shrink-0" />
-							<div class="flex-1 min-w-0">
-								<div class="flex items-center gap-2 mb-0.5">
-									<span class="text-sm font-bold text-text truncate">{{ aula.observacao || 'Aula' }}</span>
-									<span class="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded border shrink-0" :class="compatBadge(compatAula(aula))">{{ compatLabel(compatAula(aula)) }}</span>
-								</div>
-								<div class="flex items-center gap-2 text-xs text-secondary/60">
-									<span>{{ aula.hora_ini?.substring(0, 5) }} — {{ aula.hora_fim?.substring(0, 5) }}</span>
-									<span v-if="aula.programa_nome" class="text-secondary/40">•</span>
-									<span v-if="aula.programa_nome" class="text-secondary/40 truncate">{{ aula.programa_nome }}</span>
-								</div>
-								<div v-if="aula.docente_nome" class="text-xs text-secondary/50 mt-0.5">Prof: {{ aula.docente_nome }}</div>
-							</div>
-						</label>
-					</div>
-				</div>
+                <EdTabs
+                    :modelValue="eventoModo"
+                    :options="eventoModoOptions"
+                    compact
+                    ariaLabel="Modo de seleção de evento"
+                    @update:modelValue="
+                        eventoModo = $event as 'existente' | 'rapido'
+                    "
+                />
 
-				<!-- Observações -->
-				<div>
-					<label class="block text-[10px] font-black uppercase tracking-widest text-secondary/60 mb-2">Observações <span class="text-secondary/40">(opcional)</span></label>
-					<textarea v-model="observacoes" rows="2" placeholder="Observações..."
-						class="w-full rounded-xl px-4 py-3 text-sm font-bold bg-field-bg border border-field-border text-field-text placeholder-secondary/30 focus:outline-none focus:border-primary/50 transition-all resize-none" />
-				</div>
+                <div v-if="eventoModo === 'existente'" class="ed-field-group">
+                    <span class="ed-field-label ed-label-sm uppercase">
+                        SELECIONAR EVENTO *
+                    </span>
 
-				<!-- Escopo (só na criação) -->
-				<div v-if="mode === 'create'">
-					<label class="block text-[10px] font-black uppercase tracking-widest text-secondary/60 mb-3">Escopo da Reserva</label>
-					<div class="space-y-2">
-						<label :class="['flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition-all', scope === 'horario' ? 'border-primary/30 bg-primary/5' : 'border-divider hover:bg-div-15']">
-							<input type="radio" v-model="scope" value="horario" class="accent-primary" />
-							<div><span class="text-sm font-bold text-text">Apenas este horário</span><p class="text-xs text-secondary/60">{{ slotData?.horario_total }}</p></div>
-						</label>
-						<label :class="['flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition-all', scope === 'periodo' ? 'border-primary/30 bg-primary/5' : 'border-divider hover:bg-div-15', isPeriodoDisabled ? 'opacity-50 cursor-not-allowed' : '']">
-							<input type="radio" v-model="scope" value="periodo" class="accent-primary" :disabled="isPeriodoDisabled" />
-							<div><span class="text-sm font-bold text-text">Período inteiro</span><p class="text-xs text-secondary/60">{{ slotData?.turno_nome }} nesta sala</p></div>
-						</label>
-						<label :class="['flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition-all', scope === 'dia' ? 'border-primary/30 bg-primary/5' : 'border-divider hover:bg-div-15', isDiaDisabled ? 'opacity-50 cursor-not-allowed' : '']">
-							<input type="radio" v-model="scope" value="dia" class="accent-primary" :disabled="isDiaDisabled" />
-							<div><span class="text-sm font-bold text-text">Dia inteiro</span><p class="text-xs text-secondary/60">Todos horários desta sala</p></div>
-						</label>
-					</div>
-				</div>
-				<!-- Botão Excluir (modo edição) -->
-				<div v-if="mode === 'edit' && existingReserva" class="pt-2">
-					<button @click="handleDeleteClick" class="w-full px-4 py-3 rounded-xl border border-red-500/20 bg-red-500/5 text-red-500 text-[10px] font-black uppercase tracking-widest hover:bg-red-500/10 transition-all">
-						Excluir esta reserva
-					</button>
-				</div>
-			</div>
+                    <div
+                        v-if="isLoading"
+                        class="flex items-center gap-2 py-2.5 text-xs"
+                        style="color: var(--ed-on-surface-variant)"
+                    >
+                        <div class="ed-spinner-sm" />
+                        <span>Carregando eventos...</span>
+                    </div>
 
-			<!-- Painel de Exclusão (com escopo) -->
-			<div v-show="showConfirmDelete" class="p-6 flex-1 flex flex-col items-center justify-center gap-5">
-				<div class="w-12 h-12 rounded-xl bg-red-500/10 text-red-500 flex items-center justify-center">
-					<Icon name="ph:trash-bold" class="w-6 h-6" />
-				</div>
-				<p class="text-sm font-bold text-text text-center">Excluir {{ grupoSlotsCount }} reserva(s)?</p>
-				<div class="flex items-center gap-1 bg-div-15 border border-divider rounded-xl p-1 w-full">
-					<button v-for="opt in [
-						{ id: 'horario', label: '1 horário', enabled: true },
-						{ id: 'periodo', label: 'Período', enabled: canPeriodo },
-						{ id: 'dia', label: 'Dia inteiro', enabled: canDia },
-					]" :key="opt.id"
-						@click="handleDeleteScopeClick(opt.id, opt.enabled)"
-						class="flex-1 px-3 py-2.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all"
-						:class="[
-							deleteScope === opt.id ? 'bg-red-500/20 text-red-500 border border-red-500/30' : 'text-secondary/60 hover:text-text',
-							!opt.enabled ? 'opacity-30 cursor-not-allowed' : 'cursor-pointer'
-						]">{{ opt.label }}</button>
-				</div>
-				<p class="text-xs text-secondary/60 text-center">
-					{{ deleteScope === 'horario' ? 'Exclui apenas este horário' : deleteScope === 'periodo' ? 'Exclui todos horários do ' + slotData?.turno_nome : 'Exclui todos horários do dia' }}
-				</p>
-			</div>
+                    <EdDropdown
+                        v-else
+                        v-model="selectedEventoIdModel"
+                        :options="eventosDropdownOptions"
+                        placeholder="Selecione um evento..."
+                        ariaLabel="Selecionar evento"
+                        variant="outlined"
+                    />
 
-			<div class="ds-modal-footer">
-				<template v-if="!showConfirmDelete">
-					<button @click="close" class="ds-btn-cancel">Cancelar</button>
-					<button @click="save" :disabled="isSaving" class="ds-btn-save">{{ isSaving ? 'Salvando...' : 'Salvar' }}</button>
-				</template>
-				<template v-else>
-					<button @click="showConfirmDelete = false" class="ds-btn-cancel">Voltar</button>
-					<button @click="confirmRemove" :disabled="isSaving" class="px-6 py-2.5 rounded-xl bg-red-500/80 hover:bg-red-500 text-white text-[10px] font-black uppercase tracking-widest transition-all shadow-lg shadow-red-500/20 disabled:opacity-50">
-						{{ isSaving ? 'Excluindo...' : 'Confirmar Exclusão' }}
-					</button>
-				</template>
-			</div>
-		</div>
-	</div>
+                    <p
+                        v-if="!isLoading && eventosDisponiveis.length === 0"
+                        class="text-xs mt-1"
+                        style="color: var(--ed-outline)"
+                    >
+                        Nenhum evento nesta data.
+                    </p>
+                </div>
+
+                <label v-else class="ed-field-group">
+                    <span class="ed-field-label ed-label-sm uppercase">
+                        NOME DO EVENTO *
+                    </span>
+                    <input
+                        v-model="eventoNome"
+                        type="text"
+                        required
+                        placeholder="Ex: Palestra, Reunião..."
+                        class="ed-input"
+                    />
+                </label>
+            </section>
+
+            <!-- 02 / AULA -->
+            <section v-else class="flex flex-col gap-3">
+                <div class="ed-section-head">
+                    <h3 class="ed-label-md uppercase">
+                        02 / AULAS DE {{ dayFormatted }}
+                    </h3>
+                </div>
+
+                <div
+                    v-if="isLoadingAulas"
+                    class="flex items-center gap-2 py-4 text-xs"
+                    style="color: var(--ed-on-surface-variant)"
+                >
+                    <div class="ed-spinner-sm" />
+                    <span>Carregando aulas...</span>
+                </div>
+
+                <p
+                    v-else-if="aulasDisponiveis.length === 0"
+                    class="text-xs py-2"
+                    style="color: var(--ed-outline)"
+                >
+                    Nenhuma aula disponível nesta data.
+                </p>
+
+                <div
+                    v-else
+                    class="flex flex-col gap-2 max-h-52 overflow-y-auto ed-scrollbar pr-0.5"
+                >
+                    <label
+                        v-for="aula in aulasDisponiveis"
+                        :key="aula.id"
+                        class="ed-radio-card"
+                        :class="{
+                            'ed-radio-card--selected': selectedAulaId === aula.id,
+                        }"
+                    >
+                        <input
+                            v-model="selectedAulaId"
+                            type="radio"
+                            :value="aula.id"
+                            class="ed-radio mt-1 shrink-0"
+                        />
+                        <div class="flex-1 min-w-0 flex flex-col gap-1">
+                            <div class="flex items-center justify-between gap-2">
+                                <span
+                                    class="text-sm font-semibold truncate"
+                                    style="color: var(--ed-on-surface)"
+                                >
+                                    {{ aula.observacao || "Aula" }}
+                                </span>
+                                <EdStatusPill
+                                    :label="compatLabel(compatAula(aula))"
+                                    :variant="compatPillVariant(aula)"
+                                    :dot="false"
+                                />
+                            </div>
+                            <div
+                                class="flex items-center gap-2 text-xs flex-wrap"
+                                style="color: var(--ed-on-surface-variant)"
+                            >
+                                <span class="ed-label-sm tabular-nums">
+                                    {{ aula.hora_ini?.substring(0, 5) }} —
+                                    {{ aula.hora_fim?.substring(0, 5) }}
+                                </span>
+                                <span v-if="aula.programa_nome">•</span>
+                                <span
+                                    v-if="aula.programa_nome"
+                                    class="truncate"
+                                >
+                                    {{ aula.programa_nome }}
+                                </span>
+                            </div>
+                            <div
+                                v-if="aula.docente_nome"
+                                class="text-xs"
+                                style="color: var(--ed-on-surface-variant)"
+                            >
+                                Prof: {{ aula.docente_nome }}
+                            </div>
+                        </div>
+                    </label>
+                </div>
+            </section>
+
+            <!-- 03 / Observações -->
+            <section class="flex flex-col gap-3">
+                <div class="ed-section-head">
+                    <h3 class="ed-label-md uppercase">03 / DETALHES</h3>
+                </div>
+
+                <label class="ed-field-group">
+                    <span
+                        class="ed-field-label ed-label-sm uppercase flex items-center gap-2"
+                    >
+                        <span>OBSERVAÇÕES</span>
+                        <span class="ed-opt-tag">OPCIONAL</span>
+                    </span>
+                    <textarea
+                        v-model="observacoes"
+                        rows="2"
+                        placeholder="Observações..."
+                        class="ed-input ed-textarea"
+                    />
+                </label>
+            </section>
+
+            <!-- 04 / Escopo (só na criação) -->
+            <section v-if="mode === 'create'" class="flex flex-col gap-3">
+                <div class="ed-section-head">
+                    <h3 class="ed-label-md uppercase">04 / ESCOPO DA RESERVA</h3>
+                </div>
+
+                <div class="flex flex-col gap-2">
+                    <label
+                        class="ed-radio-card"
+                        :class="{
+                            'ed-radio-card--selected': scope === 'horario',
+                        }"
+                    >
+                        <input
+                            v-model="scope"
+                            type="radio"
+                            value="horario"
+                            class="ed-radio mt-0.5 shrink-0"
+                        />
+                        <div class="flex flex-col gap-0.5 min-w-0">
+                            <span class="text-sm font-semibold">
+                                Apenas este horário
+                            </span>
+                            <span
+                                class="ed-label-sm tabular-nums"
+                                style="color: var(--ed-on-surface-variant)"
+                            >
+                                {{ slotData?.horario_total }}
+                            </span>
+                        </div>
+                    </label>
+
+                    <label
+                        class="ed-radio-card"
+                        :class="{
+                            'ed-radio-card--selected': scope === 'periodo',
+                            'ed-radio-card--disabled': isPeriodoDisabled,
+                        }"
+                    >
+                        <input
+                            v-model="scope"
+                            type="radio"
+                            value="periodo"
+                            class="ed-radio mt-0.5 shrink-0"
+                            :disabled="isPeriodoDisabled"
+                        />
+                        <div class="flex flex-col gap-0.5 min-w-0">
+                            <span class="text-sm font-semibold">
+                                Período inteiro
+                            </span>
+                            <span
+                                class="text-xs"
+                                style="color: var(--ed-on-surface-variant)"
+                            >
+                                {{ slotData?.turno_nome }} nesta sala
+                                <template v-if="isPeriodoDisabled">
+                                    · há conflito neste período
+                                </template>
+                            </span>
+                        </div>
+                    </label>
+
+                    <label
+                        class="ed-radio-card"
+                        :class="{
+                            'ed-radio-card--selected': scope === 'dia',
+                            'ed-radio-card--disabled': isDiaDisabled,
+                        }"
+                    >
+                        <input
+                            v-model="scope"
+                            type="radio"
+                            value="dia"
+                            class="ed-radio mt-0.5 shrink-0"
+                            :disabled="isDiaDisabled"
+                        />
+                        <div class="flex flex-col gap-0.5 min-w-0">
+                            <span class="text-sm font-semibold">
+                                Dia inteiro
+                            </span>
+                            <span
+                                class="text-xs"
+                                style="color: var(--ed-on-surface-variant)"
+                            >
+                                Todos horários desta sala
+                                <template v-if="isDiaDisabled">
+                                    · há conflito neste dia
+                                </template>
+                            </span>
+                        </div>
+                    </label>
+                </div>
+            </section>
+
+            <!-- Botão Excluir (modo edição) -->
+            <div v-if="mode === 'edit' && existingReserva" class="pt-1">
+                <button
+                    type="button"
+                    class="ed-delete-trigger ed-label-sm uppercase w-full inline-flex items-center justify-center gap-2"
+                    @click="handleDeleteClick"
+                >
+                    <Icon name="ph:trash-bold" class="w-4 h-4" />
+                    <span>Excluir esta reserva</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Painel de Exclusão (com escopo) -->
+        <div
+            v-show="showConfirmDelete"
+            class="flex flex-col items-center justify-center gap-5 py-3"
+        >
+            <div class="ed-delete-icon">
+                <Icon name="ph:trash-bold" class="w-6 h-6" />
+            </div>
+
+            <div class="text-center flex flex-col gap-1">
+                <p class="text-base font-semibold">
+                    Excluir {{ grupoSlotsCount }} reserva(s)?
+                </p>
+                <p
+                    class="text-xs"
+                    style="color: var(--ed-on-surface-variant)"
+                >
+                    {{
+                        deleteScope === "horario"
+                            ? "Exclui apenas este horário"
+                            : deleteScope === "periodo"
+                              ? "Exclui todos horários do " + slotData?.turno_nome
+                              : "Exclui todos horários do dia"
+                    }}
+                </p>
+            </div>
+
+            <div class="ed-del-scope-box w-full">
+                <button
+                    v-for="opt in [
+                        { id: 'horario', label: '1 horário', enabled: true },
+                        { id: 'periodo', label: 'Período', enabled: canPeriodo },
+                        { id: 'dia', label: 'Dia inteiro', enabled: canDia },
+                    ]"
+                    :key="opt.id"
+                    type="button"
+                    class="ed-del-scope-btn ed-label-sm uppercase"
+                    :class="{
+                        'ed-del-scope-btn--active': deleteScope === opt.id,
+                        'ed-del-scope-btn--disabled': !opt.enabled,
+                    }"
+                    :disabled="!opt.enabled"
+                    @click="
+                        handleDeleteScopeClick(
+                            opt.id as 'horario' | 'periodo' | 'dia',
+                            opt.enabled,
+                        )
+                    "
+                >
+                    {{ opt.label }}
+                </button>
+            </div>
+        </div>
+
+        <template #footer>
+            <div class="flex items-center justify-end gap-2.5 w-full">
+                <template v-if="!showConfirmDelete">
+                    <button
+                        type="button"
+                        class="ed-btn-secondary px-4 py-2"
+                        :disabled="isSaving"
+                        @click="handleModalClose"
+                    >
+                        Cancelar
+                    </button>
+                    <button
+                        type="button"
+                        class="ed-btn-primary px-5 py-2 inline-flex items-center gap-2"
+                        :disabled="isSaving"
+                        @click="save"
+                    >
+                        <span v-if="isSaving" class="ed-btn-spinner" />
+                        <span>{{ isSaving ? "Salvando..." : "Salvar" }}</span>
+                    </button>
+                </template>
+                <template v-else>
+                    <button
+                        type="button"
+                        class="ed-btn-secondary px-4 py-2"
+                        :disabled="isSaving"
+                        @click="showConfirmDelete = false"
+                    >
+                        Voltar
+                    </button>
+                    <button
+                        type="button"
+                        class="ed-btn-danger px-5 py-2 inline-flex items-center gap-2"
+                        :disabled="isSaving"
+                        @click="confirmRemove"
+                    >
+                        <span v-if="isSaving" class="ed-btn-spinner" />
+                        <span>
+                            {{
+                                isSaving
+                                    ? "Excluindo..."
+                                    : "Confirmar Exclusão"
+                            }}
+                        </span>
+                    </button>
+                </template>
+            </div>
+        </template>
+    </EdModal>
 </template>
 
 <style scoped>
-.custom-scrollbar::-webkit-scrollbar { width: 6px; }
-.custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(139,92,246,0.12); border-radius: 3px; }
+.ed-section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--ed-outline-variant);
+    color: var(--ed-secondary);
+}
+
+.ed-field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.ed-field-label {
+    color: var(--ed-on-surface-variant);
+}
+
+.ed-opt-tag {
+    padding: 1px 6px;
+    border-radius: 2px;
+    border: 1px solid var(--ed-outline-variant);
+    background-color: var(--ed-surface-low);
+    color: var(--ed-on-surface-variant);
+    font-size: 9px;
+    line-height: 14px;
+}
+
+.ed-input {
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 4px;
+    border: 1px solid var(--ed-outline-variant) !important;
+    background-color: var(--ed-surface-lowest) !important;
+    color: var(--ed-on-surface) !important;
+    font-family: var(--ed-font-body);
+    font-size: 14px;
+    line-height: 20px;
+}
+
+.ed-textarea {
+    resize: none;
+    line-height: 1.5;
+}
+
+.ed-input:focus {
+    border-color: var(--ed-border-strong) !important;
+    outline: none !important;
+}
+
+.ed-radio-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 4px;
+    border: 1px solid var(--ed-outline-variant);
+    background-color: var(--ed-surface-lowest);
+    cursor: pointer;
+    transition: border-color 100ms ease-out, background-color 100ms ease-out;
+}
+
+.ed-radio-card:hover:not(.ed-radio-card--disabled) {
+    border-color: var(--ed-on-surface);
+    background-color: var(--ed-surface-low);
+}
+
+.ed-radio-card--selected {
+    border-color: var(--ed-border-strong);
+    background-color: var(--ed-secondary-container);
+}
+
+.ed-radio-card--disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.ed-radio {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--ed-secondary);
+}
+
+.ed-delete-trigger {
+    padding: 10px 14px;
+    border-radius: 4px;
+    border: 1px solid var(--ed-error);
+    background-color: var(--ed-error-container);
+    color: var(--ed-on-error-container);
+    cursor: pointer;
+    transition: opacity 100ms ease-out;
+}
+
+.ed-delete-trigger:hover {
+    opacity: 0.9;
+}
+
+.ed-delete-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 4px;
+    border: 1px solid var(--ed-error);
+    background-color: var(--ed-error-container);
+    color: var(--ed-on-error-container);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.ed-del-scope-box {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    padding: 4px;
+    border-radius: 4px;
+    border: 1px solid var(--ed-outline-variant);
+    background-color: var(--ed-surface-low);
+}
+
+.ed-del-scope-btn {
+    padding: 8px 10px;
+    border-radius: 2px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--ed-on-surface-variant);
+    cursor: pointer;
+    text-align: center;
+    transition: background-color 100ms ease-out, color 100ms ease-out,
+        border-color 100ms ease-out;
+}
+
+.ed-del-scope-btn:hover:not(:disabled):not(.ed-del-scope-btn--active) {
+    background-color: var(--ed-surface-container);
+    color: var(--ed-on-surface);
+}
+
+.ed-del-scope-btn--active {
+    background-color: var(--ed-error-container);
+    color: var(--ed-on-error-container);
+    border-color: var(--ed-error);
+}
+
+.ed-del-scope-btn--disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+.ed-spinner-sm {
+    width: 16px;
+    height: 16px;
+    border-radius: 9999px;
+    border: 2px solid var(--ed-outline-variant);
+    border-top-color: var(--ed-secondary);
+    animation: edResSpin 0.8s linear infinite;
+}
+
+.ed-btn-spinner {
+    width: 14px;
+    height: 14px;
+    border-radius: 9999px;
+    border: 2px solid color-mix(in srgb, currentColor 30%, transparent);
+    border-top-color: currentColor;
+    animation: edResSpin 0.8s linear infinite;
+}
+
+@keyframes edResSpin {
+    to {
+        transform: rotate(360deg);
+    }
+}
 </style>

@@ -14,7 +14,7 @@ test('admin abre Matrículas com BFF e RPC reais', async ({ page }) => {
   await expect(page).not.toHaveURL(/\/auth\/login/)
 
   const loadedState = page
-    .locator('.filter-bar')
+    .locator('.ed-filter-box')
     .or(page.getByText('Nenhuma área cadastrada'))
   await expect(loadedState).toBeVisible({ timeout: 30_000 })
   expect(serverErrors, serverErrors.join('\n')).toEqual([])

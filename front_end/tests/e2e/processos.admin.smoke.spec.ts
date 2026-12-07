@@ -7,6 +7,34 @@ test('admin percorre o fluxo principal de Processos', async ({ page }) => {
   await page.route('**/api/processos**', async (route) => {
     const url = new URL(route.request().url())
 
+    if (url.pathname.endsWith('/dashboard')) {
+      await route.fulfill({
+        contentType: 'application/json',
+        body: JSON.stringify({
+          success: true,
+          semestre_referencia: '2026.2',
+          resumo: {
+            total_inscricoes: 1,
+            aprovados: 0,
+            pendentes: 1,
+            reprovados: 0,
+            taxa_aprovacao: 0,
+            ultimos_7_dias: 1,
+            processos_abertos: 1,
+          },
+          funil: [
+            { etapa: 'Dados', aprovados: 0, pendentes: 1, reprovados: 0 },
+            { etapa: 'Documentação', aprovados: 1, pendentes: 0, reprovados: 0 },
+            { etapa: 'Candidatura', aprovados: 0, pendentes: 1, reprovados: 0 },
+          ],
+          por_area: [],
+          por_programa: [],
+          processos_abertos: [],
+        }),
+      })
+      return
+    }
+
     if (url.pathname.endsWith('/inscricoes')) {
       await route.fulfill({
         contentType: 'application/json',
@@ -89,7 +117,7 @@ test('admin percorre o fluxo principal de Processos', async ({ page }) => {
   await expect(page.getByText('Detalhes da Inscrição')).toBeVisible()
   await expect(page.getByText('Candidato de Teste').last()).toBeVisible()
 
-  await page.getByRole('button', { name: '×' }).click()
+  await page.locator('.ds-modal-close-btn').click()
   await page.getByTitle('Avaliar').click()
   await expect(page.getByText('Avaliar Inscrição')).toBeVisible()
 

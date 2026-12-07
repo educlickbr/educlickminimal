@@ -1,18 +1,18 @@
-import { serverSupabaseClient } from '#supabase/server'
+import { requireAuthenticatedEntity } from '../../utils/authenticatedEntity'
 
 export default defineEventHandler(async (event) => {
-	const client = await serverSupabaseClient(event)
 	const body = await readBody(event)
 
-	const { id, id_entidade, indice, nome_turno, hora_ini, hora_fim, ativo, is_intervalo } = body
+	const { id, id_entidade: requestedId, indice, nome_turno, hora_ini, hora_fim, ativo, is_intervalo } = body
+	const { client, idEntidade } = await requireAuthenticatedEntity(event, requestedId || null)
 
-	if (!id_entidade || indice === undefined || !nome_turno || !hora_ini || !hora_fim) {
-		throw createError({ statusCode: 400, statusMessage: 'id_entidade, indice, nome_turno, hora_ini e hora_fim são obrigatórios' })
+	if (indice === undefined || !nome_turno || !hora_ini || !hora_fim) {
+		throw createError({ statusCode: 400, statusMessage: 'indice, nome_turno, hora_ini e hora_fim são obrigatórios' })
 	}
 
 	const { data, error } = await client.rpc('acd_upsert_horario', {
 		p_id: id || null,
-		p_id_entidade: id_entidade,
+		p_id_entidade: idEntidade,
 		p_indice: indice,
 		p_nome_turno: nome_turno,
 		p_hora_ini: hora_ini,

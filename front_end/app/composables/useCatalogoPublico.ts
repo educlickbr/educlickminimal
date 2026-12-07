@@ -109,8 +109,20 @@ export function useCatalogoPublico(
     const ofertas = ref<CatalogOferta[]>([]);
     const inscritos = ref<Record<string, boolean>>({});
     const partialErrors = ref<CatalogPartialError[]>([]);
+    const activeArea = ref<string | null>(null);
     const loadedEntityId = ref<string | undefined>();
     let loadingRequest = 0;
+
+    const filteredProgramas = computed<CatalogPrograma[]>(() => {
+        if (!activeArea.value) return programas.value;
+        return programas.value.filter(
+            (programa) => programa.id_area === activeArea.value,
+        );
+    });
+
+    function selectArea(areaId: string | null): void {
+        activeArea.value = areaId;
+    }
 
     function clearInscricoes() {
         inscritos.value = {};
@@ -352,9 +364,12 @@ export function useCatalogoPublico(
         areas,
         ofertas,
         inscritos,
+        activeArea,
+        filteredProgramas,
         ofertasPorPrograma,
         getOfertasDoPrograma,
         getProgramCtas,
+        selectArea,
         fetchData,
         verificarInscricoes,
     };

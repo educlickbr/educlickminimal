@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { useToast } from "~/composables/useToast";
-const supabase = useSupabaseClient();
+import { usePasswordRecovery } from "~/composables/auth/usePasswordRecovery";
 const router = useRouter();
 import { useAppStore } from "~~/stores/app";
 const store = useAppStore();
 const { showToast } = useToast();
+const { loading, requestPasswordReset } = usePasswordRecovery();
 
 // Aplica o tema/branding da entidade (via BFF) quando deslogado;
 // se não houver entidade resolvida, respeita a preferência manual.
@@ -14,27 +15,10 @@ onMounted(async () => {
     if (!aplicouEntidade?.success) store.initTheme();
 });
 const email = ref("");
-const loading = ref(false);
 
 const handleRecover = async () => {
-    if (!email.value) {
-        showToast("Por favor, informe seu e-mail.", { type: "error" });
-        return;
-    }
-
-    loading.value = true;
     try {
-        // Assume URL base is configured correctly in Supabase or using window.location.origin
-        const redirectTo = `${window.location.origin}/auth/trocar_senha`;
-
-        const { error } = await supabase.auth.resetPasswordForEmail(
-            email.value,
-            {
-                redirectTo: redirectTo,
-            },
-        );
-
-        if (error) throw error;
+        await requestPasswordReset(email.value);
 
         store.setStatusMessage({
             title: "Verifique seu E-mail",
@@ -50,8 +34,6 @@ const handleRecover = async () => {
         showToast(err.message || "Erro ao enviar e-mail de recuperação.", {
             type: "error",
         });
-    } finally {
-        loading.value = false;
     }
 };
 </script>

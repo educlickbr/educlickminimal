@@ -104,13 +104,12 @@ para composables (`useDocentesAcoes` e `useDocentesCadastroApi` incluídos), e
 de validação/estado dos modais e confirmar que componentes compartilhados não
 regrediram fora desta página.
 
-### P1 — hidratação do shell compartilhado
+### P1 — hidratação do shell compartilhado — resolvido localmente
 
-O smoke de navegador encontrou um mismatch já existente no `FullPageMenu`: o
-HTML inicial renderiza usuário convidado, enquanto o cliente hidrata com
-`Martin`. O smoke por URL direta das quatro abas passa, mas a interação por
-clique não deve ser considerada aprovada enquanto esse problema do layout
-compartilhado não for separado e validado.
+O shell agora mantém o primeiro render SSR/client estável e só monta o
+`FullPageMenu` e os controles dependentes da sessão após `sessionReady`, depois
+de `initSession()`. O smoke do calendário também verifica que o console não
+contém `hydration`/`mismatch`; a validação local passou.
 
 ### P1 — contrato de identidade
 
@@ -167,5 +166,69 @@ Também foram confirmados estes pontos:
 - revisão das duas assinaturas de cadastro completo;
 - confirmar callers legados dos fluxos públicos de convite/código;
 - repetir o teste administrativo após qualquer alteração no shell compartilhado;
-- separar e validar o mismatch de hidratação do `FullPageMenu`;
 - validação manual do usuário em produção após commit/push.
+
+## Última passada — 2026-12-03
+
+### Arquitetura e comportamento
+
+- `front_end/app/pages/docentes/index.vue` permanece a orquestradora das quatro
+  abas, dos modais e do painel; não acessa Supabase diretamente.
+- Busca, paginação, mutações, convites, cadastro, avaliação e dashboard ficam
+  nos composables/BFFs; os componentes de aba e modais renderizam e emitem
+  intenções.
+- Os BFFs administrativos resolvem sessão e entidade no servidor. A exceção
+  pública de `curriculos.post` continua isolada no ramo explícito
+  `enviar_proposta`.
+- A identidade de negócio dos docentes permanece `user_expandido.id`.
+
+### Achado corrigido no código local
+
+`server/api/docentes/enviar-convite.post.ts` disparava o webhook do Power
+Automate sem sessão, apesar de ser chamado pelo painel administrativo. O BFF
+agora exige `requireAuthenticatedEntity` antes de aceitar o envio. O endpoint
+`verificar-codigo` continua público de forma intencional para o onboarding do
+docente convidado; ele não é usado como autorização administrativa.
+
+### Migration local preparada
+
+Arquivo: `supabase/migrations/20261203152100_harden_docentes_admin_acl.sql`.
+
+- `aca_get_docentes(uuid,text,integer,integer)` passa a `SECURITY INVOKER`,
+  fixa `search_path` e fica somente para `authenticated`.
+- As duas assinaturas de `aca_criar_docente_completo` permanecem `DEFINER`
+  apenas pela operação transacional que atravessa várias tabelas com RLS;
+  ambas ganham guarda de sessão, papel e entidade e ficam sem `anon`,
+  `service_role` e `PUBLIC`.
+- `aca_gerar_codigo_verificacao` fica somente para `authenticated`.
+- `aca_verificar_codigo` mantém `anon`/`authenticated` por ser onboarding
+  público, mas perde `service_role`.
+- `aca_inserir_proposta_publica` mantém somente `anon`/`authenticated` para o
+  envio público de proposta e perde `service_role`/`PUBLIC`.
+
+Essa migration ainda não foi aplicada no remoto nesta rodada. A consulta MCP
+confirmou que, antes dela, `aca_get_docentes` ainda está `DEFINER` com ACL para
+`PUBLIC`/`anon`/`service_role`; portanto a página só deve ser marcada como
+fechada depois de aplicar e reconferir essa migration.
+
+### Testes executados
+
+- `npm --prefix front_end run typecheck`: aprovado; apenas o aviso conhecido
+  de `addCustomTab` depreciado permaneceu.
+- `git diff --check`: aprovado.
+- `tests/e2e/docentes.admin.smoke.spec.ts`: aprovado isoladamente, cobrindo as
+  quatro abas.
+- `tests/e2e/docentes.admin.real.smoke.spec.ts`: aprovado localmente com RPCs
+  reais e sem respostas `5xx` dos BFFs.
+- A execução paralela inicial do mockado apresentou somente colisão de
+  artefatos (`ENOENT` no trace); a repetição isolada passou.
+- Produção sem sessão: `/docentes` redireciona para login, `/api/docentes/editais`
+  retorna `401` e o dashboard redireciona para login. Localmente, o novo
+  `/api/docentes/enviar-convite` retorna `401` sem sessão.
+
+### Estado para fechamento
+
+A interface está pronta para validação manual, mas o fechamento arquitetural
+fica pendente da aplicação da migration `20261203152100`, da reconferência
+remota de ACL/RLS e do teste manual das quatro abas, incluindo cadastro,
+convite, vínculos, avaliação e currículos.

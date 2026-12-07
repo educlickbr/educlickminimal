@@ -1,69 +1,256 @@
 <script setup lang="ts">
-const scrollTo = (id: string) => {
-    document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
-};
+import { onBeforeUnmount, onMounted, ref } from "vue";
+import { useAppStore } from "~~/stores/app";
+
+const store = useAppStore();
+const mobileOpen = ref(false);
+
+const navLinks = [
+    { id: "dor", label: "O problema" },
+    { id: "core", label: "Como funciona" },
+    { id: "funcionalidades", label: "Funcionalidades" },
+    { id: "diferencial", label: "Diferencial" },
+    { id: "contato", label: "Contato" },
+];
+
+function scrollTo(id: string, focusInput = false) {
+    mobileOpen.value = false;
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.scrollIntoView({ behavior: "smooth" });
+    if (focusInput) {
+        setTimeout(() => {
+            document.getElementById("personName")?.focus();
+        }, 450);
+    }
+}
+
+function scrollTop() {
+    mobileOpen.value = false;
+    window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function onKeydown(event: KeyboardEvent) {
+    if (event.key === "Escape" && mobileOpen.value) {
+        mobileOpen.value = false;
+    }
+}
+
+onMounted(() => {
+    document.addEventListener("keydown", onKeydown);
+});
+
+onBeforeUnmount(() => {
+    document.removeEventListener("keydown", onKeydown);
+});
 </script>
 
 <template>
-    <nav
-        class="fixed top-0 left-0 w-full z-50 flex justify-between items-center px-5 md:px-16 py-4 bg-background/80 backdrop-blur-md border-b border-white/5"
-    >
-        <!-- Logo -->
-        <a href="#" class="flex items-center gap-2.5 hover:opacity-80 transition-opacity">
-            <img
-                src="/educlick_logo.png"
-                alt="Educlick"
-                class="h-8 w-auto"
-            />
-        </a>
+    <header class="ed-landing-header sticky top-0 z-40">
+        <div
+            class="w-full max-w-7xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-3 sm:gap-6"
+        >
+            <!-- Marca -->
+            <div class="flex items-center gap-3 sm:gap-5 min-w-0">
+                <button
+                    type="button"
+                    class="flex items-center gap-2.5 shrink-0 ed-focus-ring rounded cursor-pointer bg-transparent border-0 p-0"
+                    aria-label="Voltar ao topo"
+                    @click="scrollTop"
+                >
+                    <img
+                        src="/educlick_logo.png"
+                        alt="EduClick"
+                        class="ed-logo-img h-7 sm:h-8 w-auto"
+                    />
+                </button>
+                <span
+                    class="hidden xl:inline-flex ed-label-sm uppercase ed-header-tag"
+                >
+                    SISTEMA ACADÊMICO
+                </span>
+            </div>
 
-        <!-- Links desktop -->
-        <div class="hidden md:flex items-center gap-8">
-            <button
-                @click="scrollTo('dor')"
-                class="text-xs font-bold text-secondary hover:text-primary transition-colors uppercase tracking-wider"
+            <!-- Navegação Desktop -->
+            <nav
+                aria-label="Seções da página"
+                class="hidden lg:flex items-center gap-6"
             >
-                O problema
-            </button>
-            <button
-                @click="scrollTo('core')"
-                class="text-xs font-bold text-secondary hover:text-primary transition-colors uppercase tracking-wider"
-            >
-                Como funciona
-            </button>
-            <button
-                @click="scrollTo('funcionalidades')"
-                class="text-xs font-bold text-secondary hover:text-primary transition-colors uppercase tracking-wider"
-            >
-                Funcionalidades
-            </button>
-            <button
-                @click="scrollTo('diferencial')"
-                class="text-xs font-bold text-secondary hover:text-primary transition-colors uppercase tracking-wider"
-            >
-                Diferencial
-            </button>
+                <button
+                    v-for="link in navLinks"
+                    :key="link.id"
+                    type="button"
+                    class="ed-nav-link ed-label-sm uppercase"
+                    @click="scrollTo(link.id)"
+                >
+                    {{ link.label }}
+                </button>
+            </nav>
+
+            <!-- Ações -->
+            <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+                <button
+                    type="button"
+                    class="ed-icon-btn"
+                    :aria-label="
+                        store.isDark
+                            ? 'Alternar para modo claro'
+                            : 'Alternar para modo escuro'
+                    "
+                    :title="store.isDark ? 'Modo claro' : 'Modo escuro'"
+                    @click="store.toggleTheme()"
+                >
+                    <Icon
+                        :name="store.isDark ? 'ph:sun-bold' : 'ph:moon-bold'"
+                        class="w-4 h-4"
+                    />
+                </button>
+
+                <NuxtLink
+                    to="/auth/login"
+                    class="hidden sm:inline-flex items-center justify-center ed-btn-secondary px-3.5 py-2 ed-label-sm uppercase no-underline"
+                >
+                    Entrar
+                </NuxtLink>
+
+                <button
+                    type="button"
+                    class="ed-btn-primary inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 ed-label-sm uppercase"
+                    @click="scrollTo('contato', true)"
+                >
+                    <span>Agendar demo</span>
+                    <Icon
+                        name="ph:arrow-right-bold"
+                        class="w-3.5 h-3.5 hidden sm:inline"
+                    />
+                </button>
+
+                <button
+                    type="button"
+                    class="ed-icon-btn lg:hidden"
+                    :aria-expanded="mobileOpen"
+                    aria-label="Abrir menu de navegação"
+                    @click="mobileOpen = !mobileOpen"
+                >
+                    <Icon
+                        :name="mobileOpen ? 'ph:x-bold' : 'ph:list-bold'"
+                        class="w-4 h-4"
+                    />
+                </button>
+            </div>
         </div>
 
-        <!-- CTA -->
-        <div class="flex items-center gap-3">
-            <NuxtLink
-                to="/auth/login"
-                class="hidden sm:flex text-[11px] font-bold text-secondary hover:text-primary uppercase tracking-wider transition-colors"
-            >
-                Entrar
-            </NuxtLink>
-            <button
-                @click="scrollTo('diferencial')"
-                class="bg-primary text-white text-[11px] font-black uppercase tracking-wider px-5 py-2.5 rounded-lg hover:bg-primary-dark transition-all hover:-translate-y-0.5"
-                style="box-shadow: 3px 3px 0 #4c1d95;"
-            >
-                Agendar demo
-            </button>
-        </div>
-    </nav>
+        <!-- Menu Mobile -->
+        <Transition name="ed-mob-slide">
+            <div v-if="mobileOpen" class="ed-mobile-panel lg:hidden">
+                <nav
+                    aria-label="Navegação mobile"
+                    class="px-4 py-3 flex flex-col gap-1"
+                >
+                    <button
+                        v-for="link in navLinks"
+                        :key="'mob_' + link.id"
+                        type="button"
+                        class="ed-mob-link ed-label-sm uppercase"
+                        @click="scrollTo(link.id)"
+                    >
+                        <span>{{ link.label }}</span>
+                        <Icon
+                            name="ph:arrow-right-bold"
+                            class="w-3.5 h-3.5"
+                            style="color: var(--ed-outline)"
+                        />
+                    </button>
+
+                    <div
+                        class="pt-2 mt-2 border-t flex items-center gap-2"
+                        style="border-color: var(--ed-outline-variant)"
+                    >
+                        <NuxtLink
+                            to="/auth/login"
+                            class="ed-btn-secondary flex-1 py-2.5 text-center ed-label-sm uppercase no-underline"
+                            @click="mobileOpen = false"
+                        >
+                            Entrar
+                        </NuxtLink>
+                        <button
+                            type="button"
+                            class="ed-btn-primary flex-1 py-2.5 ed-label-sm uppercase"
+                            @click="scrollTo('contato', true)"
+                        >
+                            Agendar demo
+                        </button>
+                    </div>
+                </nav>
+            </div>
+        </Transition>
+    </header>
 </template>
 
 <style scoped>
-/* SFC Style */
+.ed-landing-header {
+    background-color: var(--ed-header-bg);
+    border-bottom: 1px solid var(--ed-header-border);
+}
+
+.ed-shell[data-ed-theme="light"] .ed-logo-img {
+    filter: brightness(0.14);
+}
+
+.ed-header-tag {
+    padding-left: 16px;
+    border-left: 1px solid var(--ed-outline-variant);
+    color: var(--ed-on-surface-variant);
+}
+
+.ed-nav-link {
+    background: transparent;
+    border: none;
+    padding: 6px 2px;
+    color: var(--ed-on-surface-variant);
+    cursor: pointer;
+    transition: color 140ms ease-out;
+}
+
+.ed-nav-link:hover {
+    color: var(--ed-secondary);
+}
+
+.ed-mobile-panel {
+    background-color: var(--ed-header-bg);
+    border-top: 1px solid var(--ed-outline-variant);
+    border-bottom: 1px solid var(--ed-header-border);
+}
+
+.ed-mob-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 11px 10px;
+    border-radius: 4px;
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--ed-on-surface);
+    text-align: left;
+    cursor: pointer;
+}
+
+.ed-mob-link:hover {
+    background-color: var(--ed-surface-low);
+    border-color: var(--ed-outline-variant);
+}
+
+.ed-mob-slide-enter-active,
+.ed-mob-slide-leave-active {
+    transition:
+        opacity 150ms ease-out,
+        transform 160ms ease-out;
+}
+
+.ed-mob-slide-enter-from,
+.ed-mob-slide-leave-to {
+    opacity: 0;
+    transform: translateY(-6px);
+}
 </style>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from "vue";
 import type { MatriculasDetalhesContext } from "~/composables/matriculas/useMatriculasDetalhes";
 
 const props = defineProps<{ ctx: MatriculasDetalhesContext }>();
@@ -16,259 +17,340 @@ const {
     formatarResposta,
 } = props.ctx;
 
-function statusBadgeClass(status: string | undefined) {
+function statusVariant(
+    status: string | undefined,
+): "success" | "warning" | "danger" | "neutral" {
     switch (status) {
         case "ativa":
-            return "bg-emerald-500/10 border-emerald-500/20 text-emerald-400";
+            return "success";
         case "inativa":
-            return "bg-div-15 border border-divider text-secondary";
+            return "neutral";
         case "cancelada":
-            return "bg-red-500/10 border-red-500/20 text-red-400";
+            return "danger";
         default:
-            return "bg-amber-500/10 border-amber-500/20 text-amber-400";
+            return "warning";
     }
 }
+
+const modalSubtitle = computed(() => {
+    if (!dados.value) return "";
+    return `${dados.value.matricula?.usuario?.nome_completo || "—"} · ${dados.value.programa?.descricao || "—"}`;
+});
+
+const blocoTabs = computed(() =>
+    (dados.value?.blocos || []).map((b: any, idx: number) => ({
+        key: String(idx),
+        label: String(b.bloco || `Bloco ${idx + 1}`),
+    })),
+);
 </script>
 
 <template>
-    <div v-if="modelValue" class="ds-modal-overlay" @click.self="fechar">
-        <div class="ds-modal-panel max-w-3xl max-h-[85vh]">
-            <div class="ds-modal-accent-bar" />
+    <EdModal
+        :modelValue="modelValue"
+        title="Detalhes da Matrícula"
+        eyebrow="REGISTRO DE MATRÍCULA"
+        :subtitle="modalSubtitle"
+        size="lg"
+        @close="fechar"
+    >
+        <template #eyebrow-extra>
+            <EdStatusPill
+                v-if="dados?.matricula?.status"
+                :label="dados.matricula.status"
+                :variant="statusVariant(dados.matricula?.status)"
+            />
+        </template>
 
-            <!-- Header -->
-            <div class="ds-modal-header">
-                <div class="ds-modal-header-icon">
-                    <Icon name="ph:identification-card-bold" class="w-5 h-5" />
-                </div>
-                <div class="flex flex-col gap-0.5 flex-1">
-                    <h3 class="ds-modal-title">Detalhes da Matrícula</h3>
-                    <p class="ds-modal-subtitle">
-                        <template v-if="dados">
-                            {{
-                                dados.matricula?.usuario?.nome_completo || "—"
-                            }}
-                            ·
-                            {{ dados.programa?.descricao || "—" }}
-                        </template>
-                        <template v-else>Carregando...</template>
-                    </p>
-                </div>
-                <button @click="fechar" class="ds-modal-close-btn">
-                    &times;
-                </button>
-            </div>
+        <!-- Loading -->
+        <div v-if="loading" class="py-12 flex flex-col items-center gap-3">
+            <div class="ed-spinner" />
+            <span
+                class="ed-label-sm uppercase"
+                style="color: var(--ed-on-surface-variant)"
+            >
+                Carregando formulário...
+            </span>
+        </div>
 
-            <!-- Body -->
-            <div class="p-6 overflow-y-auto flex-1">
-                <!-- Loading -->
-                <div
-                    v-if="loading"
-                    class="py-12 flex flex-col items-center gap-3"
-                >
-                    <div
-                        class="w-6 h-6 border-2 border-secondary/10 border-t-primary rounded-full animate-spin"
-                    />
+        <!-- Erro -->
+        <div v-else-if="erro" class="py-12 text-center">
+            <Icon
+                name="ph:warning-circle-bold"
+                class="w-10 h-10 mb-3 mx-auto"
+                style="color: var(--ed-error)"
+            />
+            <p class="text-sm font-semibold" style="color: var(--ed-error)">
+                {{ erro }}
+            </p>
+        </div>
+
+        <!-- Conteúdo -->
+        <template v-else-if="dados">
+            <!-- 01 / Resumo do Aluno -->
+            <section class="flex flex-col gap-3">
+                <div class="ed-section-head">
+                    <h3 class="ed-label-md uppercase">01 / DADOS DA MATRÍCULA</h3>
                     <span
-                        class="text-[10px] font-black text-secondary/50 uppercase tracking-widest"
+                        v-if="dados.programa?.area?.nome_area"
+                        class="ed-label-sm uppercase"
+                        style="color: var(--ed-on-surface-variant)"
                     >
-                        Carregando formulário...
+                        {{ dados.programa.area.nome_area }}
                     </span>
                 </div>
 
-                <!-- Erro -->
-                <div v-else-if="erro" class="py-12 text-center">
-                    <Icon
-                        name="ph:seal-warning-bold"
-                        class="w-10 h-10 text-red-400/40 mb-3 mx-auto"
-                    />
-                    <p class="text-sm font-bold text-red-400">{{ erro }}</p>
+                <div class="ed-summary-grid grid grid-cols-1 sm:grid-cols-3">
+                    <div class="ed-summary-cell">
+                        <span class="ed-field-label ed-label-sm uppercase">
+                            ALUNO
+                        </span>
+                        <span class="text-sm font-semibold">
+                            {{ dados.matricula?.usuario?.nome_completo || "—" }}
+                        </span>
+                        <span
+                            class="text-xs break-all"
+                            style="color: var(--ed-on-surface-variant)"
+                        >
+                            {{ dados.matricula?.usuario?.email || "—" }}
+                        </span>
+                    </div>
+
+                    <div class="ed-summary-cell">
+                        <span class="ed-field-label ed-label-sm uppercase">
+                            PROGRAMA
+                        </span>
+                        <span
+                            class="ed-label-md uppercase"
+                            style="color: var(--ed-secondary)"
+                        >
+                            {{ dados.programa?.descricao || "—" }}
+                        </span>
+                        <span
+                            v-if="
+                                dados.matricula?.turma?.nome_turma ||
+                                dados.turma?.nome_turma
+                            "
+                            class="text-xs"
+                            style="color: var(--ed-on-surface-variant)"
+                        >
+                            {{
+                                dados.matricula?.turma?.nome_turma ||
+                                dados.turma?.nome_turma
+                            }}
+                        </span>
+                    </div>
+
+                    <div class="ed-summary-cell">
+                        <span class="ed-field-label ed-label-sm uppercase">
+                            STATUS
+                        </span>
+                        <div class="mt-1">
+                            <EdStatusPill
+                                :label="dados.matricula?.status || '—'"
+                                :variant="statusVariant(dados.matricula?.status)"
+                            />
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 02 / Respostas do Formulário -->
+            <section class="flex flex-col gap-4">
+                <div class="ed-section-head">
+                    <h3 class="ed-label-md uppercase">
+                        02 / FORMULÁRIO DE MATRÍCULA
+                    </h3>
+                    <span
+                        class="ed-label-sm uppercase"
+                        style="color: var(--ed-on-surface-variant)"
+                    >
+                        {{ dados.blocos?.length || 0 }} BLOCO(S)
+                    </span>
                 </div>
 
-                <!-- Dados da matrícula -->
-                <template v-else-if="dados">
-                    <!-- Info resumo -->
-                    <div
-                        class="flex flex-wrap items-center gap-3 mb-6 p-4 bg-div-15 border border-divider rounded-xl"
-                    >
-                        <div class="flex flex-col gap-1">
-                            <span
-                                class="text-[9px] font-black text-secondary/50 uppercase tracking-widest"
-                            >
-                                Aluno
-                            </span>
-                            <span class="text-xs font-bold text-text">
-                                {{
-                                    dados.matricula?.usuario
-                                        ?.nome_completo || "—"
-                                }}
-                            </span>
-                            <span
-                                class="text-[10px] text-secondary font-bold"
-                            >
-                                {{ dados.matricula?.usuario?.email || "—" }}
-                            </span>
-                        </div>
-                        <div class="flex-1" />
-                        <div class="flex flex-col gap-1 items-end">
-                            <span
-                                class="text-[9px] font-black text-secondary/50 uppercase tracking-widest"
-                            >
-                                Status
-                            </span>
-                            <span
-                                class="text-[10px] font-black uppercase tracking-wider px-3 py-1 rounded border"
-                                :class="
-                                    statusBadgeClass(dados.matricula?.status)
-                                "
-                            >
-                                {{ dados.matricula?.status || "—" }}
-                            </span>
-                        </div>
-                    </div>
+                <template v-if="dados.blocos?.length">
+                    <EdTabs
+                        v-if="dados.blocos.length > 1"
+                        :modelValue="String(activeTab)"
+                        :options="blocoTabs"
+                        ariaLabel="Blocos do formulário"
+                        compact
+                        @update:modelValue="(k) => setActiveTab(Number(k))"
+                    />
 
-                    <!-- Blocos do formulário -->
-                    <template v-if="dados.blocos?.length">
-                        <!-- Tabs dos blocos -->
+                    <template v-for="(bloco, i) in dados.blocos" :key="i">
                         <div
-                            v-if="dados.blocos.length > 1"
-                            class="ds-tabs-nav mb-6 overflow-x-auto scrollbar-hide"
+                            v-show="activeTab === i"
+                            class="grid grid-cols-1 md:grid-cols-2 gap-4"
                         >
-                            <button
-                                v-for="(bloco, i) in dados.blocos"
-                                :key="i"
-                                @click="setActiveTab(Number(i))"
-                                class="ds-tab-btn whitespace-nowrap"
-                                :class="{ 'ds-tab-btn--active': activeTab === i }"
+                            <div
+                                v-for="pergunta in bloco.perguntas"
+                                :key="pergunta.pergunta_id"
+                                class="ed-answer-box"
                             >
-                                {{ bloco.bloco }}
-                            </button>
-                        </div>
-
-                        <!-- Perguntas da aba ativa -->
-                        <template v-for="(bloco, i) in dados.blocos" :key="i">
-                            <div v-show="activeTab === i">
-                                <h4
-                                    class="text-xs font-black uppercase tracking-widest text-primary/80 mb-4 pb-2 border-b border-divider"
+                                <span
+                                    class="ed-field-label ed-label-sm uppercase"
                                 >
-                                    {{ bloco.bloco }}
-                                </h4>
-                                <div
-                                    class="grid grid-cols-1 md:grid-cols-2 gap-4"
+                                    {{ pergunta.label }}
+                                </span>
+
+                                <template
+                                    v-if="isFileOrFoto(pergunta.tipo_pergunta)"
                                 >
                                     <div
-                                        v-for="pergunta in bloco.perguntas"
-                                        :key="pergunta.pergunta_id"
-                                        class="flex flex-col gap-1"
+                                        v-if="fileLinks[pergunta.pergunta_id]"
+                                        class="flex items-center gap-3 mt-1"
                                     >
-                                        <span
-                                            class="text-[9px] font-black text-secondary/50 uppercase tracking-widest"
-                                        >
-                                            {{ pergunta.label }}
-                                        </span>
-
-                                        <!-- File / Foto -->
-                                        <template
+                                        <img
                                             v-if="
-                                                isFileOrFoto(
-                                                    pergunta.tipo_pergunta,
-                                                )
+                                                pergunta.tipo_pergunta ===
+                                                'foto'
                                             "
-                                        >
-                                            <div
-                                                v-if="
-                                                    fileLinks[
-                                                        pergunta.pergunta_id
-                                                    ]
-                                                "
-                                                class="flex items-center gap-3"
-                                            >
-                                                <img
-                                                    v-if="
-                                                        pergunta.tipo_pergunta ===
-                                                        'foto'
-                                                    "
-                                                    :src="
-                                                        fileLinks[
-                                                            pergunta
-                                                                .pergunta_id
-                                                        ]
-                                                    "
-                                                    class="w-12 h-12 rounded-lg border border-divider object-cover"
-                                                />
-                                                <a
-                                                    :href="
-                                                        fileLinks[
-                                                            pergunta
-                                                                .pergunta_id
-                                                        ]
-                                                    "
-                                                    target="_blank"
-                                                    class="text-[10px] font-bold text-primary hover:underline truncate"
-                                                >
-                                                    {{
-                                                        fileNames[
-                                                            pergunta
-                                                                .pergunta_id
-                                                        ] || "Visualizar"
-                                                    }}
-                                                </a>
-                                            </div>
-                                            <span
-                                                v-else
-                                                class="text-[10px] text-secondary/50"
-                                                >Não anexado</span
-                                            >
-                                        </template>
-
-                                        <!-- Texto -->
-                                        <span
-                                            v-else
-                                            class="text-xs font-bold text-text"
+                                            :src="
+                                                fileLinks[pergunta.pergunta_id]
+                                            "
+                                            alt="Anexo"
+                                            class="w-12 h-12 rounded-sm object-cover border"
+                                            style="
+                                                border-color: var(
+                                                    --ed-outline-variant
+                                                );
+                                            "
+                                        />
+                                        <a
+                                            :href="
+                                                fileLinks[pergunta.pergunta_id]
+                                            "
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            class="text-xs font-semibold hover:underline truncate"
+                                            style="color: var(--ed-secondary)"
                                         >
                                             {{
-                                                formatarResposta(
-                                                    dados.respostas?.[
-                                                        pergunta.pergunta_id
-                                                    ],
-                                                )
+                                                fileNames[
+                                                    pergunta.pergunta_id
+                                                ] || "Visualizar anexo"
                                             }}
-                                        </span>
+                                        </a>
                                     </div>
-                                </div>
+                                    <span
+                                        v-else
+                                        class="text-xs"
+                                        style="color: var(--ed-outline)"
+                                    >
+                                        Não anexado
+                                    </span>
+                                </template>
+
+                                <span
+                                    v-else
+                                    class="text-sm font-medium break-words"
+                                >
+                                    {{
+                                        formatarResposta(
+                                            dados.respostas?.[
+                                                pergunta.pergunta_id
+                                            ],
+                                        )
+                                    }}
+                                </span>
                             </div>
-                        </template>
+                        </div>
                     </template>
-
-                    <!-- Sem formulário -->
-                    <div
-                        v-else
-                        class="py-12 text-center"
-                    >
-                        <Icon
-                            name="ph:clipboard-text-light"
-                            class="w-10 h-10 text-secondary/40 mb-3 mx-auto"
-                        />
-                        <p class="text-xs text-secondary/50">
-                            Nenhum formulário configurado para este programa.
-                        </p>
-                    </div>
                 </template>
-            </div>
 
-            <!-- Footer -->
-            <div class="ds-modal-footer">
-                <button @click="fechar" class="ds-btn-cancel">Fechar</button>
-            </div>
-        </div>
-    </div>
+                <div v-else class="ed-empty-form">
+                    <Icon
+                        name="ph:clipboard-text-light"
+                        class="w-8 h-8 mb-2 mx-auto"
+                        style="color: var(--ed-outline)"
+                    />
+                    <p
+                        class="text-xs"
+                        style="color: var(--ed-on-surface-variant)"
+                    >
+                        Nenhum formulário configurado para este programa.
+                    </p>
+                </div>
+            </section>
+        </template>
+
+        <template #footer>
+            <span
+                class="ed-label-sm uppercase"
+                style="color: var(--ed-on-surface-variant)"
+            >
+                EDUCLICK • MATRÍCULAS
+            </span>
+            <button
+                type="button"
+                class="ed-btn-secondary px-5 py-2"
+                @click="fechar"
+            >
+                Fechar
+            </button>
+        </template>
+    </EdModal>
 </template>
 
 <style scoped>
-.scrollbar-hide::-webkit-scrollbar {
-    display: none;
+.ed-section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--ed-outline-variant);
 }
-.scrollbar-hide {
-    -ms-overflow-style: none;
-    scrollbar-width: none;
+
+.ed-summary-grid {
+    border: 1px solid var(--ed-outline-variant);
+    border-radius: 4px;
+    background-color: var(--ed-surface-low);
+    overflow: hidden;
+}
+
+.ed-summary-cell {
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    border-bottom: 1px solid var(--ed-outline-variant);
+}
+
+.ed-summary-cell:last-child {
+    border-bottom: none;
+}
+
+@media (min-width: 640px) {
+    .ed-summary-cell {
+        border-bottom: none;
+        border-right: 1px solid var(--ed-outline-variant);
+    }
+    .ed-summary-cell:last-child {
+        border-right: none;
+    }
+}
+
+.ed-field-label {
+    color: var(--ed-on-surface-variant);
+}
+
+.ed-answer-box {
+    padding: 12px 14px;
+    border: 1px solid var(--ed-outline-variant);
+    border-radius: 4px;
+    background-color: var(--ed-surface-low);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.ed-empty-form {
+    padding: 36px 20px;
+    border: 1px dashed var(--ed-outline-variant);
+    border-radius: 4px;
+    text-align: center;
 }
 </style>

@@ -24,13 +24,13 @@ const form = ref({
 });
 
 const tiposPergunta = [
-    { value: "text", label: "Texto Curto" },
-    { value: "textarea", label: "Texto Longo" },
-    { value: "select", label: "Caixa de Seleção" },
-    { value: "radio", label: "Múltipla Escolha (Opção Única)" },
-    { value: "checkbox", label: "Múltipla Escolha (Múltiplas Opções)" },
-    { value: "data", label: "Data" },
-    { value: "file", label: "Arquivo / Upload" },
+    { value: "text", label: "TEXTO CURTO" },
+    { value: "textarea", label: "TEXTO LONGO" },
+    { value: "select", label: "CAIXA DE SELEÇÃO" },
+    { value: "radio", label: "MÚLTIPLA ESCOLHA (ÚNICA)" },
+    { value: "checkbox", label: "MÚLTIPLA ESCOLHA (MÚLTIPLA)" },
+    { value: "data", label: "DATA" },
+    { value: "file", label: "ARQUIVO / UPLOAD" },
 ];
 
 watch(
@@ -126,140 +126,205 @@ async function salvar() {
 </script>
 
 <template>
-    <div v-if="modelValue" class="ds-modal-overlay" @click.self="fechar">
-        <div class="ds-modal-panel">
-            <div class="ds-modal-accent-bar"></div>
-
-            <div class="ds-modal-header">
-                <div class="ds-modal-header-icon">
-                    <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        width="20"
-                        height="20"
-                        fill="currentColor"
-                        viewBox="0 0 256 256"
-                    >
-                        <path
-                            d="M140,170a12,12,0,1,1-12-12A12,12,0,0,1,140,170ZM128,72c-22.06,0-40,16.15-40,36v4a8,8,0,0,0,16,0v-4c0-11,10.77-20,24-20s24,9,24,20-10.77,20-24,20a8,8,0,0,0-8,8v8a8,8,0,0,0,16,0v-.72c18.24-3.35,32-17.9,32-35.28C168,88.15,150.06,72,128,72Zm104,56A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z"
-                        />
-                    </svg>
-                </div>
-                <div class="flex flex-col gap-0.5 flex-1">
-                    <h3 class="ds-modal-title">
-                        {{ isEdit ? "Editar Pergunta" : "Nova Pergunta" }}
-                    </h3>
-                    <p class="ds-modal-subtitle">
-                        Configure este campo para seu formulário
-                    </p>
-                </div>
-                <button @click="fechar" class="ds-modal-close-btn">&times;</button>
-            </div>
-
-            <div class="p-6 flex flex-col gap-4">
-                <BaseField
+    <EdModal
+        :modelValue="modelValue"
+        :title="isEdit ? 'Editar Pergunta' : 'Nova Pergunta'"
+        eyebrow="BANCO DE PERGUNTAS"
+        subtitle="Configure este campo para reutilizar nos formulários."
+        size="md"
+        @close="fechar"
+    >
+        <div class="flex flex-col gap-4">
+            <label class="ed-field-group">
+                <span class="ed-field-label ed-label-sm uppercase">
+                    TÍTULO / LABEL DA PERGUNTA *
+                </span>
+                <input
                     v-model="form.label"
-                    label="Título/Label da Pergunta"
-                    required
+                    type="text"
                     placeholder="Ex: Qual o seu nome completo?"
+                    class="ed-input"
                     @blur="autoFillNomeInterno"
                 />
+            </label>
 
-                <div class="grid grid-cols-2 gap-4">
-                    <BaseField
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <label class="ed-field-group">
+                    <span class="ed-field-label ed-label-sm uppercase">
+                        NOME INTERNO (ÚNICO) *
+                    </span>
+                    <input
                         v-model="form.nome_interno"
-                        label="Nome Interno (Único)"
-                        required
+                        type="text"
                         placeholder="Ex: nome_completo"
+                        class="ed-input ed-input--mono"
                     />
-                    <BaseField
+                </label>
+
+                <div class="ed-field-group">
+                    <span class="ed-field-label ed-label-sm uppercase">
+                        TIPO DE RESPOSTA *
+                    </span>
+                    <EdDropdown
                         v-model="form.tipo_pergunta"
-                        label="Tipo de Resposta"
-                        required
-                        type="select"
-                        empty-label="Selecione o tipo"
                         :options="tiposPergunta"
+                        aria-label="Tipo de resposta"
+                        variant="outlined"
                     />
-                </div>
-
-                <BaseField
-                    v-model="form.placeholder"
-                    label="Placeholder (Texto de Ajuda)"
-                    placeholder="Ex: Digite igual consta no RG..."
-                />
-
-                <!-- Options Configuration -->
-                <div
-                    v-if="
-                        ['select', 'radio', 'checkbox'].includes(
-                            form.tipo_pergunta,
-                        )
-                    "
-                    class="bg-primary/5 border border-primary/20 p-4 rounded-xl"
-                >
-                    <div class="flex items-center justify-between mb-3">
-                        <label class="block text-xs font-bold text-primary"
-                            >Opções da Lista</label
-                        >
-                        <button
-                            @click="addOption"
-                            type="button"
-                            class="text-[10px] uppercase font-black bg-primary/20 text-primary px-2 py-1 rounded hover:bg-primary/30 transition-colors"
-                        >
-                            + Adicionar Opção
-                        </button>
-                    </div>
-                    <div
-                        v-if="form.opcoes.length === 0"
-                        class="text-xs text-secondary italic text-center py-2"
-                    >
-                        Nenhuma opção adicionada.
-                    </div>
-                    <div
-                        v-else
-                        class="flex flex-col gap-2 max-h-[150px] overflow-y-auto pr-1"
-                    >
-                        <div
-                            v-for="(opt, idx) in form.opcoes"
-                            :key="idx"
-                            class="flex items-center gap-2"
-                        >
-                            <div class="flex-1">
-                                <BaseField
-                                    v-model="form.opcoes[idx]"
-                                    placeholder="Opção (ex: Sim)"
-                                />
-                            </div>
-                            <button
-                                @click="removeOption(idx)"
-                                type="button"
-                                class="text-red-400 hover:text-red-300 w-8 h-8 flex-shrink-0 flex items-center justify-center bg-red-400/10 rounded"
-                            >
-                                &times;
-                            </button>
-                        </div>
-                    </div>
                 </div>
             </div>
 
-            <div class="ds-modal-footer">
-                <button @click="fechar" class="ds-btn-cancel">
+            <label class="ed-field-group">
+                <span class="ed-field-label ed-label-sm uppercase">
+                    PLACEHOLDER (TEXTO DE AJUDA)
+                </span>
+                <input
+                    v-model="form.placeholder"
+                    type="text"
+                    placeholder="Ex: Digite igual consta no RG..."
+                    class="ed-input"
+                />
+            </label>
+
+            <!-- Opções para select / radio / checkbox -->
+            <div
+                v-if="
+                    ['select', 'radio', 'checkbox'].includes(form.tipo_pergunta)
+                "
+                class="ed-options-box"
+            >
+                <div class="flex items-center justify-between gap-2 mb-3">
+                    <span
+                        class="ed-label-sm uppercase"
+                        style="color: var(--ed-secondary)"
+                    >
+                        OPÇÕES DA LISTA
+                    </span>
+                    <button
+                        type="button"
+                        class="ed-add-opt-btn ed-label-sm uppercase"
+                        @click="addOption"
+                    >
+                        + Adicionar Opção
+                    </button>
+                </div>
+
+                <div
+                    v-if="form.opcoes.length === 0"
+                    class="text-xs text-center py-3"
+                    style="color: var(--ed-on-surface-variant)"
+                >
+                    Nenhuma opção adicionada.
+                </div>
+
+                <div
+                    v-else
+                    class="flex flex-col gap-2 max-h-[160px] overflow-y-auto ed-scrollbar pr-1"
+                >
+                    <div
+                        v-for="(_, idx) in form.opcoes"
+                        :key="idx"
+                        class="flex items-center gap-2"
+                    >
+                        <input
+                            v-model="form.opcoes[idx]"
+                            type="text"
+                            placeholder="Opção (ex: Sim)"
+                            class="ed-input flex-1"
+                        />
+                        <button
+                            type="button"
+                            class="ed-icon-btn ed-remove-opt-btn shrink-0"
+                            aria-label="Remover opção"
+                            @click="removeOption(idx)"
+                        >
+                            <Icon name="ph:x-bold" class="w-3.5 h-3.5" />
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <template #footer>
+            <div class="flex items-center justify-end gap-2.5 w-full">
+                <button
+                    type="button"
+                    class="ed-btn-secondary px-4 py-2"
+                    @click="fechar"
+                >
                     Cancelar
                 </button>
                 <button
-                    @click="salvar"
-                    class="ds-btn-save"
+                    type="button"
+                    class="ed-btn-primary px-5 py-2"
                     :disabled="loading"
+                    @click="salvar"
                 >
                     {{ loading ? "Salvando..." : "Salvar Pergunta" }}
                 </button>
             </div>
-        </div>
-    </div>
+        </template>
+    </EdModal>
 </template>
 
 <style scoped>
-/* Modals via .ds-modal-* global — único ajuste: largura maior que o padrão */
-.ds-modal-panel {
-    max-width: 640px;
+.ed-field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.ed-field-label {
+    color: var(--ed-on-surface-variant);
+}
+
+.ed-input {
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 4px;
+    border: 1px solid var(--ed-outline-variant) !important;
+    background-color: var(--ed-surface-lowest) !important;
+    color: var(--ed-on-surface) !important;
+    font-family: var(--ed-font-body);
+    font-size: 14px;
+    line-height: 20px;
+}
+
+.ed-input--mono {
+    font-family: var(--ed-font-mono);
+    font-size: 13px;
+}
+
+.ed-input:focus {
+    border-color: var(--ed-border-strong) !important;
+    outline: none !important;
+}
+
+.ed-options-box {
+    padding: 14px;
+    border: 1px solid var(--ed-outline-variant);
+    border-radius: 4px;
+    background-color: var(--ed-surface-low);
+}
+
+.ed-add-opt-btn {
+    padding: 4px 10px;
+    border-radius: 2px;
+    border: 1px solid var(--ed-border-strong);
+    background-color: var(--ed-surface-lowest);
+    color: var(--ed-on-surface);
+    cursor: pointer;
+    transition: background-color 100ms ease-out, color 100ms ease-out;
+}
+
+.ed-add-opt-btn:hover {
+    background-color: var(--ed-primary);
+    color: var(--ed-on-primary);
+}
+
+.ed-remove-opt-btn:hover {
+    border-color: var(--ed-error);
+    color: var(--ed-error);
+    background-color: var(--ed-error-container);
 }
 </style>

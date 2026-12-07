@@ -38,7 +38,10 @@ function requestedEntityId(event: Parameters<typeof getQuery>[0]): string | unde
  * tenant de educlick.com.br para outro UUID. Em localhost, a query/env são
  * overrides explícitos para testes locais.
  */
-export async function resolvePublicCatalogEntity(event: Parameters<typeof getQuery>[0]): Promise<string> {
+export async function resolvePublicCatalogEntity(
+  event: Parameters<typeof getQuery>[0],
+  options: { publicOnly?: boolean } = {},
+): Promise<string> {
   const url = getRequestURL(event);
   const host = normalizeHost(getRequestHost(event) || url.hostname || "");
   const requestedId = requestedEntityId(event);
@@ -47,10 +50,10 @@ export async function resolvePublicCatalogEntity(event: Parameters<typeof getQue
   const fallbackId = String(config.fallbackEntidadeId || "").trim();
   const client = await serverSupabaseClient(event);
   const user = await serverSupabaseUser(event);
-  const resolverByDomain = user
+  const resolverByDomain = user && !options.publicOnly
     ? "app_resolver_entidade_por_dominio_auth"
     : "app_resolver_entidade_por_dominio";
-  const resolverById = user
+  const resolverById = user && !options.publicOnly
     ? "app_resolver_entidade_por_id_auth"
     : "app_resolver_entidade_por_id";
 

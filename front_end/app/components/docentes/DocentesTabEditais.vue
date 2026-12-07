@@ -23,160 +23,234 @@ function formatDate(d: string) {
 </script>
 
 <template>
-    <div class="flex flex-col h-full">
-        <!-- Header -->
-        <div class="flex items-center justify-between mb-4 shrink-0">
-            <span class="text-[10px] font-black text-secondary/60 uppercase tracking-widest">
-                Editais de Seleção
-            </span>
+    <div class="flex flex-col gap-5">
+        <!-- Toolbar / Section Header -->
+        <div
+            class="flex items-center justify-between gap-3 pb-3 border-b flex-wrap"
+            style="border-color: var(--ed-outline-variant)"
+        >
+            <div class="flex items-center gap-3 flex-wrap">
+                <span
+                    class="ed-label-md uppercase"
+                    style="color: var(--ed-on-surface-variant)"
+                >
+                    Editais de Seleção
+                </span>
+                <span
+                    class="ed-label-sm uppercase tabular-nums"
+                    style="color: var(--ed-on-surface-variant)"
+                >
+                    {{ ctx.editais.value.length }} EDITAL(IS)
+                </span>
+            </div>
+
             <button
+                type="button"
+                class="ed-btn-primary inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm"
                 @click="emit('novo-edital')"
-                class="ds-btn-primary"
             >
                 <Icon name="ph:plus-bold" class="w-3.5 h-3.5" />
-                Novo Edital
+                <span>Novo Edital</span>
             </button>
         </div>
 
-        <!-- Conteúdo scrollável -->
-        <div class="flex-1 overflow-y-auto custom-scrollbar -mx-1 px-1 space-y-3">
-
-            <!-- Loading -->
-            <div
-                v-if="ctx.loading.value"
-                class="flex items-center justify-center py-16"
+        <!-- Loading -->
+        <div
+            v-if="ctx.loading.value"
+            class="py-16 flex flex-col items-center justify-center gap-3"
+        >
+            <div class="ed-spinner" />
+            <span
+                class="ed-label-sm uppercase"
+                style="color: var(--ed-on-surface-variant)"
             >
-                <div class="w-8 h-8 border-2 border-secondary/10 border-t-primary rounded-full animate-spin" />
-            </div>
+                Carregando editais...
+            </span>
+        </div>
 
-            <!-- Empty -->
-            <div
-                v-else-if="ctx.editais.value.length === 0"
-                class="empty-state"
+        <!-- Empty -->
+        <div
+            v-else-if="ctx.editais.value.length === 0"
+            class="ed-empty-box"
+        >
+            <Icon
+                name="ph:clipboard-text-bold"
+                class="w-9 h-9 mb-3"
+                style="color: var(--ed-outline)"
+            />
+            <p class="text-base font-semibold">Nenhum edital criado</p>
+            <p
+                class="ed-label-sm uppercase mt-1"
+                style="color: var(--ed-on-surface-variant)"
             >
-                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" class="mb-3 text-secondary/40">
-                    <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-                </svg>
-                <p class="text-sm font-bold text-secondary/60">Nenhum edital criado</p>
-                <p class="text-[10px] font-bold text-secondary/40 mt-1 uppercase tracking-widest">Crie editais para selecionar novos docentes</p>
-                <button
-                    @click="emit('novo-edital')"
-                    class="mt-5 px-5 py-2.5 rounded-lg text-[10px] font-black uppercase tracking-widest bg-primary/10 border border-primary/20 text-primary hover:bg-primary/20 transition-all"
+                Crie editais para selecionar novos docentes
+            </p>
+            <button
+                type="button"
+                class="ed-btn-primary mt-5 inline-flex items-center gap-2 px-5 py-2.5"
+                @click="emit('novo-edital')"
+            >
+                <Icon name="ph:plus-bold" class="w-4 h-4" />
+                <span>Criar Primeiro Edital</span>
+            </button>
+        </div>
+
+        <!-- Grid -->
+        <div v-else class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <article
+                v-for="edital in ctx.editais.value"
+                :key="edital.id"
+                class="ed-card"
+            >
+                <header
+                    class="flex items-start justify-between gap-3 pb-3 border-b"
+                    style="border-color: var(--ed-outline-variant)"
                 >
-                    Criar Primeiro Edital
-                </button>
-            </div>
-
-            <!-- Cards -->
-            <template v-else>
-                <div
-                    v-for="edital in ctx.editais.value"
-                    :key="edital.id"
-                    class="card-item"
-                >
-                    <div class="flex items-start justify-between gap-4">
-                        <div class="flex flex-col gap-1 flex-1 min-w-0">
-                            <div class="flex items-center gap-2">
-                                <h4 class="text-sm font-bold text-text truncate">
-                                    {{ edital.nome }}
-                                </h4>
-                                <span
-                                    class="px-2 py-0.5 rounded text-[8px] font-black uppercase tracking-wider border"
-                                    :class="
-                                        edital.status === 'ativo'
-                                            ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400'
-                                            : 'bg-div-15 border border-divider text-secondary'
-                                    "
-                                >
-                                    {{ edital.status === 'ativo' ? '● Ativo' : '○ Inativo' }}
-                                </span>
-                            </div>
-
-                            <p v-if="edital.descricao" class="text-xs text-secondary/60 line-clamp-2">
-                                {{ edital.descricao }}
-                            </p>
-
-                            <div class="flex items-center gap-4 mt-1">
-                                <span class="text-[10px] text-secondary/50 font-bold uppercase tracking-wider flex items-center gap-1">
-                                    <Icon name="ph:calendar-light" class="w-3 h-3" />
-                                    {{ formatDate(edital.data_ini) }} — {{ formatDate(edital.data_fim) }}
-                                </span>
-                                <span class="text-[10px] text-primary font-bold flex items-center gap-1">
-                                    <Icon name="ph:users-light" class="w-3 h-3" />
-                                    {{ edital.qtd_inscricoes }} inscrição(ões)
-                                </span>
-                            </div>
+                    <div class="flex items-start gap-3 min-w-0 flex-1">
+                        <div class="ed-card-icon">
+                            <Icon name="ph:clipboard-text-bold" class="w-4 h-4" />
                         </div>
-
-                        <div class="flex items-center gap-2 shrink-0">
-                            <button
-                                @click="emit('editar-edital', edital)"
-                                class="card-btn-icon"
-                                title="Editar"
-                            >
-                                <Icon name="ph:pencil-light" class="w-4 h-4" />
-                            </button>
-                            <button
-                                @click="handleExcluir(edital.id)"
-                                class="card-btn-icon"
-                                title="Excluir"
-                            >
-                                <Icon name="ph:trash-light" class="w-4 h-4" />
-                            </button>
+                        <div class="flex flex-col gap-1.5 min-w-0 flex-1">
+                            <h3 class="text-base font-semibold leading-snug truncate">
+                                {{ edital.nome }}
+                            </h3>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <EdStatusPill
+                                    :label="
+                                        edital.status === 'ativo'
+                                            ? 'Ativo'
+                                            : 'Inativo'
+                                    "
+                                    :variant="
+                                        edital.status === 'ativo'
+                                            ? 'success'
+                                            : 'neutral'
+                                    "
+                                />
+                            </div>
                         </div>
                     </div>
-                </div>
-            </template>
+
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button
+                            type="button"
+                            class="ed-mini-btn"
+                            title="Editar"
+                            aria-label="Editar edital"
+                            @click="emit('editar-edital', edital)"
+                        >
+                            <Icon name="ph:pencil-simple-bold" class="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                            type="button"
+                            class="ed-mini-btn ed-mini-btn--danger"
+                            title="Excluir"
+                            aria-label="Excluir edital"
+                            @click="handleExcluir(edital.id)"
+                        >
+                            <Icon name="ph:trash-bold" class="w-3.5 h-3.5" />
+                        </button>
+                    </div>
+                </header>
+
+                <p
+                    v-if="edital.descricao"
+                    class="text-xs leading-relaxed line-clamp-2"
+                    style="color: var(--ed-on-surface-variant)"
+                >
+                    {{ edital.descricao }}
+                </p>
+
+                <footer
+                    class="flex items-center justify-between gap-3 flex-wrap pt-1"
+                >
+                    <span
+                        class="ed-label-sm uppercase tabular-nums inline-flex items-center gap-1.5"
+                        style="color: var(--ed-on-surface-variant)"
+                    >
+                        <Icon name="ph:calendar-bold" class="w-3.5 h-3.5 shrink-0" />
+                        {{ formatDate(edital.data_ini) }} —
+                        {{ formatDate(edital.data_fim) }}
+                    </span>
+
+                    <span
+                        class="ed-label-sm uppercase tabular-nums inline-flex items-center gap-1.5"
+                        style="color: var(--ed-secondary)"
+                    >
+                        <Icon name="ph:users-bold" class="w-3.5 h-3.5 shrink-0" />
+                        {{ edital.qtd_inscricoes }} inscrição(ões)
+                    </span>
+                </footer>
+            </article>
         </div>
     </div>
 </template>
 
 <style scoped>
-/* ── Empty state ──────────────────────────────────── */
-.empty-state {
+.ed-empty-box {
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: 5rem 2rem;
-    background: var(--color-secondary-surface);
-    border: 2px dashed var(--color-divider);
-    border-radius: 1rem;
+    padding: 56px 24px;
+    border: 1px dashed var(--ed-outline-variant);
+    border-radius: 4px;
+    background-color: var(--ed-card-bg);
     text-align: center;
 }
 
-/* ── Card ──────────────────────────────────────────── */
-.card-item {
-    background: var(--color-secondary-surface);
-    border: 1px solid var(--color-divider);
-    border-radius: 14px;
-    padding: 14px 16px;
-    transition: all 0.15s ease;
+.ed-card {
+    background-color: var(--ed-card-bg);
+    border: 1px solid var(--ed-outline-variant);
+    border-radius: 4px;
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    transition: border-color 100ms ease-out;
 }
-.card-item:hover {
-    border-color: rgba(139,92,246,0.3);
-    background: var(--color-secondary-surface-hover);
-    transform: translateX(2px);
+
+.ed-card:hover {
+    border-color: var(--ed-on-surface);
 }
-.card-btn-icon {
-    width: 32px;
-    height: 32px;
-    border-radius: 8px;
-    border: none;
-    background: transparent;
-    color: var(--color-secondary);
+
+.ed-card-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 2px;
+    border: 1px solid var(--ed-outline-variant);
+    background-color: var(--ed-secondary-container);
+    color: var(--ed-on-secondary-container);
     display: flex;
     align-items: center;
     justify-content: center;
-    cursor: pointer;
-    transition: all 0.15s;
-}
-.card-btn-icon:hover {
-    background: var(--color-secondary-surface-hover);
-    color: var(--color-text);
+    flex-shrink: 0;
 }
 
-/* ── Scrollbar ────────────────────────────────────── */
-.custom-scrollbar::-webkit-scrollbar { width: 4px; }
-.custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(139,92,246,0.12); border-radius: 4px; }
+.ed-mini-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 2px;
+    border: 1px solid var(--ed-outline-variant);
+    background-color: var(--ed-surface-lowest);
+    color: var(--ed-on-surface-variant);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: border-color 100ms ease-out, color 100ms ease-out,
+        background-color 100ms ease-out;
+}
+
+.ed-mini-btn:hover {
+    border-color: var(--ed-on-surface);
+    color: var(--ed-on-surface);
+    background-color: var(--ed-surface-container);
+}
+
+.ed-mini-btn--danger:hover {
+    border-color: var(--ed-error);
+    color: var(--ed-error);
+    background-color: var(--ed-error-container);
+}
 </style>

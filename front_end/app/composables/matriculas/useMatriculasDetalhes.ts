@@ -22,11 +22,16 @@ export function useMatriculasDetalhes() {
         const idsParaBuscar: { key: string; id_arquivo: string }[] = [];
         for (const pergunta of res.perguntas || []) {
             const pid = pergunta.pergunta_id;
-            const arquivoKey = pid + "_id_arquivo";
-            if (res.respostas?.[arquivoKey]) {
+            const entry = res.respostas?.[pid];
+            const idArquivo =
+                (entry && typeof entry === "object"
+                    ? entry.id_arquivo
+                    : null) || res.respostas?.[pid + "_id_arquivo"];
+
+            if (idArquivo) {
                 idsParaBuscar.push({
                     key: pid,
-                    id_arquivo: res.respostas[arquivoKey],
+                    id_arquivo: idArquivo,
                 });
             }
         }
@@ -83,7 +88,15 @@ export function useMatriculasDetalhes() {
 
     function formatarResposta(valor: any) {
         if (valor === null || valor === undefined || valor === "") return "—";
-        return String(valor);
+        const raw =
+            typeof valor === "object" && !Array.isArray(valor)
+                ? valor.resposta
+                : valor;
+        if (raw === null || raw === undefined || raw === "") return "—";
+        if (Array.isArray(raw)) {
+            return raw.length ? raw.join(", ") : "—";
+        }
+        return String(raw);
     }
 
     return {

@@ -20,6 +20,28 @@ export function useMeusProcessos() {
 
   const totalPaginas = computed(() => Math.ceil(total.value / LIMITE));
 
+  const paginasVisiveis = computed(() => {
+    const totalDePaginas = totalPaginas.value;
+    if (totalDePaginas <= 7) {
+      return Array.from({ length: totalDePaginas }, (_, i) => i + 1);
+    }
+
+    const paginas = new Set<number>();
+    for (let i = 1; i <= 3; i++) paginas.add(i);
+    for (let i = totalDePaginas - 1; i <= totalDePaginas; i++) paginas.add(i);
+    for (let i = pagina.value - 1; i <= pagina.value + 1; i++) {
+      if (i >= 1 && i <= totalDePaginas) paginas.add(i);
+    }
+
+    const ordenadas = [...paginas].sort((a, b) => a - b);
+    const resultado: number[] = [];
+    for (let i = 0; i < ordenadas.length; i++) {
+      if (i > 0 && ordenadas[i]! - ordenadas[i - 1]! > 1) resultado.push(-1);
+      resultado.push(ordenadas[i]!);
+    }
+    return resultado;
+  });
+
   async function fetchInscricoes(p?: number) {
     if (p !== undefined) pagina.value = p;
     isLoading.value = true;
@@ -44,6 +66,11 @@ export function useMeusProcessos() {
     fetchInscricoes(p);
   }
 
+  function irParaMatricula(inscricao: any) {
+    if (!inscricao?.id_programa) return;
+    void navigateTo(`/form/matricula/estudante/0/${inscricao.id_programa}`);
+  }
+
   /** "26Is" → "2026 · 1º Semestre" */
   function formatarAnoSemestre(raw: string | null): string {
     if (!raw) return "";
@@ -66,8 +93,10 @@ export function useMeusProcessos() {
     pagina,
     total,
     totalPaginas,
+    paginasVisiveis,
     fetchInscricoes,
     irParaPagina,
+    irParaMatricula,
     formatarAnoSemestre,
     formatarData,
   };

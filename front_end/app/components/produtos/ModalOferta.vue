@@ -1,293 +1,6 @@
-<template>
-    <div class="ds-modal-overlay" @click.self="$emit('close')">
-        <div class="ds-modal-panel max-w-xl">
-            <div class="ds-modal-accent-bar" />
-
-            <!-- Header -->
-            <div class="ds-modal-header">
-                <div class="ds-modal-header-icon text-primary">
-                    <Icon name="ph:currency-dollar-bold" class="w-5 h-5" />
-                </div>
-                <div class="flex flex-col gap-0.5 flex-1">
-                    <h3 class="ds-modal-title">
-                        {{ oferta ? "Editar Oferta" : "Nova Oferta" }}
-                    </h3>
-                    <p class="ds-modal-subtitle">
-                        {{
-                            oferta
-                                ? "Altere os dados da oferta"
-                                : "Configure preço, parcelamento e vigência"
-                        }}
-                    </p>
-                </div>
-                <button class="ds-modal-close-btn" @click="$emit('close')">
-                    &times;
-                </button>
-            </div>
-
-            <!-- Form Body -->
-            <div class="p-6 flex flex-col gap-5 overflow-y-auto max-h-[75vh]">
-                <div v-if="errorMessage" class="p-3 bg-red-500/10 border border-red-500/20 text-red-400 rounded-xl text-xs font-bold">
-                    {{ errorMessage }}
-                </div>
-
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <BaseField
-                        v-model="form.slug"
-                        label="Slug"
-                        required
-                        placeholder="promocao-relampago"
-                    />
-                    <BaseField
-                        v-model="form.nome_curto"
-                        label="Nome Curto"
-                        placeholder="Black Friday 2026"
-                        @input="autoSlug"
-                    />
-                </div>
-
-                <BaseField
-                    v-model="valorReais"
-                    label="Valor (R$)"
-                    required
-                    placeholder="0 = Grátis | 399,00 = R$ 399,00"
-                    @input="onValorInput"
-                />
-
-                <div class="flex flex-col gap-2">
-                    <label class="text-[10px] font-black text-secondary/60 uppercase tracking-widest px-1">
-                        Tipo de Pagamento
-                    </label>
-                    <div class="grid grid-cols-2 gap-3">
-                        <button
-                            type="button"
-                            :class="[
-                                'toggle-card',
-                                {
-                                    'toggle-card--active':
-                                        form.tipo_pagamento === 'unico',
-                                },
-                            ]"
-                            @click="form.tipo_pagamento = 'unico'"
-                        >
-                            <Icon name="ph:credit-card-bold" class="w-4 h-4 text-primary" />
-                            <span class="text-[10px] font-black uppercase tracking-wider text-text">Pagamento Único</span>
-                        </button>
-                        <button
-                            type="button"
-                            :class="[
-                                'toggle-card',
-                                {
-                                    'toggle-card--active':
-                                        form.tipo_pagamento === 'recorrente',
-                                },
-                            ]"
-                            @click="form.tipo_pagamento = 'recorrente'"
-                        >
-                            <Icon name="ph:arrows-clockwise-bold" class="w-4 h-4 text-primary" />
-                            <span class="text-[10px] font-black uppercase tracking-wider text-text">Recorrente</span>
-                        </button>
-                    </div>
-                </div>
-
-                <div v-if="form.tipo_pagamento === 'unico'">
-                    <BaseSelect
-                        v-model="form.parcelamento_maximo"
-                        label="Parcelamento Máximo"
-                        :options="[
-                            { id: 1, nome: 'À vista' },
-                            { id: 2, nome: '2x' },
-                            { id: 3, nome: '3x' },
-                            { id: 4, nome: '4x' },
-                            { id: 6, nome: '6x' },
-                            { id: 12, nome: '12x' },
-                        ]"
-                    />
-                </div>
-
-                <div
-                    v-if="form.tipo_pagamento === 'recorrente'"
-                    class="grid grid-cols-1 md:grid-cols-2 gap-4"
-                >
-                    <BaseSelect
-                        v-model="form.recorrencia_periodo"
-                        label="Período"
-                        :options="[
-                            { id: 'mensal', nome: 'Mensal' },
-                            { id: 'anual', nome: 'Anual' },
-                        ]"
-                    />
-                    <BaseSelect
-                        v-model="form.recorrencia_intervalo"
-                        label="Intervalo"
-                        :options="[
-                            { id: 1, nome: 'A cada 1' },
-                            { id: 3, nome: 'A cada 3' },
-                            { id: 6, nome: 'A cada 6' },
-                            { id: 12, nome: 'A cada 12' },
-                        ]"
-                    />
-                </div>
-
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <BaseField
-                        v-model="form.disponivel_a_partir_de"
-                        label="Disponível a partir de"
-                        type="datetime-local"
-                    />
-                    <BaseField
-                        v-model="form.disponivel_ate"
-                        label="Disponível até"
-                        type="datetime-local"
-                    />
-                </div>
-
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
-                    <BaseSelect
-                        v-model="form.visibilidade"
-                        label="Visibilidade"
-                        :options="[
-                            { id: 'publica', nome: 'Pública' },
-                            { id: 'oculta', nome: 'Oculta (link direto)' },
-                        ]"
-                    />
-                    <div class="flex items-center gap-3 p-3 bg-div-15 border border-divider rounded-xl mt-4">
-                        <input
-                            v-model="form.is_ativa"
-                            type="checkbox"
-                            id="chk-oferta-ativa"
-                            class="accent-primary w-4 h-4 cursor-pointer"
-                        />
-                        <label for="chk-oferta-ativa" class="text-xs font-bold text-text cursor-pointer select-none">
-                            Oferta ativa
-                        </label>
-                    </div>
-                </div>
-
-                <div class="flex items-center gap-3 p-3 bg-div-15 border border-divider rounded-xl">
-                    <input
-                        v-model="form.exige_elegibilidade"
-                        type="checkbox"
-                        id="chk-elegivel"
-                        class="accent-primary w-4 h-4 cursor-pointer"
-                        @change="carregarElegiveis"
-                    />
-                    <label for="chk-elegivel" class="text-xs font-bold text-text cursor-pointer select-none">
-                        Exige elegibilidade (só CPFs autorizados)
-                    </label>
-                </div>
-
-                <div v-if="form.exige_elegibilidade" class="p-4 bg-div-15 border border-divider rounded-xl flex flex-col gap-3">
-                    <div class="flex items-center justify-between">
-                        <span class="text-[10px] font-black uppercase tracking-widest text-secondary/60">
-                            Autorizados ({{ elegiveis.length }})
-                        </span>
-                        <button
-                            v-if="!showAddElegivel"
-                            class="text-[10px] font-black uppercase tracking-wider text-primary hover:underline"
-                            @click="showAddElegivel = true"
-                        >
-                            + Adicionar
-                        </button>
-                    </div>
-
-                    <div
-                        v-if="showAddElegivel"
-                        class="flex flex-col gap-2 p-3 bg-secondary-surface rounded-xl border border-divider"
-                    >
-                        <BaseField
-                            v-model="novoCpf"
-                            placeholder="CPF * (só números)"
-                        />
-                        <div class="flex gap-2 justify-end">
-                            <button
-                                class="text-[10px] font-bold text-secondary/60 hover:text-text px-3 py-1.5"
-                                @click="
-                                    showAddElegivel = false;
-                                    novoCpf = '';
-                                "
-                            >
-                                Cancelar
-                            </button>
-                            <button
-                                class="ds-btn-save !px-3 !py-1.5 !text-[10px]"
-                                :disabled="!novoCpf.trim()"
-                                @click="adicionarElegivel"
-                            >
-                                Salvar
-                            </button>
-                        </div>
-                    </div>
-
-                    <div
-                        v-if="carregandoElegiveis"
-                        class="flex justify-center py-3"
-                    >
-                        <div
-                            class="w-4 h-4 border-2 border-secondary/10 border-t-primary rounded-full animate-spin"
-                        />
-                    </div>
-
-                    <div
-                        v-for="eleg in elegiveis"
-                        :key="eleg.id"
-                        class="flex items-center justify-between py-2 px-3 rounded-lg bg-secondary-surface border border-divider"
-                    >
-                        <div class="flex items-center gap-2">
-                            <span class="text-xs font-mono font-bold text-text">{{
-                                eleg.cpf
-                            }}</span>
-                            <span
-                                v-if="eleg.utilizado_em"
-                                class="px-2 py-0.5 rounded text-[8px] font-black uppercase tracking-wider bg-div-30 border border-divider text-secondary"
-                                >Usado</span
-                            >
-                        </div>
-                        <button
-                            class="text-[10px] text-red-500/60 hover:text-red-500 font-bold"
-                            @click="removerElegivel(eleg.id)"
-                        >
-                            &times;
-                        </button>
-                    </div>
-
-                    <div
-                        v-if="elegiveis.length === 0 && !carregandoElegiveis"
-                        class="text-[10px] font-bold text-secondary/40 text-center py-2"
-                    >
-                        Nenhum CPF autorizado.
-                    </div>
-                </div>
-            </div>
-
-            <!-- Footer -->
-            <div class="ds-modal-footer">
-                <button class="ds-btn-cancel" @click="$emit('close')">
-                    Cancelar
-                </button>
-                <button
-                    class="ds-btn-save"
-                    :disabled="!canSave || saving"
-                    @click="handleSave"
-                >
-                    <div v-if="saving" class="w-3 h-3 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                    <span>{{
-                        saving
-                            ? "Salvando..."
-                            : oferta
-                              ? "Salvar"
-                              : "Criar Oferta"
-                    }}</span>
-                </button>
-            </div>
-        </div>
-    </div>
-</template>
-
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted } from "vue";
-import { useAppStore } from "~~/stores/app";
-import { fromInputToIso, toInputDateTimeLocal } from "~/utils/date";
+import { computed, toRef } from "vue";
+import { useOfertaForm } from "~/composables/produtos/useOfertaForm";
 
 const props = defineProps<{
     produtoId: string;
@@ -295,196 +8,621 @@ const props = defineProps<{
     onSave: (data: any) => Promise<boolean>;
 }>();
 
-defineEmits<{ close: [] }>();
+const emit = defineEmits<{ close: [] }>();
 
-const store = useAppStore();
-const saving = ref(false);
-const errorMessage = ref("");
-const valorReais = ref("");
-
-const elegiveis = ref<any[]>([]);
-const carregandoElegiveis = ref(false);
-const showAddElegivel = ref(false);
-const novoCpf = ref("");
-
-const form = reactive({
-    id: null as string | null,
-    slug: "",
-    nome_curto: "",
-    valor_centavos: 0,
-    tipo_pagamento: "unico" as string,
-    parcelamento_maximo: 1,
-    recorrencia_periodo: "mensal",
-    recorrencia_intervalo: 1,
-    disponivel_a_partir_de: "" as string | null,
-    disponivel_ate: "" as string | null,
-    visibilidade: "publica",
-    exige_elegibilidade: false,
-    is_ativa: true,
+const {
+    form,
+    saving,
+    errorMessage,
+    valorReais,
+    elegiveis,
+    carregandoElegiveis,
+    showAddElegivel,
+    novoCpf,
+    canSave,
+    onValorInput,
+    autoSlug,
+    carregarElegiveis,
+    adicionarElegivel,
+    removerElegivel,
+    handleSave,
+} = useOfertaForm({
+    produtoId: toRef(props, "produtoId"),
+    oferta: toRef(props, "oferta"),
+    onSave: (data) => props.onSave(data),
 });
 
-onMounted(() => {
-    if (props.oferta) {
-        form.id = props.oferta.id;
-        form.slug = props.oferta.slug || "";
-        form.nome_curto = props.oferta.nome_curto || "";
-        form.valor_centavos = props.oferta.valor_centavos ?? 0;
-        form.tipo_pagamento = props.oferta.tipo_pagamento || "unico";
-        form.parcelamento_maximo = props.oferta.parcelamento_maximo ?? 1;
-        form.recorrencia_periodo = props.oferta.recorrencia_periodo || "mensal";
-        form.recorrencia_intervalo = props.oferta.recorrencia_intervalo ?? 1;
-        form.disponivel_a_partir_de = toInputDateTimeLocal(
-            props.oferta.disponivel_a_partir_de,
-        );
-        form.disponivel_ate = toInputDateTimeLocal(props.oferta.disponivel_ate);
-        form.visibilidade = props.oferta.visibilidade || "publica";
-        form.exige_elegibilidade = props.oferta.exige_elegibilidade ?? false;
-        form.is_ativa = props.oferta.is_ativa !== false;
-        valorReais.value = centavosParaReais(props.oferta.valor_centavos ?? 0);
-        if (form.exige_elegibilidade) carregarElegiveis();
-    } else {
-        valorReais.value = "0";
-    }
+const parcelamentoOptions = [
+    { value: "1", label: "À vista" },
+    { value: "2", label: "2x" },
+    { value: "3", label: "3x" },
+    { value: "4", label: "4x" },
+    { value: "6", label: "6x" },
+    { value: "12", label: "12x" },
+];
+
+const periodoOptions = [
+    { value: "mensal", label: "Mensal" },
+    { value: "anual", label: "Anual" },
+];
+
+const intervaloOptions = [
+    { value: "1", label: "A cada 1" },
+    { value: "3", label: "A cada 3" },
+    { value: "6", label: "A cada 6" },
+    { value: "12", label: "A cada 12" },
+];
+
+const visibilidadeOptions = [
+    { value: "publica", label: "Pública" },
+    { value: "oculta", label: "Oculta (link direto)" },
+];
+
+const parcelamentoModel = computed({
+    get: () => String(form.parcelamento_maximo ?? 1),
+    set: (val: string) => {
+        form.parcelamento_maximo = Number(val) || 1;
+    },
 });
 
-function centavosParaReais(centavos: number): string {
-    if (centavos === 0) return "0";
-    return (centavos / 100).toFixed(2).replace(".", ",");
-}
-
-function reaisParaCentavos(valor: string): number {
-    const normalizado = valor.trim().replace(",", ".");
-    const parsed = parseFloat(normalizado);
-    if (isNaN(parsed) || parsed < 0) return 0;
-    return Math.round(parsed * 100);
-}
-
-function onValorInput() {
-    form.valor_centavos = reaisParaCentavos(valorReais.value);
-}
-
-function autoSlug() {
-    if (!form.slug && form.nome_curto) {
-        form.slug = form.nome_curto
-            .toLowerCase()
-            .replace(/[^a-z0-9]+/g, "-")
-            .replace(/^-|-$/g, "");
-    }
-}
-
-const canSave = computed(
-    () => form.slug.trim().length > 0 && form.valor_centavos >= 0,
-);
-
-function toIso(dateStr: string | null): string | null {
-    return fromInputToIso(dateStr);
-}
-
-async function carregarElegiveis() {
-    if (!form.exige_elegibilidade || !props.oferta?.id) return;
-    carregandoElegiveis.value = true;
-    try {
-        const id_entidade =
-            store.entidades?.[0]?.id || (store as any).company?.id;
-        if (!id_entidade) return;
-        const res = (await $fetch("/api/comercial/oferta-elegivel", {
-            params: { id_entidade, id_oferta: props.oferta.id },
-        })) as any;
-        elegiveis.value = Array.isArray(res?.itens) ? res.itens : [];
-    } catch {
-        elegiveis.value = [];
-    } finally {
-        carregandoElegiveis.value = false;
-    }
-}
-
-async function adicionarElegivel() {
-    const id_entidade = store.entidades?.[0]?.id || (store as any).company?.id;
-    if (!id_entidade || !props.oferta?.id || !novoCpf.value.trim()) return;
-    try {
-        const res = (await $fetch("/api/comercial/oferta-elegivel", {
-            method: "POST",
-            body: {
-                id_entidade,
-                id_oferta: props.oferta.id,
-                cpf: novoCpf.value.trim(),
-                usuario_id: store.user_expandido_id,
-            },
-        })) as any;
-        if (res?.success) {
-            await carregarElegiveis();
-            novoCpf.value = "";
-            showAddElegivel.value = false;
-        }
-    } catch {}
-}
-
-async function removerElegivel(id: string) {
-    const id_entidade = store.entidades?.[0]?.id || (store as any).company?.id;
-    if (!id_entidade) return;
-    try {
-        const res = (await $fetch("/api/comercial/oferta-elegivel", {
-            method: "DELETE",
-            body: { id, id_entidade },
-        })) as any;
-        if (res?.success)
-            elegiveis.value = elegiveis.value.filter((e: any) => e.id !== id);
-    } catch {}
-}
-
-async function handleSave() {
-    errorMessage.value = "";
-    if (!form.slug.trim()) {
-        errorMessage.value = "Slug é obrigatório.";
-        return;
-    }
-
-    saving.value = true;
-    const ok = await props.onSave({
-        id: form.id,
-        id_produto: props.produtoId,
-        slug: form.slug.trim(),
-        nome_curto: form.nome_curto.trim() || null,
-        valor_centavos: form.valor_centavos,
-        tipo_pagamento: form.tipo_pagamento,
-        parcelamento_maximo: form.parcelamento_maximo,
-        recorrencia_periodo:
-            form.tipo_pagamento === "recorrente"
-                ? form.recorrencia_periodo
-                : null,
-        recorrencia_intervalo:
-            form.tipo_pagamento === "recorrente"
-                ? form.recorrencia_intervalo
-                : 1,
-        disponivel_a_partir_de: toIso(form.disponivel_a_partir_de),
-        disponivel_ate: toIso(form.disponivel_ate),
-        visibilidade: form.visibilidade,
-        exige_elegibilidade: form.exige_elegibilidade,
-        is_ativa: form.is_ativa,
-    });
-    saving.value = false;
-    if (!ok) errorMessage.value = "Erro ao salvar. Verifique os dados.";
-}
+const intervaloModel = computed({
+    get: () => String(form.recorrencia_intervalo ?? 1),
+    set: (val: string) => {
+        form.recorrencia_intervalo = Number(val) || 1;
+    },
+});
 </script>
 
+<template>
+    <EdModal
+        :modelValue="true"
+        :title="oferta ? 'Editar Oferta' : 'Nova Oferta'"
+        eyebrow="CATÁLOGO COMERCIAL • OFERTA"
+        :subtitle="
+            oferta
+                ? 'Altere os dados da oferta'
+                : 'Configure preço, parcelamento e vigência'
+        "
+        size="md"
+        closeButtonClass="ds-modal-close-btn"
+        @update:modelValue="(v) => !v && emit('close')"
+    >
+        <div v-if="errorMessage" class="ed-alert-error ed-label-sm">
+            {{ errorMessage }}
+        </div>
+
+        <!-- 01 / Identificação e Preço -->
+        <section class="flex flex-col gap-4">
+            <div class="ed-section-head">
+                <h3 class="ed-label-md uppercase">
+                    01 / IDENTIFICAÇÃO E PREÇO
+                </h3>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <label class="ed-field-group">
+                    <span class="ed-field-label ed-label-sm uppercase">
+                        SLUG *
+                    </span>
+                    <input
+                        v-model="form.slug"
+                        type="text"
+                        placeholder="promocao-relampago"
+                        class="ed-input ed-input--mono"
+                    />
+                </label>
+
+                <label class="ed-field-group">
+                    <span class="ed-field-label ed-label-sm uppercase">
+                        NOME CURTO
+                    </span>
+                    <input
+                        v-model="form.nome_curto"
+                        type="text"
+                        placeholder="Black Friday 2026"
+                        class="ed-input"
+                        @input="autoSlug"
+                    />
+                </label>
+            </div>
+
+            <label class="ed-field-group">
+                <span class="ed-field-label ed-label-sm uppercase">
+                    VALOR (R$) *
+                </span>
+                <input
+                    v-model="valorReais"
+                    type="text"
+                    placeholder="0 = Grátis | 399,00 = R$ 399,00"
+                    class="ed-input ed-input--mono tabular-nums"
+                    @input="onValorInput"
+                />
+            </label>
+        </section>
+
+        <!-- 02 / Pagamento e Condições -->
+        <section class="flex flex-col gap-4">
+            <div class="ed-section-head">
+                <h3 class="ed-label-md uppercase">
+                    02 / PAGAMENTO E CONDIÇÕES
+                </h3>
+            </div>
+
+            <div class="ed-field-group">
+                <span class="ed-field-label ed-label-sm uppercase">
+                    TIPO DE PAGAMENTO
+                </span>
+                <div class="grid grid-cols-2 gap-3">
+                    <button
+                        type="button"
+                        class="tipo-card"
+                        :class="{
+                            'tipo-card--active': form.tipo_pagamento === 'unico',
+                        }"
+                        @click="form.tipo_pagamento = 'unico'"
+                    >
+                        <Icon
+                            name="ph:credit-card-bold"
+                            class="w-4 h-4 shrink-0 tipo-card-icon"
+                        />
+                        <span class="ed-label-sm uppercase">
+                            Pagamento Único
+                        </span>
+                    </button>
+                    <button
+                        type="button"
+                        class="tipo-card"
+                        :class="{
+                            'tipo-card--active':
+                                form.tipo_pagamento === 'recorrente',
+                        }"
+                        @click="form.tipo_pagamento = 'recorrente'"
+                    >
+                        <Icon
+                            name="ph:arrows-clockwise-bold"
+                            class="w-4 h-4 shrink-0 tipo-card-icon"
+                        />
+                        <span class="ed-label-sm uppercase">Recorrente</span>
+                    </button>
+                </div>
+            </div>
+
+            <div v-if="form.tipo_pagamento === 'unico'" class="ed-field-group">
+                <span class="ed-field-label ed-label-sm uppercase">
+                    PARCELAMENTO MÁXIMO
+                </span>
+                <EdDropdown
+                    v-model="parcelamentoModel"
+                    :options="parcelamentoOptions"
+                    ariaLabel="Parcelamento máximo"
+                    variant="outlined"
+                />
+            </div>
+
+            <div
+                v-if="form.tipo_pagamento === 'recorrente'"
+                class="grid grid-cols-1 sm:grid-cols-2 gap-4"
+            >
+                <div class="ed-field-group">
+                    <span class="ed-field-label ed-label-sm uppercase">
+                        PERÍODO
+                    </span>
+                    <EdDropdown
+                        v-model="form.recorrencia_periodo"
+                        :options="periodoOptions"
+                        ariaLabel="Período da recorrência"
+                        variant="outlined"
+                    />
+                </div>
+                <div class="ed-field-group">
+                    <span class="ed-field-label ed-label-sm uppercase">
+                        INTERVALO
+                    </span>
+                    <EdDropdown
+                        v-model="intervaloModel"
+                        :options="intervaloOptions"
+                        ariaLabel="Intervalo da recorrência"
+                        variant="outlined"
+                    />
+                </div>
+            </div>
+        </section>
+
+        <!-- 03 / Disponibilidade e Visibilidade -->
+        <section class="flex flex-col gap-4">
+            <div class="ed-section-head">
+                <h3 class="ed-label-md uppercase">
+                    03 / DISPONIBILIDADE E VISIBILIDADE
+                </h3>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <label class="ed-field-group">
+                    <span class="ed-field-label ed-label-sm uppercase">
+                        DISPONÍVEL A PARTIR DE
+                    </span>
+                    <input
+                        v-model="form.disponivel_a_partir_de"
+                        type="datetime-local"
+                        class="ed-input tabular-nums"
+                    />
+                </label>
+                <label class="ed-field-group">
+                    <span class="ed-field-label ed-label-sm uppercase">
+                        DISPONÍVEL ATÉ
+                    </span>
+                    <input
+                        v-model="form.disponivel_ate"
+                        type="datetime-local"
+                        class="ed-input tabular-nums"
+                    />
+                </label>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:items-end">
+                <div class="ed-field-group">
+                    <span class="ed-field-label ed-label-sm uppercase">
+                        VISIBILIDADE
+                    </span>
+                    <EdDropdown
+                        v-model="form.visibilidade"
+                        :options="visibilidadeOptions"
+                        ariaLabel="Visibilidade da oferta"
+                        variant="outlined"
+                    />
+                </div>
+
+                <label for="chk-oferta-ativa" class="ed-check-box">
+                    <input
+                        id="chk-oferta-ativa"
+                        v-model="form.is_ativa"
+                        type="checkbox"
+                        class="ed-checkbox"
+                    />
+                    <span class="text-xs font-semibold select-none">
+                        Oferta ativa
+                    </span>
+                </label>
+            </div>
+        </section>
+
+        <!-- 04 / Elegibilidade -->
+        <section class="flex flex-col gap-3">
+            <div class="ed-section-head">
+                <h3 class="ed-label-md uppercase">04 / ELEGIBILIDADE</h3>
+            </div>
+
+            <label for="chk-elegivel" class="ed-check-box">
+                <input
+                    id="chk-elegivel"
+                    v-model="form.exige_elegibilidade"
+                    type="checkbox"
+                    class="ed-checkbox"
+                    @change="carregarElegiveis"
+                />
+                <span class="text-xs font-semibold select-none">
+                    Exige elegibilidade (só CPFs autorizados)
+                </span>
+            </label>
+
+            <div v-if="form.exige_elegibilidade" class="ed-elegivel-box">
+                <div class="flex items-center justify-between gap-2">
+                    <span
+                        class="ed-label-sm uppercase tabular-nums"
+                        style="color: var(--ed-on-surface-variant)"
+                    >
+                        AUTORIZADOS ({{ elegiveis.length }})
+                    </span>
+                    <button
+                        v-if="!showAddElegivel"
+                        type="button"
+                        class="ed-label-sm uppercase ed-link-btn"
+                        @click="showAddElegivel = true"
+                    >
+                        + Adicionar
+                    </button>
+                </div>
+
+                <p
+                    v-if="!oferta?.id"
+                    class="text-xs"
+                    style="color: var(--ed-on-surface-variant)"
+                >
+                    Salve a oferta primeiro para vincular CPFs autorizados.
+                </p>
+
+                <div v-if="showAddElegivel" class="ed-elegivel-add-box">
+                    <input
+                        v-model="novoCpf"
+                        type="text"
+                        placeholder="CPF * (só números)"
+                        class="ed-input ed-input--mono tabular-nums"
+                    />
+                    <div class="flex gap-2 justify-end">
+                        <button
+                            type="button"
+                            class="ed-btn-secondary px-3 py-1.5 text-xs"
+                            @click="
+                                showAddElegivel = false;
+                                novoCpf = '';
+                            "
+                        >
+                            Cancelar
+                        </button>
+                        <button
+                            type="button"
+                            class="ed-btn-primary px-3 py-1.5 text-xs"
+                            :disabled="!novoCpf.trim()"
+                            @click="adicionarElegivel"
+                        >
+                            Salvar
+                        </button>
+                    </div>
+                </div>
+
+                <div v-if="carregandoElegiveis" class="flex justify-center py-3">
+                    <div class="ed-spinner !w-4 !h-4" />
+                </div>
+
+                <div
+                    v-for="eleg in elegiveis"
+                    :key="eleg.id"
+                    class="ed-elegivel-row"
+                >
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span
+                            class="text-xs font-mono font-semibold tabular-nums truncate"
+                        >
+                            {{ eleg.cpf }}
+                        </span>
+                        <EdStatusPill
+                            v-if="eleg.utilizado_em"
+                            label="Usado"
+                            variant="neutral"
+                            :dot="false"
+                        />
+                    </div>
+                    <button
+                        type="button"
+                        class="ed-remove-btn"
+                        aria-label="Remover CPF autorizado"
+                        title="Remover"
+                        @click="removerElegivel(eleg.id)"
+                    >
+                        <Icon name="ph:x-bold" class="w-3.5 h-3.5" />
+                    </button>
+                </div>
+
+                <div
+                    v-if="elegiveis.length === 0 && !carregandoElegiveis"
+                    class="ed-label-sm uppercase text-center py-2"
+                    style="color: var(--ed-outline)"
+                >
+                    Nenhum CPF autorizado.
+                </div>
+            </div>
+        </section>
+
+        <template #footer>
+            <div class="flex items-center justify-end gap-2.5 w-full">
+                <button
+                    type="button"
+                    class="ed-btn-secondary px-4 py-2"
+                    :disabled="saving"
+                    @click="emit('close')"
+                >
+                    Cancelar
+                </button>
+                <button
+                    type="button"
+                    class="ed-btn-primary px-5 py-2 inline-flex items-center gap-2"
+                    :disabled="!canSave || saving"
+                    @click="handleSave"
+                >
+                    <span v-if="saving" class="ed-btn-spinner" />
+                    <span>
+                        {{
+                            saving
+                                ? "Salvando..."
+                                : oferta
+                                  ? "Salvar"
+                                  : "Criar Oferta"
+                        }}
+                    </span>
+                </button>
+            </div>
+        </template>
+    </EdModal>
+</template>
+
 <style scoped>
-.toggle-card {
+.ed-section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--ed-outline-variant);
+    color: var(--ed-secondary);
+}
+
+.ed-field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.ed-field-label {
+    color: var(--ed-on-surface-variant);
+}
+
+.ed-input {
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 4px;
+    border: 1px solid var(--ed-outline-variant) !important;
+    background-color: var(--ed-surface-lowest) !important;
+    color: var(--ed-on-surface) !important;
+    font-family: var(--ed-font-body);
+    font-size: 14px;
+    line-height: 20px;
+}
+
+.ed-input--mono {
+    font-family: var(--ed-font-mono);
+    font-size: 13px;
+}
+
+.ed-input:focus {
+    border-color: var(--ed-border-strong) !important;
+    outline: none !important;
+}
+
+.tipo-card {
     display: flex;
     align-items: center;
     gap: 10px;
     padding: 12px 14px;
-    border-radius: 12px;
-    border: 1px solid var(--color-divider);
-    background: var(--color-secondary-surface);
+    border-radius: 4px;
+    border: 1px solid var(--ed-outline-variant);
+    background-color: var(--ed-surface-lowest);
+    color: var(--ed-on-surface-variant);
     cursor: pointer;
-    transition: all 0.15s ease;
+    text-align: left;
+    transition: border-color 120ms ease-out, background-color 120ms ease-out,
+        color 120ms ease-out;
 }
-.toggle-card:hover {
-    border-color: rgba(139, 92, 246, 0.3);
-    background: var(--color-secondary-surface-hover);
+
+.tipo-card:hover {
+    border-color: var(--ed-on-surface);
+    background-color: var(--ed-surface-container);
+    color: var(--ed-on-surface);
 }
-.toggle-card--active {
-    border-color: var(--color-primary);
-    background: rgba(139, 92, 246, 0.08);
+
+.tipo-card--active {
+    border-color: var(--ed-secondary);
+    background-color: var(--ed-secondary-container);
+    color: var(--ed-on-secondary-container);
+}
+
+.tipo-card-icon {
+    color: var(--ed-on-surface-variant);
+}
+
+.tipo-card--active .tipo-card-icon {
+    color: var(--ed-secondary);
+}
+
+.ed-check-box {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    border: 1px solid var(--ed-outline-variant);
+    border-radius: 4px;
+    background-color: var(--ed-surface-low);
+    color: var(--ed-on-surface);
+    cursor: pointer;
+    transition: border-color 120ms ease-out;
+}
+
+.ed-check-box:hover {
+    border-color: var(--ed-border-strong);
+}
+
+.ed-checkbox {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--ed-secondary);
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.ed-elegivel-box {
+    padding: 14px;
+    border: 1px solid var(--ed-outline-variant);
+    border-radius: 4px;
+    background-color: var(--ed-surface-low);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.ed-elegivel-add-box {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px;
+    border-radius: 4px;
+    border: 1px solid var(--ed-outline-variant);
+    background-color: var(--ed-card-bg);
+}
+
+.ed-elegivel-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 12px;
+    border-radius: 4px;
+    background-color: var(--ed-card-bg);
+    border: 1px solid var(--ed-outline-variant);
+}
+
+.ed-link-btn {
+    color: var(--ed-secondary);
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    padding: 2px 4px;
+}
+
+.ed-link-btn:hover {
+    text-decoration: underline;
+}
+
+.ed-remove-btn {
+    width: 24px;
+    height: 24px;
+    border-radius: 2px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--ed-on-surface-variant);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: border-color 120ms ease-out, color 120ms ease-out,
+        background-color 120ms ease-out;
+}
+
+.ed-remove-btn:hover {
+    border-color: var(--ed-error);
+    background-color: var(--ed-error-container);
+    color: var(--ed-on-error-container);
+}
+
+.ed-alert-error {
+    padding: 10px 12px;
+    border-radius: 4px;
+    border: 1px solid var(--ed-error);
+    background-color: var(--ed-error-container);
+    color: var(--ed-on-error-container);
+}
+
+.ed-btn-spinner {
+    width: 14px;
+    height: 14px;
+    border-radius: 9999px;
+    border: 2px solid color-mix(in srgb, currentColor 30%, transparent);
+    border-top-color: currentColor;
+    animation: edOfertaSpin 0.8s linear infinite;
+}
+
+@keyframes edOfertaSpin {
+    to {
+        transform: rotate(360deg);
+    }
 }
 </style>

@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
-import type { CatalogPrograma } from "~/composables/useCatalogoPublico";
 import { useAppStore } from "~~/stores/app";
 
 definePageMeta({ layout: false });
@@ -8,24 +7,21 @@ definePageMeta({ layout: false });
 const supabaseUser = useSupabaseUser();
 const appStore = useAppStore();
 const user = computed(() => supabaseUser.value || appStore.user);
-const activeArea = ref<string | null>(null);
+const sessionHydrated = ref(false);
 const idEntidade = ref<string>();
 const { aplicarTemaDaEntidadePublica, entidadePublica, isDark } = useTemaEntidade();
 const {
     loading,
     error: catalogError,
     partialErrors,
-    programas,
     areas,
     inscritos,
+    activeArea,
+    filteredProgramas,
     getOfertasDoPrograma,
     getProgramCtas,
+    selectArea,
 } = useCatalogoPublico(idEntidade, user);
-
-const filteredProgramas = computed<CatalogPrograma[]>(() => {
-    if (!activeArea.value) return programas.value;
-    return programas.value.filter((programa) => programa.id_area === activeArea.value);
-});
 
 const logoUrl = computed(() => {
     const branding = entidadePublica.value?.branding;
@@ -39,6 +35,7 @@ const nomeEntidade = computed(() => entidadePublica.value?.nome || "EduClick");
 
 onMounted(async () => {
     if (!appStore.initialized || !appStore.user) await appStore.initSession();
+    sessionHydrated.value = true;
 
     // A entidade é sempre resolvida pelo host. A query id_entidade não é
     // encaminhada pelo fluxo da página e não pode trocar o tenant.
@@ -52,7 +49,7 @@ onMounted(async () => {
         <OfertaHeader
             :logo-url="logoUrl"
             :nome-entidade="nomeEntidade"
-            :authenticated="Boolean(user?.id)"
+            :authenticated="sessionHydrated && Boolean(user?.id)"
         />
 
         <OfertaHero :area-count="areas.length" :nome-entidade="nomeEntidade" />
@@ -84,7 +81,7 @@ onMounted(async () => {
                     :areas="areas"
                     :active-area="activeArea"
                     :program-count="filteredProgramas.length"
-                    @select="activeArea = $event"
+                    @select="selectArea"
                 />
 
                 <OfertaEstado

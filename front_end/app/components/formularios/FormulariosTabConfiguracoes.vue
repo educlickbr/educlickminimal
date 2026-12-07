@@ -1,3 +1,65 @@
+<script setup lang="ts">
+import { computed } from "vue";
+import {
+    labelTipoCand,
+    labelTipoProc,
+} from "~/composables/formularios/useFormulariosLista";
+import type { FormulariosContext } from "~/composables/formularios/useFormularios";
+
+const props = defineProps<{ ctx: FormulariosContext }>();
+const {
+    formView,
+    perguntasCtx,
+    listaCtx,
+    builderCtx,
+    core,
+    baseItems,
+    abrirFormulario,
+    novoFormulario,
+    voltarParaLista,
+} = props.ctx;
+
+const opcoesTipoCand = [
+    { value: "", label: "SELECIONE O TIPO" },
+    { value: "estudante", label: "ESTUDANTE" },
+    { value: "docente", label: "DOCENTE" },
+    { value: "externo", label: "EXTERNO" },
+];
+
+const opcoesEscopo = [
+    { value: "", label: "SELECIONE O ESCOPO" },
+    { value: "area", label: "ÁREA" },
+    { value: "programa", label: "PROGRAMA" },
+    { value: "global", label: "GLOBAL (INSTITUIÇÃO)" },
+];
+
+const opcoesTipoProc = [
+    { value: "", label: "SELECIONE O TIPO" },
+    { value: "matricula", label: "MATRÍCULA" },
+    { value: "seletivo", label: "PROCESSO SELETIVO" },
+];
+
+const opcoesContexto = computed(() => {
+    const base = [{ value: "", label: "SELECIONE..." }];
+    if (builderCtx.contextType.value === "area") {
+        return [
+            ...base,
+            ...listaCtx.areas.value.map((a: any) => ({
+                value: String(a.id),
+                label: String(a.nome_area || "—").toUpperCase(),
+            })),
+        ];
+    }
+    return [
+        ...base,
+        ...listaCtx.programas.value.map((p: any) => ({
+            value: String(p.id),
+            label: String(p.descricao || "—").toUpperCase(),
+        })),
+    ];
+});
+</script>
+
 <template>
     <div>
         <!-- ── VISTA LISTA ── -->
@@ -6,38 +68,41 @@
                 v-if="listaCtx.loading.value"
                 class="py-16 flex flex-col items-center justify-center gap-3"
             >
-                <div
-                    class="w-6 h-6 border-2 border-secondary/10 border-t-primary rounded-full animate-spin"
-                />
+                <div class="ed-spinner" />
                 <span
-                    class="text-[10px] font-black text-secondary/50 uppercase tracking-widest"
-                    >Carregando formulários...</span
+                    class="ed-label-sm uppercase"
+                    style="color: var(--ed-on-surface-variant)"
                 >
+                    Carregando formulários...
+                </span>
             </div>
 
             <div
                 v-else-if="listaCtx.formulariosSalvos.value.length === 0"
-                class="ds-empty"
+                class="ed-empty-box"
             >
-                <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    width="32"
-                    height="32"
-                    fill="currentColor"
-                    viewBox="0 0 256 256"
-                    class="mb-2 text-secondary"
+                <Icon
+                    name="ph:file-text-bold"
+                    class="w-9 h-9 mb-3"
+                    style="color: var(--ed-outline)"
+                />
+                <p class="text-base font-semibold">
+                    Nenhum formulário configurado
+                </p>
+                <p
+                    class="ed-label-sm uppercase mt-1"
+                    style="color: var(--ed-on-surface-variant)"
                 >
-                    <path
-                        d="M213.66,82.34l-56-56A8,8,0,0,0,152,24H56A16,16,0,0,0,40,40V216a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V88A8,8,0,0,0,213.66,82.34ZM160,51.31,188.69,80H160Zm40,164.69H56V40h88V88a8,8,0,0,0,8,8h48Z"
-                    />
-                </svg>
-                <p class="ds-name">Nenhum formulário configurado</p>
-                <p class="ds-desc text-center">
                     Crie seu primeiro formulário para configurar os campos de
                     inscrição.
                 </p>
-                <button @click="novoFormulario" class="ds-btn-primary mt-4">
-                    Criar Primeiro Formulário
+                <button
+                    type="button"
+                    class="ed-btn-primary mt-5 inline-flex items-center gap-2 px-5 py-2.5"
+                    @click="novoFormulario"
+                >
+                    <Icon name="ph:plus-bold" class="w-4 h-4" />
+                    <span>Criar Primeiro Formulário</span>
                 </button>
             </div>
 
@@ -45,106 +110,115 @@
                 v-else
                 class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"
             >
-                <div
+                <article
                     v-for="(f, idx) in listaCtx.formulariosSalvos.value"
                     :key="idx"
-                    class="form-card group bg-div-15 border border-divider hover:border-primary/40"
+                    class="ed-form-card group"
                     @click="abrirFormulario(f)"
                 >
-                    <div class="form-card-accent" />
-                    <div class="form-card-icon">
-                        <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            width="20"
-                            height="20"
-                            fill="currentColor"
-                            viewBox="0 0 256 256"
-                        >
-                            <path
-                                d="M213.66,82.34l-56-56A8,8,0,0,0,152,24H56A16,16,0,0,0,40,40V216a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V88A8,8,0,0,0,213.66,82.34ZM160,51.31,188.69,80H160Zm40,164.69H56V40h88V88a8,8,0,0,0,8,8h48ZM136,136a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h32A8,8,0,0,1,136,136Zm32,32a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,168Z"
-                            />
-                        </svg>
+                    <div class="ed-form-card-icon">
+                        <Icon name="ph:file-text-bold" class="w-5 h-5" />
                     </div>
-                    <div class="flex-1 min-w-0">
-                        <p class="text-xs font-black text-text truncate">
+
+                    <div class="flex-1 min-w-0 flex flex-col gap-2">
+                        <h3 class="text-base font-semibold truncate">
                             {{ f.contexto_nome || "Sem nome" }}
-                        </p>
-                        <div class="flex items-center gap-2 mt-1 flex-wrap">
-                            <span class="form-badge form-badge--scope">{{
-                                f.contexto_tipo === "area" ? "Área" : f.contexto_tipo === "global" ? "Global" : "Programa"
-                            }}</span>
-                            <span class="form-badge form-badge--proc">{{
-                                labelTipoProc[f.tipo_proc] || f.tipo_proc
-                            }}</span>
-                            <span class="form-badge form-badge--cand">{{
-                                labelTipoCand[f.tipo_cand] || f.tipo_cand
-                            }}</span>
+                        </h3>
+
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <span
+                                class="ed-badge ed-badge--accent ed-label-sm uppercase"
+                            >
+                                {{
+                                    f.contexto_tipo === "area"
+                                        ? "ÁREA"
+                                        : f.contexto_tipo === "global"
+                                          ? "GLOBAL"
+                                          : "PROGRAMA"
+                                }}
+                            </span>
+                            <span
+                                class="ed-badge ed-badge--success ed-label-sm uppercase"
+                            >
+                                {{ labelTipoProc[f.tipo_proc] || f.tipo_proc }}
+                            </span>
+                            <span
+                                class="ed-badge ed-badge--warning ed-label-sm uppercase"
+                            >
+                                {{ labelTipoCand[f.tipo_cand] || f.tipo_cand }}
+                            </span>
                         </div>
-                        <p
-                            class="text-[9px] text-secondary/50 mt-2 font-semibold"
+
+                        <span
+                            class="ed-label-sm uppercase tabular-nums"
+                            style="color: var(--ed-on-surface-variant)"
                         >
-                            {{ f.total_campos }} campo{{
-                                f.total_campos !== 1 ? "s" : ""
+                            {{ f.total_campos }} CAMPO{{
+                                f.total_campos !== 1 ? "S" : ""
                             }}
-                        </p>
+                        </span>
                     </div>
-                    <div
-                        class="form-card-arrow opacity-0 group-hover:opacity-100 transition-opacity"
-                    >
-                        <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            width="16"
-                            height="16"
-                            fill="currentColor"
-                            viewBox="0 0 256 256"
-                        >
-                            <path
-                                d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"
-                            />
-                        </svg>
-                    </div>
-                </div>
+
+                    <Icon
+                        name="ph:caret-right-bold"
+                        class="w-4 h-4 shrink-0 opacity-40 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all"
+                        style="color: var(--ed-on-surface-variant)"
+                    />
+                </article>
             </div>
         </div>
 
         <!-- ── VISTA BUILDER ── -->
-        <div v-else>
-            <div class="form-breadcrumb mb-5">
-                <button @click="voltarParaLista" class="form-breadcrumb-back">
-                    <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        width="12"
-                        height="12"
-                        fill="currentColor"
-                        viewBox="0 0 256 256"
+        <div v-else class="flex flex-col gap-5">
+            <!-- Breadcrumb -->
+            <div class="flex items-center justify-between gap-4 flex-wrap">
+                <div class="flex items-center gap-2">
+                    <button
+                        type="button"
+                        class="ed-back-btn ed-label-sm uppercase"
+                        @click="voltarParaLista"
                     >
-                        <path
-                            d="M228,128a12,12,0,0,1-12,12H69l51.52,51.51a12,12,0,0,1-16.97,16.98l-72-72a12,12,0,0,1,0-16.98l72-72a12,12,0,0,1,16.97,16.98L69,116H216A12,12,0,0,1,228,128Z"
-                        />
-                    </svg>
-                    Formulários
-                </button>
-                <span class="form-breadcrumb-sep">/</span>
-                <span class="text-xs font-bold text-primary/80"
-                    >Novo Formulário</span
-                >
+                        <Icon name="ph:arrow-left-bold" class="w-3.5 h-3.5" />
+                        <span>FORMULÁRIOS</span>
+                    </button>
+                    <span
+                        class="ed-label-sm"
+                        style="color: var(--ed-outline)"
+                    >
+                        /
+                    </span>
+                    <span
+                        class="ed-label-sm uppercase"
+                        style="color: var(--ed-secondary)"
+                    >
+                        EDITOR DE LAYOUT
+                    </span>
+                </div>
             </div>
 
             <div class="builder-layout">
-                <!-- Sidebar -->
-                <div class="builder-sidebar">
-                    <h4
-                        class="text-xs font-black uppercase tracking-widest text-primary/90 mb-4"
-                    >
-                        Banco de Perguntas
-                    </h4>
+                <!-- Sidebar: Banco de Perguntas Arrastáveis -->
+                <aside class="builder-sidebar">
                     <div
-                        class="text-[10px] text-secondary/50 mb-4 font-semibold pb-4 border-b border-divider"
+                        class="pb-3 mb-3 border-b"
+                        style="border-color: var(--ed-outline-variant)"
                     >
-                        Arraste os campos abaixo para o quadro ao lado.
+                        <h4
+                            class="ed-label-md uppercase"
+                            style="color: var(--ed-secondary)"
+                        >
+                            BANCO DE PERGUNTAS
+                        </h4>
+                        <p
+                            class="text-xs mt-1"
+                            style="color: var(--ed-on-surface-variant)"
+                        >
+                            Arraste os campos para o quadro ao lado.
+                        </p>
                     </div>
+
                     <div
-                        class="flex flex-col gap-2 overflow-y-auto overflow-x-hidden max-h-[70vh] pr-2 pb-2"
+                        class="flex flex-col gap-2 overflow-y-auto overflow-x-hidden max-h-[65vh] ed-scrollbar pr-1 pb-1"
                     >
                         <div
                             v-for="p in perguntasCtx.perguntas.value"
@@ -153,34 +227,29 @@
                             draggable="true"
                             @dragstart="builderCtx.onDragStart($event, p.id)"
                         >
-                            <div class="opacity-50">
-                                <svg
-                                    xmlns="http://www.w3.org/2000/svg"
-                                    width="16"
-                                    height="16"
-                                    fill="currentColor"
-                                    viewBox="0 0 256 256"
-                                >
-                                    <path
-                                        d="M104,64A16,16,0,1,1,88,48,16,16,0,0,1,104,64Zm56-16a16,16,0,1,0,16,16A16,16,0,0,0,160,48ZM88,112a16,16,0,1,0,16,16A16,16,0,0,0,88,112Zm72,0a16,16,0,1,0,16,16A16,16,0,0,0,160,112ZM88,184a16,16,0,1,0,16,16A16,16,0,0,0,88,184Zm72,0a16,16,0,1,0,16,16A16,16,0,0,0,160,184Z"
-                                    />
-                                </svg>
-                            </div>
+                            <Icon
+                                name="ph:dots-six-vertical-bold"
+                                class="w-4 h-4 shrink-0"
+                                style="color: var(--ed-outline)"
+                            />
                             <div class="flex-1 min-w-0">
-                                <div class="flex items-center gap-2 mb-0.5">
-                                    <p
-                                        class="text-xs font-bold text-text truncate"
-                                    >
+                                <div class="flex items-center gap-1.5 mb-0.5">
+                                    <p class="text-xs font-semibold truncate">
                                         {{ p.label }}
                                     </p>
                                     <span
                                         v-if="p.global"
-                                        class="flex-shrink-0 text-[8px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400 border border-amber-500/20"
-                                        >Global</span
+                                        class="ed-badge-xs ed-badge--warning ed-label-sm uppercase shrink-0"
                                     >
+                                        GLOBAL
+                                    </span>
                                 </div>
                                 <p
-                                    class="text-[9px] text-primary font-medium uppercase tracking-wider"
+                                    class="ed-label-sm uppercase truncate"
+                                    style="
+                                        color: var(--ed-secondary);
+                                        font-size: 10px;
+                                    "
                                 >
                                     {{
                                         core.getTipoPerguntaLabel(
@@ -191,186 +260,180 @@
                             </div>
                         </div>
                     </div>
-                </div>
+                </aside>
 
-                <!-- Main -->
-                <div class="builder-main">
-                    <div
-                        class="bg-div-15 border border-divider rounded-xl p-5 mb-6"
-                    >
-                        <div class="flex items-center justify-between mb-4">
+                <!-- Main: Destino + Blocos + Canvas -->
+                <div class="builder-main flex flex-col gap-5">
+                    <!-- Destino do Formulário -->
+                    <section class="ed-dest-box">
+                        <div
+                            class="flex items-center justify-between gap-4 pb-4 mb-4 border-b flex-wrap"
+                            style="border-color: var(--ed-outline-variant)"
+                        >
                             <h4
-                                class="text-[11px] font-black uppercase tracking-widest text-primary m-0 flex items-center gap-2"
+                                class="ed-label-md uppercase"
+                                style="color: var(--ed-secondary)"
                             >
-                                Destino do Formulário
+                                01 / DESTINO DO FORMULÁRIO
                             </h4>
                             <button
-                                @click="builderCtx.saveFormConfig"
+                                type="button"
+                                class="ed-btn-primary px-5 py-2 inline-flex items-center gap-2"
                                 :disabled="builderCtx.savingBuilder.value"
-                                class="ds-btn-primary"
+                                @click="builderCtx.saveFormConfig"
                             >
-                                {{
-                                    builderCtx.savingBuilder.value
-                                        ? "Salvando..."
-                                        : "Salvar Layout"
-                                }}
+                                <Icon
+                                    name="ph:floppy-disk-bold"
+                                    class="w-4 h-4"
+                                />
+                                <span>
+                                    {{
+                                        builderCtx.savingBuilder.value
+                                            ? "Salvando..."
+                                            : "Salvar Layout"
+                                    }}
+                                </span>
                             </button>
                         </div>
-                        <div class="flex flex-wrap gap-6 items-end">
-                            <div class="flex-1 min-w-[200px]">
-                                <BaseField
+
+                        <div
+                            class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4"
+                        >
+                            <div class="flex flex-col gap-1.5">
+                                <span
+                                    class="ed-label-sm uppercase"
+                                    style="color: var(--ed-on-surface-variant)"
+                                >
+                                    TIPO DE CANDIDATO
+                                </span>
+                                <EdDropdown
                                     v-model="builderCtx.selectedTipoCand.value"
-                                    type="select"
-                                    label="Tipo de Candidato"
-                                    empty-label="Selecione o tipo"
-                                    :options="[
-                                        { value: 'estudante', label: 'Estudante' },
-                                        { value: 'docente', label: 'Docente' },
-                                        { value: 'externo', label: 'Externo' },
-                                    ]"
+                                    :options="opcoesTipoCand"
+                                    aria-label="Tipo de candidato"
+                                    variant="outlined"
                                 />
                             </div>
-                            <div class="flex-1 min-w-[200px]">
-                                <BaseField
+
+                            <div class="flex flex-col gap-1.5">
+                                <span
+                                    class="ed-label-sm uppercase"
+                                    style="color: var(--ed-on-surface-variant)"
+                                >
+                                    ESCOPO
+                                </span>
+                                <EdDropdown
                                     v-model="builderCtx.contextType.value"
-                                    type="select"
-                                    label="Escopo"
-                                    empty-label="Selecione o escopo"
+                                    :options="opcoesEscopo"
+                                    aria-label="Escopo"
+                                    variant="outlined"
                                     :disabled="
                                         builderCtx.selectedTipoCand.value ===
                                         'docente'
                                     "
-                                    :options="[
-                                        { value: 'area', label: 'Área' },
-                                        { value: 'programa', label: 'Programa' },
-                                        {
-                                            value: 'global',
-                                            label: 'Global (Instituição)',
-                                        },
-                                    ]"
                                 />
                             </div>
+
                             <div
                                 v-if="builderCtx.contextType.value !== 'global'"
-                                class="flex-1 min-w-[200px]"
+                                class="flex flex-col gap-1.5"
                             >
-                                <BaseField
+                                <span
+                                    class="ed-label-sm uppercase"
+                                    style="color: var(--ed-on-surface-variant)"
+                                >
+                                    {{
+                                        builderCtx.contextType.value === "area"
+                                            ? "ÁREA"
+                                            : "PROGRAMA"
+                                    }}
+                                </span>
+                                <EdDropdown
                                     v-model="builderCtx.selectedContextId.value"
-                                    type="select"
-                                    label="Selecione"
-                                    :options="[
-                                        { value: '', label: 'Selecione...' },
-                                        ...(builderCtx.contextType.value ===
-                                        'area'
-                                            ? listaCtx.areas.value.map((a) => ({
-                                                  value: a.id,
-                                                  label: a.nome_area,
-                                              }))
-                                            : listaCtx.programas.value.map(
-                                                  (p) => ({
-                                                      value: p.id,
-                                                      label: p.descricao,
-                                                  }),
-                                              )),
-                                    ]"
+                                    :options="opcoesContexto"
+                                    aria-label="Contexto"
+                                    variant="outlined"
                                 />
                             </div>
-                            <div class="flex-1 min-w-[200px]">
-                                <BaseField
+
+                            <div class="flex flex-col gap-1.5">
+                                <span
+                                    class="ed-label-sm uppercase"
+                                    style="color: var(--ed-on-surface-variant)"
+                                >
+                                    TIPO DE PROCESSO
+                                </span>
+                                <EdDropdown
                                     v-model="builderCtx.selectedTipoProc.value"
-                                    type="select"
-                                    label="Tipo de Processo"
-                                    empty-label="Selecione o tipo"
-                                    :options="[
-                                        { value: 'matricula', label: 'Matrícula' },
-                                        {
-                                            value: 'seletivo',
-                                            label: 'Processo Seletivo',
-                                        },
-                                    ]"
+                                    :options="opcoesTipoProc"
+                                    aria-label="Tipo de processo"
+                                    variant="outlined"
                                 />
                             </div>
                         </div>
-                    </div>
+                    </section>
 
-                    <!-- Blocos tabs -->
+                    <!-- Abas de Blocos -->
                     <div
-                        class="flex gap-4 mb-4 overflow-x-auto pb-2 scrollbar-hide items-center"
+                        class="flex gap-2 overflow-x-auto pb-1 scrollbar-hide items-center"
                     >
                         <button
                             v-for="(bloco, idx) in builderCtx.builderBlocos
                                 .value"
                             :key="idx"
+                            type="button"
+                            class="ed-bloco-tab ed-label-sm uppercase"
+                            :class="{
+                                'ed-bloco-tab--active':
+                                    builderCtx.activeBuilderBlocoIndex.value ===
+                                    idx,
+                            }"
                             @click="
                                 builderCtx.activeBuilderBlocoIndex.value = idx
                             "
-                            class="px-5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all whitespace-nowrap border flex items-center gap-3"
-                            :class="
-                                builderCtx.activeBuilderBlocoIndex.value === idx
-                                    ? 'bg-primary border-primary shadow-lg shadow-primary/20 text-white'
-                                    : 'bg-div-15 border-divider text-secondary hover:text-text'
-                            "
                         >
-                            {{ bloco }}
+                            <span>{{ bloco }}</span>
                             <span
                                 v-if="
                                     builderCtx.activeBuilderBlocoIndex.value ===
                                         idx &&
                                     builderCtx.builderBlocos.value.length > 1
                                 "
-                                @click.stop="builderCtx.removerBlocoAtual"
-                                class="hover:text-red-400 opacity-60 hover:opacity-100 transition-opacity"
+                                class="ed-bloco-remove"
                                 title="Remover Bloco"
+                                @click.stop="builderCtx.removerBlocoAtual"
                             >
-                                <svg
-                                    xmlns="http://www.w3.org/2000/svg"
-                                    width="12"
-                                    height="12"
-                                    fill="currentColor"
-                                    viewBox="0 0 256 256"
-                                >
-                                    <path
-                                        d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66a8,8,0,0,1,11.32-11.32L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"
-                                    />
-                                </svg>
+                                <Icon name="ph:x-bold" class="w-3 h-3" />
                             </span>
                         </button>
+
                         <button
+                            type="button"
+                            class="ed-bloco-add ed-label-sm uppercase"
                             @click="builderCtx.abrirModalNovoBloco"
-                            class="px-4 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest border border-dashed border-divider text-secondary hover:text-text hover:border-secondary/50 transition-colors flex items-center gap-1.5 whitespace-nowrap"
                         >
-                            <svg
-                                xmlns="http://www.w3.org/2000/svg"
-                                width="12"
-                                height="12"
-                                fill="currentColor"
-                                viewBox="0 0 256 256"
-                            >
-                                <path
-                                    d="M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z"
-                                />
-                            </svg>
-                            Novo Bloco
+                            <Icon name="ph:plus-bold" class="w-3.5 h-3.5" />
+                            <span>NOVO BLOCO</span>
                         </button>
                     </div>
 
-                    <!-- Canvas -->
+                    <!-- Canvas (preserva 100% da mecânica de drag/drop, split e orphaned slot) -->
                     <div
                         class="canvas-grid"
-                        @dragover.prevent=""
-                        @drop="builderCtx.onDrop"
                         :class="{
                             'canvas-empty':
                                 builderCtx.builderItems.value.length === 0,
                         }"
+                        @dragover.prevent=""
+                        @drop="builderCtx.onDrop"
                     >
                         <div
                             v-if="builderCtx.loadingBuilder.value"
-                            class="col-span-full flex justify-center py-10 opacity-50"
+                            class="col-span-full flex justify-center py-10"
                         >
-                            Carregando...
+                            <div class="ed-spinner" />
                         </div>
 
+                        <!-- Campos fixos do bloco 0 -->
                         <template
                             v-if="
                                 builderCtx.activeBuilderBlocoIndex.value === 0
@@ -385,17 +448,25 @@
                                 <div class="canvas-item-inner">
                                     <div class="flex-1 min-w-0">
                                         <div
-                                            class="text-[10px] uppercase font-black text-secondary/60 tracking-wider mb-1 flex items-center gap-2"
+                                            class="ed-label-sm uppercase mb-1.5 flex items-center gap-2"
+                                            style="
+                                                color: var(
+                                                    --ed-on-surface-variant
+                                                );
+                                            "
                                         >
-                                            {{ base.label }}
+                                            <span>{{ base.label }}</span>
                                             <span
-                                                class="bg-div-15 text-secondary border border-divider px-1.5 py-0.5 rounded flex items-center gap-1 text-[8px]"
-                                                >🔒 Fixo</span
+                                                class="ed-badge-xs ed-badge--neutral inline-flex items-center gap-1"
                                             >
+                                                <Icon
+                                                    name="ph:lock-simple-bold"
+                                                    class="w-2.5 h-2.5"
+                                                />
+                                                FIXO
+                                            </span>
                                         </div>
-                                        <div
-                                            class="h-8 rounded bg-div-15 border border-divider w-full flex items-center px-3 text-xs text-secondary/70 truncate"
-                                        >
+                                        <div class="ed-canvas-mock-input">
                                             Padrão do sistema
                                         </div>
                                     </div>
@@ -403,6 +474,7 @@
                             </div>
                         </template>
 
+                        <!-- Campos do bloco atual -->
                         <template
                             v-for="(item, idx) in builderCtx.currentBlocoItems
                                 .value"
@@ -456,112 +528,112 @@
                             >
                                 <div class="canvas-item-inner">
                                     <div
-                                        class="drag-handle opacity-0 group-hover:opacity-40 mr-3 flex-shrink-0 cursor-grab"
+                                        class="drag-handle opacity-35 group-hover:opacity-100 mr-3 shrink-0 cursor-grab transition-opacity"
                                         title="Arraste para reordenar"
                                     >
-                                        <svg
-                                            xmlns="http://www.w3.org/2000/svg"
-                                            width="16"
-                                            height="16"
-                                            fill="currentColor"
-                                            viewBox="0 0 256 256"
-                                        >
-                                            <path
-                                                d="M104,64A16,16,0,1,1,88,48,16,16,0,0,1,104,64Zm56-16a16,16,0,1,0,16,16A16,16,0,0,0,160,48ZM88,112a16,16,0,1,0,16,16A16,16,0,0,0,88,112Zm72,0a16,16,0,1,0,16,16A16,16,0,0,0,160,112ZM88,184a16,16,0,1,0,16,16A16,16,0,0,0,88,184Zm72,0a16,16,0,1,0,16,16A16,16,0,0,0,160,184Z"
-                                            />
-                                        </svg>
+                                        <Icon
+                                            name="ph:dots-six-vertical-bold"
+                                            class="w-4 h-4"
+                                            style="color: var(--ed-outline)"
+                                        />
                                     </div>
-                                    <div class="flex-1 mr-4 min-w-0">
+
+                                    <div class="flex-1 mr-3 min-w-0">
                                         <div
-                                            class="text-[10px] uppercase font-black text-primary/80 tracking-wider mb-1 flex items-center gap-2"
+                                            class="ed-label-sm uppercase mb-1.5 flex items-center gap-2 flex-wrap"
+                                            style="color: var(--ed-on-surface)"
                                         >
-                                            {{ item.label }}
+                                            <span>{{ item.label }}</span>
                                             <span
-                                                class="bg-primary/20 px-1.5 py-0.5 rounded text-[8px]"
-                                                >{{
+                                                class="ed-badge-xs ed-badge--accent"
+                                            >
+                                                {{
                                                     core.getTipoPerguntaLabel(
                                                         item.tipo_pergunta,
                                                     )
-                                                }}</span
-                                            >
-                                            <!-- Obrigatório badge -->
+                                                }}
+                                            </span>
                                             <span
                                                 v-if="item.obrigatorio"
-                                                class="text-amber-400 text-[8px] font-black"
+                                                class="ed-badge-xs ed-badge--warning"
                                                 title="Campo obrigatório"
-                                                >*</span
                                             >
+                                                OBRIGATÓRIO
+                                            </span>
                                         </div>
-                                        <div
-                                            class="h-8 rounded bg-div-15 border border-divider w-full flex items-center px-3 text-xs text-secondary/70 truncate"
-                                        >
+                                        <div class="ed-canvas-mock-input">
                                             {{
                                                 item.placeholder ||
                                                 "Preencha aqui..."
                                             }}
                                         </div>
                                     </div>
+
                                     <div
-                                        class="flex flex-col items-end gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity"
+                                        class="flex flex-col items-end gap-1.5 opacity-80 group-hover:opacity-100 transition-opacity shrink-0"
                                     >
                                         <div class="canvas-actions">
                                             <button
                                                 type="button"
+                                                class="action-btn"
+                                                :class="{
+                                                    'action-btn--warn-active':
+                                                        item.obrigatorio,
+                                                }"
+                                                title="Obrigatório"
                                                 @click.prevent.stop="
                                                     builderCtx.toggleObrigatorio(
                                                         idx,
                                                     )
                                                 "
-                                                class="action-btn"
-                                                :class="
-                                                    item.obrigatorio
-                                                        ? 'text-amber-400'
-                                                        : ''
-                                                "
-                                                title="Obrigatório"
                                             >
                                                 *
                                             </button>
                                             <button
                                                 type="button"
+                                                class="action-btn"
+                                                title="Alternar largura (1 ou 2 colunas)"
                                                 @click.prevent.stop="
                                                     builderCtx.toggleLargura(
                                                         idx,
                                                     )
                                                 "
-                                                class="action-btn action-sizing"
-                                                title="Alternar largura"
                                             >
                                                 ⬌
                                             </button>
                                             <button
+                                                type="button"
+                                                class="action-btn action-remove"
+                                                title="Remover"
                                                 @click="
                                                     builderCtx.removeBuilderItem(
                                                         idx,
                                                     )
                                                 "
-                                                class="action-btn action-remove"
-                                                title="Remover"
                                             >
-                                                🗑
+                                                <Icon
+                                                    name="ph:trash-bold"
+                                                    class="w-3.5 h-3.5"
+                                                />
                                             </button>
                                         </div>
+
                                         <div
                                             v-if="
                                                 builderCtx.builderBlocos.value
                                                     .length > 1
                                             "
-                                            class="relative w-20"
+                                            class="relative w-24"
                                             title="Mudar bloco"
                                         >
                                             <select
+                                                class="ed-bloco-move-select ed-label-sm uppercase"
                                                 @change="
                                                     builderCtx.mudarBlocoItem(
                                                         idx,
                                                         $event,
                                                     )
                                                 "
-                                                class="w-full h-5 rounded bg-primary/10 border border-primary/20 text-[8px] font-black uppercase tracking-widest text-primary/80 pl-1.5 pr-4 appearance-none cursor-pointer"
                                             >
                                                 <option
                                                     value=""
@@ -589,6 +661,7 @@
                                 </div>
                             </div>
 
+                            <!-- Orphaned Drop Slot (preservado) -->
                             <div
                                 v-if="builderCtx.isOrphaned(idx)"
                                 class="drop-slot"
@@ -603,312 +676,466 @@
                                 @dragleave="builderCtx.onSlotDragLeave"
                                 @drop.stop="builderCtx.onSlotDrop($event, idx)"
                             >
-                                <span
-                                    class="text-[10px] font-black uppercase tracking-widest"
-                                    >Soltar aqui</span
-                                >
+                                <span class="ed-label-sm uppercase">
+                                    SOLTAR AQUI
+                                </span>
                             </div>
                         </template>
 
+                        <!-- Canvas Vazio -->
                         <div
                             v-if="builderCtx.builderItems.value.length === 0"
                             style="grid-column: span 2 / span 2"
-                            class="py-10 flex text-center flex-col items-center justify-center border-2 border-dashed border-divider rounded-xl bg-div-15"
+                            class="ed-canvas-empty-drop"
                         >
+                            <Icon
+                                name="ph:hand-grabbing-bold"
+                                class="w-6 h-6 mb-2"
+                                style="color: var(--ed-outline)"
+                            />
                             <span
-                                class="text-[11px] font-bold text-secondary uppercase tracking-widest"
-                                >Arraste os campos para cá</span
+                                class="ed-label-sm uppercase"
+                                style="color: var(--ed-on-surface-variant)"
                             >
+                                ARRASTE OS CAMPOS PARA CÁ
+                            </span>
                         </div>
                     </div>
                 </div>
             </div>
 
             <!-- Modal Novo Bloco -->
-            <div
-                v-if="builderCtx.showModalBloco.value"
-                class="ds-modal-overlay"
-                @click.self="builderCtx.showModalBloco.value = false"
+            <EdModal
+                :modelValue="builderCtx.showModalBloco.value"
+                title="Novo Bloco"
+                eyebrow="ORGANIZAÇÃO DO FORMULÁRIO"
+                subtitle="Agrupe perguntas em seções lógicas."
+                size="sm"
+                @close="builderCtx.showModalBloco.value = false"
             >
-                <div class="ds-modal-panel">
-                    <div class="ds-modal-accent-bar"></div>
-                    <div class="ds-modal-header">
-                        <div class="ds-modal-header-icon">
-                            <svg
-                                xmlns="http://www.w3.org/2000/svg"
-                                width="20"
-                                height="20"
-                                fill="currentColor"
-                                viewBox="0 0 256 256"
-                            >
-                                <path
-                                    d="M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z"
-                                />
-                            </svg>
-                        </div>
-                        <div class="flex flex-col gap-0.5 flex-1">
-                            <h3 class="ds-modal-title">Novo Bloco</h3>
-                            <p class="ds-modal-subtitle">
-                                Agrupe perguntas em seções lógicas.
-                            </p>
-                        </div>
+                <label class="flex flex-col gap-1.5">
+                    <span
+                        class="ed-label-sm uppercase"
+                        style="color: var(--ed-on-surface-variant)"
+                    >
+                        NOME DO BLOCO
+                    </span>
+                    <input
+                        v-model="builderCtx.novoBlocoNome.value"
+                        type="text"
+                        placeholder="Ex: Dados Pessoais"
+                        class="ed-bloco-input"
+                        @keyup.enter="builderCtx.confirmarNovoBloco"
+                    />
+                </label>
+
+                <template #footer>
+                    <div class="flex items-center justify-end gap-2.5 w-full">
                         <button
+                            type="button"
+                            class="ed-btn-secondary px-4 py-2"
                             @click="builderCtx.showModalBloco.value = false"
-                            class="ds-modal-close-btn"
-                        >
-                            &times;
-                        </button>
-                    </div>
-                    <div class="p-6">
-                        <BaseField
-                            v-model="builderCtx.novoBlocoNome.value"
-                            placeholder="Ex: Dados Pessoais"
-                            @keyup.enter="builderCtx.confirmarNovoBloco"
-                        />
-                    </div>
-                    <div class="ds-modal-footer">
-                        <button
-                            @click="builderCtx.showModalBloco.value = false"
-                            class="ds-btn-cancel"
                         >
                             Cancelar
                         </button>
                         <button
+                            type="button"
+                            class="ed-btn-primary px-5 py-2"
                             @click="builderCtx.confirmarNovoBloco"
-                            class="ds-btn-save"
                         >
-                            Criar
+                            Criar Bloco
                         </button>
                     </div>
-                </div>
-            </div>
+                </template>
+            </EdModal>
         </div>
     </div>
 </template>
 
-<script setup lang="ts">
-import {
-    labelTipoCand,
-    labelTipoProc,
-} from "~/composables/formularios/useFormulariosLista";
-import type { FormulariosContext } from "~/composables/formularios/useFormularios";
-
-const props = defineProps<{ ctx: FormulariosContext }>();
-const {
-    formView,
-    perguntasCtx,
-    listaCtx,
-    builderCtx,
-    core,
-    baseItems,
-    abrirFormulario,
-    novoFormulario,
-    voltarParaLista,
-} = props.ctx;
-</script>
-
 <style scoped>
-.builder-layout {
-    display: grid;
-    grid-template-columns: 260px 1fr;
-    gap: 1.5rem;
-    align-items: start;
-}
-.builder-sidebar {
-    background: var(--color-secondary-surface);
-    border: 1px solid var(--field-border);
-    border-radius: 1rem;
-    padding: 1.25rem;
-}
-.draggable-field {
+/* ── Empty & List Cards ───────────────────────────────── */
+.ed-empty-box {
     display: flex;
+    flex-direction: column;
     align-items: center;
-    gap: 0.75rem;
-    padding: 0.625rem 0.75rem;
-    border-radius: 0.625rem;
-    background: var(--color-secondary-surface);
-    border: 1px solid var(--field-border);
-    cursor: grab;
-    transition: all 0.15s;
-}
-.draggable-field:hover {
-    background: rgba(139, 92, 246, 0.08);
-    border-color: rgba(139, 92, 246, 0.2);
-}
-.builder-main {
-    min-width: 0;
-}
-.canvas-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0.75rem;
-}
-.canvas-item {
-    border-radius: 0.75rem;
-    background: var(--color-secondary-surface);
-    border: 1px solid var(--field-border);
-    transition: all 0.15s;
-}
-.canvas-item:hover {
-    background: var(--color-secondary-surface-hover);
-}
-.canvas-item.locked {
-    opacity: 0.5;
-    pointer-events: none;
-}
-.canvas-item-inner {
-    display: flex;
-    align-items: center;
-    padding: 0.75rem 1rem;
-}
-.canvas-actions {
-    display: flex;
-    gap: 0.25rem;
-}
-.action-btn {
-    padding: 0.25rem 0.375rem;
-    border-radius: 0.375rem;
-    border: 1px solid transparent;
-    background: none;
-    color: var(--color-secondary);
-    cursor: pointer;
-    font-size: 11px;
-}
-.action-btn:hover {
-    background: var(--color-secondary-surface-hover);
-    color: var(--color-text);
-}
-.action-remove:hover {
-    color: #ef4444;
-}
-.drop-slot {
-    padding: 1rem;
-    border: 2px dashed var(--field-border);
-    border-radius: 0.75rem;
+    justify-content: center;
+    padding: 56px 24px;
+    border: 1px dashed var(--ed-outline-variant);
+    border-radius: 4px;
+    background-color: var(--ed-card-bg);
     text-align: center;
-    color: var(--color-secondary);
+}
+
+.ed-form-card {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 20px;
+    border-radius: 4px;
+    background-color: var(--ed-card-bg);
+    border: 1px solid var(--ed-outline-variant);
+    cursor: pointer;
+    transition: border-color 100ms ease-out;
+}
+
+.ed-form-card:hover {
+    border-color: var(--ed-on-surface);
+}
+
+.ed-form-card-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 2px;
+    background-color: var(--ed-secondary-container);
+    color: var(--ed-on-secondary-container);
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 0.5rem;
+    flex-shrink: 0;
 }
+
+.ed-badge {
+    padding: 3px 8px;
+    border-radius: 2px;
+    white-space: nowrap;
+}
+
+.ed-badge-xs {
+    padding: 2px 6px;
+    border-radius: 2px;
+    font-size: 9px;
+    line-height: 12px;
+    white-space: nowrap;
+}
+
+.ed-badge--accent {
+    background-color: var(--ed-secondary-container);
+    color: var(--ed-on-secondary-container);
+}
+
+.ed-badge--success {
+    background-color: var(--ed-success-container);
+    color: var(--ed-on-success-container);
+}
+
+.ed-badge--warning {
+    background-color: var(--ed-warning-container);
+    color: var(--ed-on-warning-container);
+}
+
+.ed-badge--neutral {
+    background-color: var(--ed-surface-container);
+    color: var(--ed-on-surface-variant);
+}
+
+/* ── Breadcrumb ───────────────────────────────────────── */
+.ed-back-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-radius: 4px;
+    border: 1px solid var(--ed-outline-variant);
+    background-color: var(--ed-card-bg);
+    color: var(--ed-on-surface);
+    cursor: pointer;
+    transition: border-color 100ms ease-out, background-color 100ms ease-out;
+}
+
+.ed-back-btn:hover {
+    border-color: var(--ed-on-surface);
+    background-color: var(--ed-surface-container);
+}
+
+/* ── Builder Layout ───────────────────────────────────── */
+.builder-layout {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 20px;
+    align-items: start;
+}
+
+@media (min-width: 1024px) {
+    .builder-layout {
+        grid-template-columns: 280px minmax(0, 1fr);
+    }
+}
+
+.builder-sidebar {
+    background-color: var(--ed-card-bg);
+    border: 1px solid var(--ed-outline-variant);
+    border-radius: 4px;
+    padding: 16px;
+}
+
+.draggable-field {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 4px;
+    background-color: var(--ed-surface-low);
+    border: 1px solid var(--ed-outline-variant);
+    cursor: grab;
+    transition: border-color 100ms ease-out, background-color 100ms ease-out;
+}
+
+.draggable-field:hover {
+    border-color: var(--ed-secondary);
+    background-color: var(--ed-surface-container);
+}
+
+.builder-main {
+    min-width: 0;
+}
+
+.ed-dest-box {
+    background-color: var(--ed-card-bg);
+    border: 1px solid var(--ed-outline-variant);
+    border-radius: 4px;
+    padding: 20px;
+    position: relative;
+    z-index: 10;
+}
+
+/* ── Blocos Tabs ──────────────────────────────────────── */
+.ed-bloco-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border-radius: 4px;
+    border: 1px solid var(--ed-outline-variant);
+    background-color: var(--ed-card-bg);
+    color: var(--ed-on-surface-variant);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: border-color 100ms ease-out, background-color 100ms ease-out,
+        color 100ms ease-out;
+}
+
+.ed-bloco-tab:hover:not(.ed-bloco-tab--active) {
+    border-color: var(--ed-on-surface);
+    color: var(--ed-on-surface);
+}
+
+.ed-bloco-tab--active {
+    border-color: var(--ed-primary);
+    background-color: var(--ed-primary);
+    color: var(--ed-on-primary);
+}
+
+.ed-bloco-remove {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0.7;
+    transition: opacity 100ms ease-out;
+}
+
+.ed-bloco-remove:hover {
+    opacity: 1;
+}
+
+.ed-bloco-add {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 4px;
+    border: 1px dashed var(--ed-outline-variant);
+    background-color: transparent;
+    color: var(--ed-on-surface-variant);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: border-color 100ms ease-out, color 100ms ease-out;
+}
+
+.ed-bloco-add:hover {
+    border-color: var(--ed-on-surface);
+    color: var(--ed-on-surface);
+}
+
+/* ── Canvas & Drag/Drop Zones (100% preservadas) ─────── */
+.canvas-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.canvas-item {
+    position: relative;
+    border-radius: 4px;
+    background-color: var(--ed-card-bg);
+    border: 1px solid var(--ed-outline-variant);
+    transition: border-color 120ms ease-out, background-color 120ms ease-out;
+}
+
+.canvas-item:hover {
+    border-color: var(--ed-on-surface);
+}
+
+.canvas-item.locked {
+    opacity: 0.6;
+    pointer-events: none;
+    background-color: var(--ed-surface-low);
+}
+
+.canvas-item-inner {
+    display: flex;
+    align-items: center;
+    padding: 12px 16px;
+}
+
+.ed-canvas-mock-input {
+    height: 34px;
+    border-radius: 2px;
+    background-color: var(--ed-surface-low);
+    border: 1px solid var(--ed-outline-variant);
+    width: 100%;
+    display: flex;
+    align-items: center;
+    padding: 0 10px;
+    font-size: 12px;
+    color: var(--ed-outline);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.canvas-actions {
+    display: flex;
+    gap: 4px;
+}
+
+.action-btn {
+    width: 26px;
+    height: 26px;
+    border-radius: 2px;
+    border: 1px solid var(--ed-outline-variant);
+    background-color: var(--ed-surface-lowest);
+    color: var(--ed-on-surface-variant);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 700;
+    transition: border-color 100ms ease-out, color 100ms ease-out,
+        background-color 100ms ease-out;
+}
+
+.action-btn:hover {
+    border-color: var(--ed-on-surface);
+    color: var(--ed-on-surface);
+    background-color: var(--ed-surface-container);
+}
+
+.action-btn--warn-active {
+    background-color: var(--ed-warning-container);
+    color: var(--ed-on-warning-container);
+    border-color: var(--ed-warning);
+}
+
+.action-remove:hover {
+    border-color: var(--ed-error);
+    color: var(--ed-error);
+    background-color: var(--ed-error-container);
+}
+
+.ed-bloco-move-select {
+    width: 100%;
+    height: 24px;
+    border-radius: 2px !important;
+    padding: 0 6px !important;
+    font-size: 10px !important;
+    border: 1px solid var(--ed-outline-variant) !important;
+    background-color: var(--ed-surface-low) !important;
+    color: var(--ed-on-surface) !important;
+    cursor: pointer;
+}
+
+.drop-slot {
+    padding: 16px;
+    border: 2px dashed var(--ed-outline-variant);
+    border-radius: 4px;
+    text-align: center;
+    color: var(--ed-on-surface-variant);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: border-color 120ms ease-out, background-color 120ms ease-out,
+        color 120ms ease-out;
+}
+
 .drop-slot--active {
-    border-color: rgba(139, 92, 246, 0.5);
-    background: rgba(139, 92, 246, 0.05);
-    color: var(--color-primary);
+    border-color: var(--ed-secondary);
+    background-color: var(--ed-secondary-container);
+    color: var(--ed-on-secondary-container);
 }
+
 .canvas-item--drag-top {
-    border-top: 2px solid var(--color-primary);
+    border-top: 3px solid var(--ed-secondary);
 }
+
 .canvas-item--drag-bottom {
-    border-bottom: 2px solid var(--color-primary);
+    border-bottom: 3px solid var(--ed-secondary);
 }
+
 .canvas-item--drag-over {
-    border-color: var(--color-primary);
+    border-color: var(--ed-secondary);
 }
+
 .canvas-item--split-left::before {
     content: "";
     position: absolute;
     left: 0;
     top: 0;
     bottom: 0;
-    width: 3px;
-    background: var(--color-primary);
-    border-radius: 3px 0 0 3px;
+    width: 4px;
+    background: var(--ed-secondary);
+    border-radius: 4px 0 0 4px;
 }
+
 .canvas-item--split-right::after {
     content: "";
     position: absolute;
     right: 0;
     top: 0;
     bottom: 0;
-    width: 3px;
-    background: var(--color-primary);
-    border-radius: 0 3px 3px 0;
+    width: 4px;
+    background: var(--ed-secondary);
+    border-radius: 0 4px 4px 0;
 }
-.form-card {
+
+.ed-canvas-empty-drop {
+    padding: 44px 20px;
     display: flex;
-    align-items: center;
-    gap: 1rem;
-    padding: 1.25rem;
-    border-radius: 1rem;
-    cursor: pointer;
-    transition: all 0.15s;
-    position: relative;
-    overflow: hidden;
-}
-.form-card:hover {
-    transform: translateY(-1px);
-}
-.form-card-accent {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 2px;
-    background: linear-gradient(90deg, transparent, var(--color-primary), transparent);
-    opacity: 0;
-    transition: opacity 0.3s;
-}
-.form-card:hover .form-card-accent {
-    opacity: 1;
-}
-.form-card-icon {
-    width: 40px;
-    height: 40px;
-    display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
-    border-radius: 0.625rem;
-    background: rgba(139, 92, 246, 0.08);
-    color: var(--color-primary);
-    flex-shrink: 0;
+    text-align: center;
+    border: 2px dashed var(--ed-outline-variant);
+    border-radius: 4px;
+    background-color: var(--ed-card-bg);
 }
-.form-badge {
-    font-size: 0.6rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    padding: 0.125rem 0.5rem;
-    border-radius: 0.375rem;
+
+.ed-bloco-input {
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 4px;
+    border: 1px solid var(--ed-outline-variant) !important;
+    background-color: var(--ed-surface-lowest) !important;
+    color: var(--ed-on-surface) !important;
+    font-family: var(--ed-font-body);
+    font-size: 14px;
 }
-.form-badge--scope {
-    background: rgba(59, 130, 246, 0.12);
-    color: #93c5fd;
-    border: 1px solid rgba(59, 130, 246, 0.2);
+
+.ed-bloco-input:focus {
+    border-color: var(--ed-border-strong) !important;
+    outline: none !important;
 }
-.form-badge--proc {
-    background: rgba(16, 185, 129, 0.12);
-    color: #6ee7b7;
-    border: 1px solid rgba(16, 185, 129, 0.2);
-}
-.form-badge--cand {
-    background: rgba(245, 158, 11, 0.12);
-    color: #fcd34d;
-    border: 1px solid rgba(245, 158, 11, 0.2);
-}
-.form-breadcrumb {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-}
-.form-breadcrumb-back {
-    display: flex;
-    align-items: center;
-    gap: 0.375rem;
-    font-size: 0.75rem;
-    font-weight: 700;
-    color: var(--color-secondary);
-    background: none;
-    border: none;
-    cursor: pointer;
-}
-.form-breadcrumb-back:hover {
-    color: var(--color-primary);
-}
-.form-breadcrumb-sep {
-    color: var(--color-secondary);
-}
+
 .scrollbar-hide::-webkit-scrollbar {
     display: none;
 }

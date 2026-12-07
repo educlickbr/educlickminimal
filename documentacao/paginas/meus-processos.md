@@ -222,3 +222,12 @@ A RPC `aca_get_minhas_inscricoes` é `SECURITY INVOKER` — resolve o `user_expa
 - Modal de detalhes reaproveitado do módulo `processos`
 - Botão Matricular placeholder
 - Empty state com link para `/oferta`
+
+## Atualização arquitetural — 2026-12-03
+
+`pages/meus-processos/index.vue` agora é somente o orquestrador da rota. O
+template visual foi extraído para `components/meus_processos/MeusProcessosPage.vue`
+e a navegação para matrícula ficou em `useMeusProcessos`. O modal de detalhes
+continua compartilhado com `/processos` e usa BFF autenticado. A RPC de lista
+foi conferida como invoker, com `search_path` fixado e execução somente para
+`authenticated`.

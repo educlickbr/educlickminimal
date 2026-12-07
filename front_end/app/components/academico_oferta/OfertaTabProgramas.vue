@@ -1,155 +1,181 @@
+<script setup lang="ts">
+import { onMounted } from "vue";
+import { useOfertaCore } from "~/composables/academico_oferta/useOfertaCore";
+import { useOfertaProgramas } from "~/composables/academico_oferta/useOfertaProgramas";
+import { useProgramaForm } from "~/composables/academico_oferta/useProgramaForm";
+import { useToast } from "~/composables/useToast";
+import ModalPrograma from "./ModalPrograma.vue";
+
+const { getEntidadeAtivaId, garantirEntidade } = useOfertaCore();
+const toast = useToast();
+
+const {
+    programas,
+    cursosDisponiveis,
+    loading,
+    showModal,
+    isEdit,
+    editData,
+    fetchProgramas,
+    openNovo,
+    openEditar,
+    handleSaved,
+} = useOfertaProgramas({ getEntidadeAtivaId, garantirEntidade, toast });
+
+const programaFormCtx = useProgramaForm({
+    getEntidadeAtivaId,
+    garantirEntidade,
+    toast,
+});
+
+onMounted(() => fetchProgramas());
+</script>
+
 <template>
-    <div class="flex flex-col gap-6">
-        <div class="flex items-center justify-between">
+    <div class="flex flex-col gap-5 min-w-0">
+        <!-- Toolbar -->
+        <div class="flex flex-wrap items-center justify-between gap-3">
             <span
-                class="text-[10px] font-black text-secondary/50 uppercase tracking-widest"
-                >{{ loading ? "..." : programas.length + " programa(s)" }}</span
+                class="ed-label-sm uppercase tabular-nums"
+                style="color: var(--ed-on-surface-variant)"
             >
-            <button @click="openNovo" class="ds-btn-primary">
-                <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                    <path
-                        d="M6 1v10M1 6h10"
-                        stroke="currentColor"
-                        stroke-width="2"
-                        stroke-linecap="round"
-                    />
-                </svg>
-                Novo Programa
+                {{
+                    loading
+                        ? "CARREGANDO..."
+                        : `${programas.length} PROGRAMA(S)`
+                }}
+            </span>
+            <button
+                type="button"
+                class="ed-btn-primary inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm"
+                @click="openNovo"
+            >
+                <Icon name="ph:plus-bold" class="w-3.5 h-3.5" />
+                <span>Novo Programa</span>
             </button>
         </div>
 
+        <!-- Loading -->
         <div
             v-if="loading"
             class="py-16 flex flex-col items-center justify-center gap-3"
         >
-            <div
-                class="w-6 h-6 border-2 border-secondary/10 border-t-primary rounded-full animate-spin"
-            />
+            <div class="ed-spinner" />
             <span
-                class="text-[10px] font-black text-secondary/50 uppercase tracking-widest"
-                >Carregando...</span
+                class="ed-label-sm uppercase"
+                style="color: var(--ed-on-surface-variant)"
             >
+                Carregando programas...
+            </span>
         </div>
 
-        <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <div
-                v-if="programas.length === 0"
-                class="col-span-full ds-empty"
+        <!-- Empty -->
+        <div v-else-if="programas.length === 0" class="ed-empty-box">
+            <Icon
+                name="ph:books-bold"
+                class="w-9 h-9 mb-3"
+                style="color: var(--ed-outline)"
+            />
+            <p class="text-base font-semibold">Nenhum programa cadastrado</p>
+            <p
+                class="ed-label-sm uppercase mt-1"
+                style="color: var(--ed-on-surface-variant)"
             >
-                <svg
-                    width="32"
-                    height="32"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    class="mb-2 text-secondary/40"
-                >
-                    <path
-                        d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"
-                        stroke="currentColor"
-                        stroke-width="1.5"
-                        stroke-linecap="round"
-                    />
-                    <path
-                        d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"
-                        stroke="currentColor"
-                        stroke-width="1.5"
-                    />
-                </svg>
-                <p class="text-sm font-bold text-secondary/60">
-                    Nenhum programa cadastrado
-                </p>
-                <p
-                    class="text-[10px] font-bold text-secondary/40 mt-1 uppercase tracking-widest"
-                >
-                    Clique em "Novo Programa" para começar
-                </p>
-            </div>
+                Agrupe ciclos e processos seletivos criando sua primeira oferta
+            </p>
+            <button
+                type="button"
+                class="ed-btn-primary mt-5 inline-flex items-center gap-2 px-5 py-2.5"
+                @click="openNovo"
+            >
+                <Icon name="ph:plus-bold" class="w-4 h-4" />
+                <span>Criar Primeiro Programa</span>
+            </button>
+        </div>
 
-            <div
+        <!-- Grid -->
+        <div v-else class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            <article
                 v-for="p in programas"
                 :key="p.id"
-                class="ds-card"
+                class="ed-oferta-card"
                 @click="openEditar(p)"
             >
-                <div class="prog-accent-bar" />
-                <div class="ds-card-inner">
-                    <!-- Header: avatar + curso + ações -->
-                    <div class="flex items-center gap-2">
-                        <div class="ds-avatar">
-                            {{ (p.descricao || "?")[0].toUpperCase() }}
+                <header
+                    class="flex items-center justify-between gap-3 pb-3 border-b"
+                    style="border-color: var(--ed-outline-variant)"
+                >
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <div class="ed-oferta-avatar">
+                            {{ (p.descricao || "?").charAt(0).toUpperCase() }}
                         </div>
-                        <div class="ml-auto flex items-center gap-1.5" @click.stop>
-                            <button
-                                @click="openEditar(p)"
-                                class="action-btn action-edit"
-                                title="Editar"
-                            >
-                                ✎
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Nome -->
-                    <p class="ds-name">{{ p.descricao || "—" }}</p>
-
-                    <!-- Curso -->
-                    <p class="prog-curso" v-if="p.nome_curso">
-                        <span class="prog-curso-label">Curso</span>
-                        {{ p.nome_curso }}
-                    </p>
-
-                    <!-- Divider -->
-                    <div class="prog-divider" />
-
-                    <!-- Badges -->
-                    <div class="prog-badges">
-                        <span class="prog-badge-ciclos">
-                            <svg
-                                width="10"
-                                height="10"
-                                viewBox="0 0 12 12"
-                                fill="none"
-                            >
-                                <circle
-                                    cx="6"
-                                    cy="6"
-                                    r="5"
-                                    stroke="currentColor"
-                                    stroke-width="1.5"
-                                />
-                                <path
-                                    d="M6 3v3l2 1"
-                                    stroke="currentColor"
-                                    stroke-width="1.2"
-                                    stroke-linecap="round"
-                                />
-                            </svg>
-                            {{ p.qtd_ciclos || 0 }} ciclo{{
-                                p.qtd_ciclos !== 1 ? "s" : ""
+                        <span
+                            class="ed-badge ed-badge--neutral ed-label-sm uppercase tabular-nums inline-flex items-center gap-1"
+                        >
+                            <Icon name="ph:clock-bold" class="w-3 h-3" />
+                            {{ p.qtd_ciclos || 0 }} CICLO{{
+                                p.qtd_ciclos !== 1 ? "S" : ""
                             }}
                         </span>
-                        <span
-                            v-if="p.gratuito"
-                            class="prog-badge prog-badge--gratuito"
-                            >Gratuito</span
-                        >
-                        <span v-else class="prog-badge prog-badge--pago"
-                            >Pago</span
-                        >
-                        <span
-                            v-if="p.exige_processo_seletivo"
-                            class="prog-badge prog-badge--selecao"
-                            >C/ Seleção</span
-                        >
-                        <span v-else class="prog-badge prog-badge--direta"
-                            >Matrícula Direta</span
-                        >
                     </div>
+
+                    <div class="flex items-center gap-1 shrink-0" @click.stop>
+                        <button
+                            type="button"
+                            class="ed-mini-btn"
+                            title="Editar"
+                            aria-label="Editar programa"
+                            @click="openEditar(p)"
+                        >
+                            <Icon name="ph:pencil-simple-bold" class="w-3.5 h-3.5" />
+                        </button>
+                    </div>
+                </header>
+
+                <div class="flex flex-col gap-1.5 min-w-0">
+                    <h3 class="text-base font-semibold leading-snug truncate">
+                        {{ p.descricao || "—" }}
+                    </h3>
+                    <p
+                        v-if="p.nome_curso"
+                        class="text-xs flex items-center gap-1.5 min-w-0"
+                        style="color: var(--ed-on-surface-variant)"
+                    >
+                        <span class="ed-label-sm uppercase shrink-0">CURSO</span>
+                        <span class="truncate font-medium" style="color: var(--ed-on-surface)">
+                            {{ p.nome_curso }}
+                        </span>
+                    </p>
                 </div>
-            </div>
+
+                <div
+                    class="pt-3 border-t flex flex-wrap items-center gap-1.5"
+                    style="border-color: var(--ed-outline-variant)"
+                >
+                    <EdStatusPill
+                        :label="p.gratuito ? 'GRATUITO' : 'PAGO'"
+                        :variant="p.gratuito ? 'success' : 'warning'"
+                        :dot="false"
+                    />
+                    <span
+                        class="ed-badge ed-label-sm uppercase"
+                        :class="
+                            p.exige_processo_seletivo
+                                ? 'ed-badge--accent'
+                                : 'ed-badge--neutral'
+                        "
+                    >
+                        {{
+                            p.exige_processo_seletivo
+                                ? "C/ SELEÇÃO"
+                                : "MATRÍCULA DIRETA"
+                        }}
+                    </span>
+                </div>
+            </article>
         </div>
 
-        <AcademicoOfertaModalPrograma
+        <ModalPrograma
             v-model="showModal"
             :isEdit="isEdit"
             :programaId="editData?.id"
@@ -177,118 +203,86 @@
     </div>
 </template>
 
-<script setup lang="ts">
-import { useOfertaCore } from "~/composables/academico_oferta/useOfertaCore";
-import { useOfertaProgramas } from "~/composables/academico_oferta/useOfertaProgramas";
-import { useProgramaForm } from "~/composables/academico_oferta/useProgramaForm";
-import { useToast } from "~/composables/useToast";
-
-const { getEntidadeAtivaId, garantirEntidade } = useOfertaCore();
-const toast = useToast();
-
-const {
-    programas,
-    cursosDisponiveis,
-    loading,
-    showModal,
-    isEdit,
-    editData,
-    fetchProgramas,
-    openNovo,
-    openEditar,
-    handleSaved,
-} = useOfertaProgramas({ getEntidadeAtivaId, garantirEntidade, toast });
-
-const programaFormCtx = useProgramaForm({
-    getEntidadeAtivaId,
-    garantirEntidade,
-    toast,
-});
-
-onMounted(() => fetchProgramas());
-</script>
-
 <style scoped>
-.prog-accent-bar {
-    position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
-    background: var(--color-primary);
-    opacity: 0; transition: opacity 0.2s ease;
+.ed-empty-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 56px 24px;
+    border: 1px dashed var(--ed-outline-variant);
+    border-radius: 4px;
+    background-color: var(--ed-card-bg);
+    text-align: center;
 }
-.ds-card:hover .prog-accent-bar { opacity: 1; }
 
-.action-btn {
-    width: 28px; height: 28px; border-radius: 8px; border: none;
-    background: var(--color-secondary-surface-hover);
-    color: var(--color-secondary);
-    font-size: 12px; display: flex; align-items: center; justify-content: center;
-    cursor: pointer; transition: all 0.15s ease;
+.ed-oferta-card {
+    background-color: var(--ed-card-bg);
+    border: 1px solid var(--ed-outline-variant);
+    border-radius: 4px;
+    padding: 16px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+    cursor: pointer;
+    transition: border-color 100ms ease-out;
 }
-.action-edit:hover   { background: rgba(139,92,246,0.18); color: var(--color-primary); }
-.action-delete:hover { background: rgba(239,68,68,0.15); color: var(--color-danger); }
 
-/* ── Badges de programa ──────────────────────────── */
-.prog-divider {
-    height: 1px;
-    background: var(--color-divider);
-    margin: 2px 0;
+.ed-oferta-card:hover {
+    border-color: var(--ed-on-surface);
 }
-.prog-curso {
-    font-size: 10px;
+
+.ed-oferta-avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 2px;
+    border: 1px solid var(--ed-outline-variant);
+    background-color: var(--ed-secondary-container);
+    color: var(--ed-on-secondary-container);
+    font-family: var(--ed-font-display);
     font-weight: 700;
-    color: var(--color-secondary);
+    font-size: 14px;
     display: flex;
     align-items: center;
-    gap: 5px;
+    justify-content: center;
+    flex-shrink: 0;
 }
-.prog-curso-label {
-    font-size: 8px;
-    font-weight: 900;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--color-secondary);
-    opacity: 0.6;
+
+.ed-badge {
+    padding: 3px 8px;
+    border-radius: 2px;
+    white-space: nowrap;
 }
-.prog-badges {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 5px;
-    margin-top: 2px;
+
+.ed-badge--accent {
+    background-color: var(--ed-secondary-container);
+    color: var(--ed-on-secondary-container);
 }
-/* badge base */
-.prog-badge, .prog-badge-ciclos {
+
+.ed-badge--neutral {
+    background-color: var(--ed-surface-container);
+    color: var(--ed-on-surface-variant);
+}
+
+.ed-mini-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 2px;
+    border: 1px solid var(--ed-outline-variant);
+    background-color: var(--ed-surface-lowest);
+    color: var(--ed-on-surface-variant);
     display: inline-flex;
     align-items: center;
-    gap: 4px;
-    font-size: 8px;
-    font-weight: 900;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    padding: 3px 8px;
-    border-radius: 6px;
-    border: 1px solid var(--color-divider);
-    background: var(--color-secondary-surface);
-    color: var(--color-secondary);
+    justify-content: center;
+    cursor: pointer;
+    transition: border-color 100ms ease-out, color 100ms ease-out,
+        background-color 100ms ease-out;
 }
-/* semânticos — mantêm nos dois temas */
-.prog-badge--gratuito {
-    background: rgba(16, 185, 129, 0.08);
-    border-color: rgba(16, 185, 129, 0.2);
-    color: #34d399;
-}
-.prog-badge--pago {
-    background: rgba(245, 158, 11, 0.08);
-    border-color: rgba(245, 158, 11, 0.2);
-    color: #fbbf24;
-}
-.prog-badge--selecao {
-    background: rgba(139, 92, 246, 0.08);
-    border-color: rgba(139, 92, 246, 0.2);
-    color: var(--color-primary);
-}
-.prog-badge--direta {
-    background: rgba(56, 189, 248, 0.08);
-    border-color: rgba(56, 189, 248, 0.2);
-    color: #38bdf8;
+
+.ed-mini-btn:hover {
+    border-color: var(--ed-on-surface);
+    color: var(--ed-on-surface);
+    background-color: var(--ed-surface-container);
 }
 </style>
-

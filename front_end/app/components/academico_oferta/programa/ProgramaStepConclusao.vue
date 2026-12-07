@@ -1,282 +1,7 @@
-<template>
-    <div class="flex flex-col gap-6">
-        <!-- Aviso de overlapping -->
-        <div v-if="temOverlapping" class="step-alert step-alert--warn">
-            <svg
-                width="16"
-                height="16"
-                viewBox="0 0 16 16"
-                fill="none"
-                class="shrink-0 mt-0.5"
-            >
-                <path
-                    d="M8 2L14.5 13H1.5L8 2z"
-                    stroke="currentColor"
-                    stroke-width="1.5"
-                    stroke-linejoin="round"
-                />
-                <path
-                    d="M8 6v4M8 11.5v.5"
-                    stroke="currentColor"
-                    stroke-width="1.5"
-                    stroke-linecap="round"
-                />
-            </svg>
-            <div>
-                <p class="step-alert-title">Aviso de Calendário</p>
-                <p class="step-alert-desc">
-                    Foram selecionados ciclos que ocorrem numa mesma faixa de
-                    datas.
-                </p>
-            </div>
-        </div>
-
-        <!-- Estratégia de agrupamento -->
-        <div
-            v-if="!isEdit && ciclosSelecionados.length > 1"
-            class="flex flex-col gap-3"
-        >
-            <h4 class="step-section-title">Estratégia de Agrupamento</h4>
-            <div class="grid grid-cols-2 gap-3">
-                <label
-                    class="estrategia-option"
-                    :class="
-                        estrategia === 'unica'
-                            ? 'estrategia-option--active'
-                            : ''
-                    "
-                >
-                    <input
-                        type="radio"
-                        :checked="estrategia === 'unica'"
-                        @change="$emit('update:estrategia', 'unica')"
-                        class="sr-only"
-                    />
-                    <div
-                        class="radio-dot"
-                        :class="
-                            estrategia === 'unica' ? 'radio-dot--active' : ''
-                        "
-                    >
-                        <div
-                            v-if="estrategia === 'unica'"
-                            class="radio-dot-inner"
-                        ></div>
-                    </div>
-                    <div>
-                        <span class="estrategia-title">Oferta Única</span>
-                        <span class="estrategia-desc"
-                            >1 programa com todos os ciclos</span
-                        >
-                    </div>
-                </label>
-                <label
-                    class="estrategia-option estrategia-option--orange"
-                    :class="
-                        estrategia === 'separada'
-                            ? 'estrategia-option--active-orange'
-                            : ''
-                    "
-                >
-                    <input
-                        type="radio"
-                        :checked="estrategia === 'separada'"
-                        @change="$emit('update:estrategia', 'separada')"
-                        class="sr-only"
-                    />
-                    <div
-                        class="radio-dot radio-dot--orange"
-                        :class="
-                            estrategia === 'separada'
-                                ? 'radio-dot--active-orange'
-                                : ''
-                        "
-                    >
-                        <div
-                            v-if="estrategia === 'separada'"
-                            class="radio-dot-inner radio-dot-inner--orange"
-                        ></div>
-                    </div>
-                    <div>
-                        <span class="estrategia-title estrategia-title--orange"
-                            >Ofertas Múltiplas</span
-                        >
-                        <span class="estrategia-desc"
-                            >{{ ciclosSelecionados.length }} programas
-                            distintos</span
-                        >
-                    </div>
-                </label>
-            </div>
-        </div>
-
-        <!-- Identificação visual -->
-        <div class="flex flex-col gap-4">
-            <h4 class="step-section-title">Identificação Visual</h4>
-
-            <!-- Curso vinculado (edit) -->
-            <div v-if="isEdit" class="step-field">
-                <label class="step-field-label">Curso Vinculado</label>
-                <select
-                    :value="idCurso"
-                    disabled
-                    class="step-input step-input--disabled"
-                >
-                    <option :value="null" disabled>
-                        Nenhum curso (Ciclo Isolado)
-                    </option>
-                    <option v-for="c in listCursos" :key="c.id" :value="c.id">
-                        {{ c.nome_curso }}
-                    </option>
-                </select>
-            </div>
-
-            <!-- Área acadêmica -->
-            <div class="step-field">
-                <label class="step-field-label">Área Acadêmica</label>
-                <div v-if="origem === 'curso'" class="step-input-readonly">
-                    Herdada automaticamente do curso vinculado
-                </div>
-                <select
-                    v-else
-                    :value="idArea"
-                    @change="
-                        $emit(
-                            'update:idArea',
-                            ($event.target as HTMLSelectElement).value,
-                        )
-                    "
-                    class="step-input"
-                >
-                    <option :value="null" disabled>Selecione a área...</option>
-                    <option v-for="a in listAreas" :key="a.id" :value="a.id">
-                        {{ a.nome_area }}
-                    </option>
-                </select>
-            </div>
-
-            <!-- Natureza Comercial -->
-            <div class="grid grid-cols-2 gap-4">
-                <!-- Gratuito toggle -->
-                <div class="step-field">
-                    <label class="step-field-label">Natureza</label>
-                    <button
-                        type="button"
-                        :class="[
-                            'toggle-btn',
-                            { 'toggle-btn--active': gratuito },
-                        ]"
-                        @click="$emit('update:gratuito', !gratuito)"
-                    >
-                        <span
-                            class="toggle-dot"
-                            :class="{ 'toggle-dot--right': gratuito }"
-                        />
-                        <span class="toggle-text">{{
-                            gratuito ? "Gratuito" : "Pago"
-                        }}</span>
-                    </button>
-                </div>
-
-                <!-- Exige processo seletivo toggle -->
-                <div class="step-field">
-                    <label class="step-field-label">Ingresso</label>
-                    <button
-                        type="button"
-                        :class="[
-                            'toggle-btn',
-                            { 'toggle-btn--active': exigeProcessoSeletivo },
-                        ]"
-                        @click="
-                            $emit(
-                                'update:exigeProcessoSeletivo',
-                                !exigeProcessoSeletivo,
-                            )
-                        "
-                    >
-                        <span
-                            class="toggle-dot"
-                            :class="{
-                                'toggle-dot--right': exigeProcessoSeletivo,
-                            }"
-                        />
-                        <span class="toggle-text">{{
-                            exigeProcessoSeletivo
-                                ? "Processo Seletivo"
-                                : "Matrícula Direta"
-                        }}</span>
-                    </button>
-                </div>
-            </div>
-
-            <!-- Nome(s) da oferta -->
-            <div class="step-field">
-                <label class="step-field-label">
-                    {{
-                        estrategia === "separada" &&
-                        ciclosSelecionados.length > 1 &&
-                        !isEdit
-                            ? "Nomes das Ofertas"
-                            : "Nome da Oferta"
-                    }}
-                </label>
-
-                <!-- Múltiplos nomes (separada) -->
-                <div
-                    v-if="
-                        estrategia === 'separada' &&
-                        ciclosSelecionados.length > 1 &&
-                        !isEdit
-                    "
-                    class="flex flex-col gap-3"
-                >
-                    <div
-                        v-for="cId in ciclosSelecionados"
-                        :key="cId"
-                        class="step-nome-multiplo"
-                    >
-                        <span class="step-nome-ciclo-tag">
-                            {{
-                                ciclosEncontrados.find((c: any) => c.id === cId)
-                                    ?.modulo_nome || "Módulo"
-                            }}
-                        </span>
-                        <input
-                            type="text"
-                            :value="descricoesMultiplas[cId]"
-                            @input="
-                                $emit(
-                                    'update:descricaoMultipla',
-                                    cId,
-                                    ($event.target as HTMLInputElement).value,
-                                )
-                            "
-                            class="step-input"
-                        />
-                    </div>
-                </div>
-
-                <!-- Nome único -->
-                <input
-                    v-else
-                    type="text"
-                    :value="descricao"
-                    @input="
-                        $emit(
-                            'update:descricao',
-                            ($event.target as HTMLInputElement).value,
-                        )
-                    "
-                    placeholder="Ex: Formação Fullstack — 2026.1"
-                    class="step-input"
-                />
-            </div>
-        </div>
-    </div>
-</template>
-
 <script setup lang="ts">
-defineProps<{
+import { computed } from "vue";
+
+const props = defineProps<{
     isEdit?: boolean;
     origem: string | null;
     idCurso: string | null;
@@ -293,7 +18,7 @@ defineProps<{
     exigeProcessoSeletivo: boolean;
 }>();
 
-defineEmits<{
+const emit = defineEmits<{
     "update:estrategia": [val: string];
     "update:idArea": [val: string | null];
     "update:descricao": [val: string];
@@ -301,234 +26,479 @@ defineEmits<{
     "update:gratuito": [val: boolean];
     "update:exigeProcessoSeletivo": [val: boolean];
 }>();
+
+const opcoesCursosEdit = computed(() => [
+    { value: "", label: "Nenhum curso (Ciclo Isolado)" },
+    ...props.listCursos.map((c) => ({
+        value: c.id,
+        label: c.nome_curso,
+    })),
+]);
+
+const opcoesAreas = computed(() => [
+    { value: "", label: "SELECIONE A ÁREA..." },
+    ...props.listAreas.map((a) => ({
+        value: a.id,
+        label: a.nome_area,
+    })),
+]);
+
+const areaModel = computed({
+    get: () => props.idArea || "",
+    set: (v: string) => {
+        emit("update:idArea", v || null);
+    },
+});
 </script>
 
+<template>
+    <div class="flex flex-col gap-5 min-w-0">
+        <!-- Aviso de overlapping -->
+        <div v-if="temOverlapping" class="ed-warning-box">
+            <Icon
+                name="ph:warning-circle-bold"
+                class="w-4 h-4 shrink-0 mt-0.5"
+            />
+            <div class="min-w-0">
+                <p class="ed-label-sm uppercase font-semibold mb-0.5">
+                    AVISO DE CALENDÁRIO
+                </p>
+                <p class="text-xs leading-relaxed">
+                    Foram selecionados ciclos que ocorrem numa mesma faixa de
+                    datas.
+                </p>
+            </div>
+        </div>
+
+        <!-- Estratégia de agrupamento -->
+        <section
+            v-if="!isEdit && ciclosSelecionados.length > 1"
+            class="flex flex-col gap-3"
+        >
+            <h4
+                class="ed-section-title ed-label-sm uppercase"
+                style="color: var(--ed-on-surface-variant)"
+            >
+                ESTRATÉGIA DE AGRUPAMENTO
+            </h4>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label
+                    class="ed-estrategia-option"
+                    :class="{
+                        'ed-estrategia-option--active': estrategia === 'unica',
+                    }"
+                >
+                    <input
+                        type="radio"
+                        :checked="estrategia === 'unica'"
+                        class="sr-only"
+                        @change="$emit('update:estrategia', 'unica')"
+                    />
+                    <div
+                        class="ed-radio-dot"
+                        :class="{
+                            'ed-radio-dot--active': estrategia === 'unica',
+                        }"
+                    >
+                        <div
+                            v-if="estrategia === 'unica'"
+                            class="ed-radio-dot-inner"
+                        />
+                    </div>
+                    <div class="min-w-0">
+                        <span class="ed-label-sm uppercase font-semibold block">
+                            OFERTA ÚNICA
+                        </span>
+                        <span
+                            class="text-xs"
+                            style="color: var(--ed-on-surface-variant)"
+                        >
+                            1 programa com todos os ciclos
+                        </span>
+                    </div>
+                </label>
+
+                <label
+                    class="ed-estrategia-option"
+                    :class="{
+                        'ed-estrategia-option--active-warning':
+                            estrategia === 'separada',
+                    }"
+                >
+                    <input
+                        type="radio"
+                        :checked="estrategia === 'separada'"
+                        class="sr-only"
+                        @change="$emit('update:estrategia', 'separada')"
+                    />
+                    <div
+                        class="ed-radio-dot"
+                        :class="{
+                            'ed-radio-dot--active-warning':
+                                estrategia === 'separada',
+                        }"
+                    >
+                        <div
+                            v-if="estrategia === 'separada'"
+                            class="ed-radio-dot-inner ed-radio-dot-inner--warning"
+                        />
+                    </div>
+                    <div class="min-w-0">
+                        <span class="ed-label-sm uppercase font-semibold block">
+                            OFERTAS MÚLTIPLAS
+                        </span>
+                        <span
+                            class="text-xs tabular-nums"
+                            style="color: var(--ed-on-surface-variant)"
+                        >
+                            {{ ciclosSelecionados.length }} programas distintos
+                        </span>
+                    </div>
+                </label>
+            </div>
+        </section>
+
+        <!-- Identificação visual -->
+        <section class="flex flex-col gap-4">
+            <h4
+                class="ed-section-title ed-label-sm uppercase"
+                style="color: var(--ed-on-surface-variant)"
+            >
+                IDENTIFICAÇÃO VISUAL
+            </h4>
+
+            <!-- Curso vinculado (edit) -->
+            <div v-if="isEdit" class="ed-field-group">
+                <span class="ed-field-label ed-label-sm uppercase">
+                    CURSO VINCULADO
+                </span>
+                <EdDropdown
+                    :modelValue="idCurso || ''"
+                    :options="opcoesCursosEdit"
+                    disabled
+                    aria-label="Curso vinculado"
+                    variant="outlined"
+                />
+            </div>
+
+            <!-- Área acadêmica -->
+            <div class="ed-field-group">
+                <span class="ed-field-label ed-label-sm uppercase">
+                    ÁREA ACADÊMICA
+                </span>
+                <div v-if="origem === 'curso'" class="ed-readonly-box">
+                    Herdada automaticamente do curso vinculado
+                </div>
+                <EdDropdown
+                    v-else
+                    v-model="areaModel"
+                    :options="opcoesAreas"
+                    aria-label="Área acadêmica"
+                    variant="outlined"
+                />
+            </div>
+
+            <!-- Natureza Comercial -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <!-- Gratuito toggle -->
+                <div class="ed-field-group">
+                    <span class="ed-field-label ed-label-sm uppercase">
+                        NATUREZA
+                    </span>
+                    <button
+                        type="button"
+                        class="ed-toggle-btn"
+                        :class="{ 'ed-toggle-btn--active': gratuito }"
+                        @click="$emit('update:gratuito', !gratuito)"
+                    >
+                        <span
+                            class="ed-toggle-dot"
+                            :class="{ 'ed-toggle-dot--active': gratuito }"
+                        />
+                        <span class="text-sm font-semibold">
+                            {{ gratuito ? "Gratuito" : "Pago" }}
+                        </span>
+                    </button>
+                </div>
+
+                <!-- Exige processo seletivo toggle -->
+                <div class="ed-field-group">
+                    <span class="ed-field-label ed-label-sm uppercase">
+                        INGRESSO
+                    </span>
+                    <button
+                        type="button"
+                        class="ed-toggle-btn"
+                        :class="{
+                            'ed-toggle-btn--active': exigeProcessoSeletivo,
+                        }"
+                        @click="
+                            $emit(
+                                'update:exigeProcessoSeletivo',
+                                !exigeProcessoSeletivo,
+                            )
+                        "
+                    >
+                        <span
+                            class="ed-toggle-dot"
+                            :class="{
+                                'ed-toggle-dot--active': exigeProcessoSeletivo,
+                            }"
+                        />
+                        <span class="text-sm font-semibold">
+                            {{
+                                exigeProcessoSeletivo
+                                    ? "Processo Seletivo"
+                                    : "Matrícula Direta"
+                            }}
+                        </span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Nome(s) da oferta -->
+            <div class="ed-field-group">
+                <span class="ed-field-label ed-label-sm uppercase">
+                    {{
+                        estrategia === "separada" &&
+                        ciclosSelecionados.length > 1 &&
+                        !isEdit
+                            ? "NOMES DAS OFERTAS *"
+                            : "NOME DA OFERTA *"
+                    }}
+                </span>
+
+                <!-- Múltiplos nomes (separada) -->
+                <div
+                    v-if="
+                        estrategia === 'separada' &&
+                        ciclosSelecionados.length > 1 &&
+                        !isEdit
+                    "
+                    class="flex flex-col gap-3"
+                >
+                    <div
+                        v-for="cId in ciclosSelecionados"
+                        :key="cId"
+                        class="ed-nome-multiplo"
+                    >
+                        <span
+                            class="ed-label-sm uppercase"
+                            style="color: var(--ed-secondary)"
+                        >
+                            {{
+                                ciclosEncontrados.find((c: any) => c.id === cId)
+                                    ?.modulo_nome || "Módulo"
+                            }}
+                        </span>
+                        <input
+                            type="text"
+                            :value="descricoesMultiplas[cId]"
+                            class="ed-input"
+                            @input="
+                                $emit(
+                                    'update:descricaoMultipla',
+                                    cId,
+                                    ($event.target as HTMLInputElement).value,
+                                )
+                            "
+                        />
+                    </div>
+                </div>
+
+                <!-- Nome único -->
+                <input
+                    v-else
+                    type="text"
+                    :value="descricao"
+                    placeholder="Ex: Formação Fullstack — 2026.1"
+                    class="ed-input"
+                    @input="
+                        $emit(
+                            'update:descricao',
+                            ($event.target as HTMLInputElement).value,
+                        )
+                    "
+                />
+            </div>
+        </section>
+    </div>
+</template>
+
 <style scoped>
-/* ── Section ─────────────────────────────────────── */
-.step-section-title {
-    font-size: 10px;
-    font-weight: 900;
-    text-transform: uppercase;
-    letter-spacing: 0.14em;
-    color: var(--color-secondary);
+.ed-section-title {
     padding-bottom: 8px;
-    border-bottom: 1px solid var(--color-divider);
+    border-bottom: 1px solid var(--ed-outline-variant);
 }
 
-/* ── Alerts ──────────────────────────────────────── */
-.step-alert {
+.ed-warning-box {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: 4px;
+    background-color: var(--ed-warning-container);
+    color: var(--ed-on-warning-container);
+    border: 1px solid var(--ed-warning);
+}
+
+.ed-estrategia-option {
     display: flex;
     align-items: flex-start;
     gap: 12px;
-    padding: 14px 16px;
-    border-radius: 12px;
-}
-.step-alert--warn {
-    background: rgba(239, 68, 68, 0.08);
-    border: 1px solid rgba(239, 68, 68, 0.2);
-    color: #f87171;
-}
-.step-alert-title {
-    font-size: 10px;
-    font-weight: 900;
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
-    margin-bottom: 3px;
-}
-.step-alert-desc {
-    font-size: 10px;
-    font-weight: 600;
-    opacity: 0.75;
-    line-height: 1.5;
+    padding: 12px 14px;
+    border-radius: 4px;
+    border: 1px solid var(--ed-outline-variant);
+    background-color: var(--ed-surface-low);
+    cursor: pointer;
+    transition: border-color 100ms ease-out, background-color 100ms ease-out;
 }
 
-/* ── Fields ──────────────────────────────────────── */
-.step-field {
+.ed-estrategia-option:hover {
+    border-color: var(--ed-on-surface);
+}
+
+.ed-estrategia-option--active {
+    border-color: var(--ed-secondary);
+    background-color: var(--ed-secondary-container);
+}
+
+.ed-estrategia-option--active-warning {
+    border-color: var(--ed-warning);
+    background-color: var(--ed-warning-container);
+}
+
+.ed-radio-dot {
+    width: 18px;
+    height: 18px;
+    border-radius: 9999px;
+    flex-shrink: 0;
+    margin-top: 2px;
+    border: 1px solid var(--ed-border-strong);
+    background-color: var(--ed-surface-lowest);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.ed-radio-dot--active {
+    border-color: var(--ed-secondary);
+}
+
+.ed-radio-dot--active-warning {
+    border-color: var(--ed-warning);
+}
+
+.ed-radio-dot-inner {
+    width: 8px;
+    height: 8px;
+    border-radius: 9999px;
+    background-color: var(--ed-secondary);
+}
+
+.ed-radio-dot-inner--warning {
+    background-color: var(--ed-warning);
+}
+
+.ed-field-group {
     display: flex;
     flex-direction: column;
     gap: 6px;
 }
 
-/* ── Toggle Buttons ──────────────────────────────── */
-.toggle-btn {
+.ed-field-label {
+    color: var(--ed-on-surface-variant);
+}
+
+.ed-readonly-box {
+    padding: 9px 12px;
+    border-radius: 4px;
+    background-color: var(--ed-surface-low);
+    border: 1px solid var(--ed-outline-variant);
+    color: var(--ed-on-surface-variant);
+    font-size: 13px;
+    font-style: italic;
+}
+
+.ed-toggle-btn {
     display: flex;
     align-items: center;
     gap: 10px;
     width: 100%;
-    padding: 10px 14px;
-    border-radius: 10px;
-    border: 1px solid var(--field-border);
-    background: var(--color-secondary-surface);
-    cursor: pointer;
-    transition: all 0.15s ease;
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--color-secondary);
+    padding: 9px 12px;
+    border-radius: 4px;
+    border: 1px solid var(--ed-outline-variant);
+    background-color: var(--ed-surface-low);
+    color: var(--ed-on-surface-variant);
     text-align: left;
-}
-.toggle-btn:hover {
-    border-color: rgba(139, 92, 246, 0.3);
-}
-.toggle-btn--active {
-    border-color: rgba(139, 92, 246, 0.4);
-    background: rgba(139, 92, 246, 0.06);
-    color: var(--color-primary);
-}
-.toggle-dot {
-    width: 20px;
-    height: 20px;
-    border-radius: 50%;
-    flex-shrink: 0;
-    background: var(--color-secondary-surface-hover);
-    transition: all 0.15s ease;
-    position: relative;
-}
-.toggle-dot::after {
-    content: "";
-    position: absolute;
-    top: 4px;
-    left: 4px;
-    width: 12px;
-    height: 12px;
-    border-radius: 50%;
-    background: var(--color-secondary);
-    transition: all 0.15s ease;
-}
-.toggle-dot--right::after {
-    background: var(--color-primary);
-    box-shadow: 0 0 8px rgba(139, 92, 246, 0.5);
-}
-.toggle-text {
-    font-size: 12px;
-}
-
-.grid.grid-cols-2 {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 16px;
-}
-.step-field-label {
-    font-size: 9px;
-    font-weight: 900;
-    text-transform: uppercase;
-    letter-spacing: 0.14em;
-    color: var(--color-secondary);
-}
-.step-input {
-    width: 100%;
-    padding: 11px 14px;
-    border-radius: 10px;
-    border: 1px solid var(--field-border);
-    background: var(--field-bg);
-    color: var(--field-text);
-    font-size: 13px;
-    font-weight: 700;
-    outline: none;
-    transition: border-color 0.15s ease;
-}
-.step-input:focus {
-    border-color: var(--field-border-focus);
-}
-.step-input--disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-}
-.step-input-readonly {
-    padding: 11px 14px;
-    border-radius: 10px;
-    background: var(--color-secondary-surface);
-    border: 1px solid var(--field-border);
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--color-secondary);
-    font-style: italic;
-}
-
-/* ── Estratégia ──────────────────────────────────── */
-.estrategia-option {
-    display: flex;
-    align-items: flex-start;
-    gap: 12px;
-    padding: 14px 16px;
-    border-radius: 12px;
-    border: 2px solid var(--field-border);
-    background: var(--color-secondary-surface);
     cursor: pointer;
-    transition: all 0.15s ease;
-}
-.estrategia-option:hover {
-    border-color: rgba(139, 92, 246, 0.3);
-}
-.estrategia-option--active {
-    border-color: rgba(139, 92, 246, 0.4);
-    background: rgba(139, 92, 246, 0.06);
-}
-.estrategia-option--active-orange {
-    border-color: rgba(249, 115, 22, 0.4);
-    background: rgba(249, 115, 22, 0.06);
+    transition: border-color 100ms ease-out, background-color 100ms ease-out,
+        color 100ms ease-out;
 }
 
-.radio-dot {
+.ed-toggle-btn:hover {
+    border-color: var(--ed-on-surface);
+}
+
+.ed-toggle-btn--active {
+    border-color: var(--ed-secondary);
+    background-color: var(--ed-secondary-container);
+    color: var(--ed-on-secondary-container);
+}
+
+.ed-toggle-dot {
     width: 18px;
     height: 18px;
-    border-radius: 50%;
+    border-radius: 9999px;
     flex-shrink: 0;
-    margin-top: 1px;
-    border: 2px solid var(--color-divider);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: all 0.15s;
-}
-.radio-dot--active {
-    border-color: var(--color-primary);
-}
-.radio-dot--orange.radio-dot--active-orange {
-    border-color: #f97316;
-}
-.radio-dot-inner {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--color-primary);
-}
-.radio-dot-inner--orange {
-    background: #f97316;
+    border: 1px solid var(--ed-outline-variant);
+    background-color: var(--ed-surface-lowest);
+    position: relative;
 }
 
-.estrategia-title {
-    display: block;
-    font-size: 11px;
-    font-weight: 900;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--color-primary);
-    margin-bottom: 2px;
-}
-.estrategia-title--orange {
-    color: #fb923c;
-}
-.estrategia-desc {
-    font-size: 10px;
-    font-weight: 600;
-    color: var(--color-secondary);
+.ed-toggle-dot::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 10px;
+    height: 10px;
+    border-radius: 9999px;
+    background-color: var(--ed-outline);
 }
 
-/* ── Nome múltiplo ───────────────────────────────── */
-.step-nome-multiplo {
+.ed-toggle-dot--active {
+    border-color: var(--ed-secondary);
+}
+
+.ed-toggle-dot--active::after {
+    background-color: var(--ed-secondary);
+}
+
+.ed-nome-multiplo {
     display: flex;
     flex-direction: column;
     gap: 6px;
-    padding: 12px 14px;
-    border-radius: 10px;
-    background: var(--color-secondary-surface);
-    border: 1px solid var(--field-border);
+    padding: 12px;
+    border-radius: 4px;
+    background-color: var(--ed-surface-low);
+    border: 1px solid var(--ed-outline-variant);
 }
-.step-nome-ciclo-tag {
-    font-size: 9px;
-    font-weight: 900;
-    text-transform: uppercase;
-    letter-spacing: 0.12em;
-    color: #fb923c;
+
+.ed-input {
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 4px;
+    border: 1px solid var(--ed-outline-variant) !important;
+    background-color: var(--ed-surface-lowest) !important;
+    color: var(--ed-on-surface) !important;
+    font-family: var(--ed-font-body);
+    font-size: 14px;
+    line-height: 20px;
+}
+
+.ed-input:focus {
+    border-color: var(--ed-border-strong) !important;
+    outline: none !important;
 }
 </style>

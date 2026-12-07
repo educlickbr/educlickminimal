@@ -1,4 +1,4 @@
-import { serverSupabaseClient } from "#supabase/server";
+import { serverSupabaseClient, serverSupabaseUser } from "#supabase/server";
 
 /**
  * POST /api/public/completar-cadastro-docente
@@ -9,7 +9,12 @@ import { serverSupabaseClient } from "#supabase/server";
  */
 export default defineEventHandler(async (event) => {
     const client = await serverSupabaseClient(event);
+    const user = await serverSupabaseUser(event);
     const body = await readBody(event);
+
+    if (!user) {
+        throw createError({ statusCode: 401, message: "Autenticação necessária para concluir o cadastro." });
+    }
 
     if (!body.token || !body.nome) {
         throw createError({
@@ -22,7 +27,9 @@ export default defineEventHandler(async (event) => {
         p_token: body.token,
         p_nome: body.nome,
         p_respostas: body.respostas || {},
-        p_id_user_expandido: body.id_user_expandido || null,
+        // Mantemos o argumento legado por compatibilidade da assinatura.
+        // A migration passa a ignorar valores que não coincidam com auth.uid().
+        p_id_user_expandido: user.id,
     } as any);
 
     if (error) {

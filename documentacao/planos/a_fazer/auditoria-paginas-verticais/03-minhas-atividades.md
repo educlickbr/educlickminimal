@@ -1,11 +1,16 @@
 # Auditoria vertical — /minhas_atividades
 
-Data da auditoria: 2026-11-30
-Escopo: inventário e verificação somente. Nenhum código-fonte, migration ou dado remoto foi alterado.
+Data da auditoria: 2026-12-02
+Escopo: auditoria vertical, implementação local e revisão de segurança do fluxo do aluno.
 
-## Resultado executivo
+> **Estado atual:** as migrations `20261202170000`, `20261202171000`,
+> `20261202172000`, `20261202173000` e `20261202173100` estão aplicadas no
+> remoto e foram conferidas pelo MCP. Os BFFs de anexos e progresso já usam as
+> RPCs autenticadas correspondentes.
 
-A página já possui uma separação inicial adequada: a página monta o contexto, o composable concentra o fluxo LMS e os BFFs chamam RPCs ou fazem a escrita de progresso. O contrato não está pronto para ser declarado fechado, porém.
+## Resultado executivo — histórico da auditoria
+
+A página já possui uma separação inicial adequada: a página monta o contexto, o composable concentra o fluxo LMS e os BFFs chamam RPCs. O contrato fica condicionado apenas à validação manual/autenticada e ao teste de navegador, não à aplicação das migrations de anexos/progresso.
 
 Foram confirmados bloqueios de contrato nos arquivos de anexos, na validação de escopo das RPCs de aluno e na resposta de feedback da RPC de conteúdos. A componentização também precisa de uma segunda etapa: os componentes recebem o contexto inteiro e alguns componentes visuais conhecem o ciclo de upload e a identidade expandida.
 
@@ -530,3 +535,113 @@ Esse lote pode ser feito sem migration se o objetivo inicial for apenas fechar o
 - Nenhum `INSERT`, `UPDATE`, `DELETE`, `ALTER`, `CREATE`, `DROP`, `apply_migration` ou `db push` foi executado.
 - Nenhum arquivo fora deste relatório foi alterado nesta revisão.
 - `git diff --check`: será a verificação final após o registro desta seção.
+
+
+---
+
+## Atualização — Segundo lote (2026-12-02)
+
+Esta página foi incluída no segundo lote junto com `/meus-cursos` e `/meus-processos`.
+
+### Alterações implementadas
+
+- `pages/minhas_atividades/index.vue` agora inicia `fetchProgramas`; `MinhasAtividadesPage.vue` permanece visual/orquestrador e não dispara carregamento em `onMounted`.
+- `ConteudoAtividade.vue` e `ConteudoAvaliacao.vue` não acessam mais `useAppStore()`; upload continua usando o componente compartilhado sem receber identidade do cliente.
+- Os BFFs de programas, estrutura, conteúdos, progresso e avaliação exigem entidade autenticada; `id_entidade` é somente asserção compatível.
+- `programas.get.ts` deriva `user_expandido.id` por `requireAuthenticatedUserExpandidoId`; `id_usuario` do query não é usado.
+- Os payloads das RPCs preservam `id_matricula`, `id_programa`, `id_conteudo`, `id_submissao`, escopo, respostas e status.
+- Migration local criada: `supabase/migrations/20261202172000_minhas_atividades_rpc_search_path.sql`.
+
+### Validação local
+
+- `git diff --check`: passou.
+- `npm --prefix front_end run typecheck`: passou; permaneceu apenas o warning conhecido de `addCustomTab` depreciado.
+- Verificação estática: páginas/componentes não possuem `$fetch`, `.rpc()`, `.from()` ou `useAppStore()`; os acessos ficam no composable/BFF.
+- Playwright: ainda não executado neste lote; eventual sandbox/EPERM será bloqueio ambiental.
+
+### Pendências
+
+- A validação fina de matrícula/programa/escopo continua sendo responsabilidade da cadeia RPC + RLS; este lote não recria RPCs compartilhadas.
+- As migrations `20261202170000`, `20261202171000`, `20261202172000`, `20261202173000` e `20261202173100` foram aplicadas e conferidas no remoto via MCP.
+
+### Revisão complementar — P1 de anexos (2026-12-02)
+
+O P1 apontado na revisão foi confirmado e fechado localmente. O fluxo do aluno não usa mais `/api/r2/*` nem a API genérica de arquivos da Programação de Atividades.
+
+#### Inventário de formas e escopos
+
+| Uso na página | Origem/forma | Escopo e ownership exigidos |
+|---|---|---|
+| Material | `lms_conteudo.id_arquivo` | conteúdo retornado por `lms_get_conteudos_do_aluno` no `id_programa`/`id_matricula` ativos |
+| Arquivo de referência da atividade | `lms_atividade.id_arquivo_referencia` | `id_conteudo` da atividade precisa estar entre os conteúdos acessíveis da matrícula |
+| Arquivo de referência da avaliação | `lms_avaliacao.id_arquivo_referencia` | `id_conteudo` da avaliação precisa estar entre os conteúdos acessíveis da matrícula |
+| Anexo da pergunta | `lms_pergunta.id_arquivo` | pergunta pertence a uma avaliação cujo `id_conteudo` está acessível na matrícula |
+| Anexo da alternativa | `lms_resposta_possivel.id_arquivo` | alternativa → pergunta → avaliação → `id_conteudo` acessível na matrícula |
+| Resposta dissertativa da atividade | upload próprio em `global_arquivos` | `escopo = minhas_atividades`, `id_entidade` e `criado_por = user_expandido.id` da sessão |
+| Resposta dissertativa da avaliação | upload próprio ligado a `lms_resposta_aluno.id_arquivo_envio` | mesma ownership do upload; após finalização, remoção é negada |
+
+#### Solução implementada
+
+- `UploadMini` recebeu somente uma seleção de base de API, mantendo o default antigo para os callers da Programação/Admin.
+- Os usos de `UploadMini` em `ConteudoAtividade` e `ConteudoAvaliacao` usam `/api/minhas_atividades/arquivos`.
+- `useMinhasAtividades.abrirArquivo` envia o contexto de recurso e escopo atual; o servidor não aceita assinatura sem contexto para arquivos de referência.
+- Foi criada a camada `server/utils/minhasAtividadesFiles.ts` e os BFFs autenticados `sign`, `upload` e `delete` sob `/api/minhas_atividades/arquivos`.
+- `sign` resolve sessão e entidade no BFF; a RPC nova `lms_aluno_autorizar_arquivo` deriva `user_expandido`, valida a matrícula e usa `lms_get_conteudos_do_aluno` para confirmar o escopo antes de assinar referência.
+- Upload e delete usam exclusivamente a identidade resolvida pela RPC; o cliente não envia nem autoriza `user_expandido_id`/`id_entidade`.
+- O BFF de progresso agora exige sessão e chama `lms_aluno_marcar_progresso`; a validação da matrícula e o `upsert` ficam na RPC invoker.
+- A Programação/Admin preserva seus endpoints e o comportamento de `UploadMini` por default; não houve mudança ampla nos callers compartilhados.
+
+#### Allow/deny cobertos pelo contrato
+
+- Allow: aluno autenticado abre material/pergunta/alternativa pertencente ao conteúdo devolvido para sua matrícula.
+- Allow: aluno autenticado faz upload e reabre o próprio arquivo ainda não finalizado.
+- Allow: aluno autenticado salva progresso somente em matrícula própria da entidade resolvida.
+- Deny: anônimo em sign/upload/delete/progresso (`401`).
+- Deny: entidade enviada pelo cliente divergente da entidade resolvida (`403`).
+- Deny: matrícula de outro `user_expandido`, programa incompatível ou escopo não retornado pela RPC (`403`).
+- Deny: arquivo de outra entidade, arquivo de outro aluno ou referência fora da cadeia conteúdo → avaliação/pergunta/alternativa (`403`).
+- Deny: remoção de arquivo ligado a entrega/resposta finalizada (`403`).
+- Deny: caller administrativo tentando usar a API do aluno sem a relação de matrícula; os endpoints administrativos continuam no BFF antigo.
+
+#### Validação
+
+- `git diff --check`: passou.
+- `npm --prefix front_end run typecheck`: passou; permanece somente o warning conhecido de `addCustomTab` depreciado.
+- Verificação estática: `/minhas_atividades` não contém chamadas genéricas `/api/r2/sign` ou `/api/programacao_atividades/arquivos`; os callers administrativos continuam usando o default compartilhado.
+- Playwright não foi executado neste ajuste; a validação HTTP real depende de sessão de aluno, R2/Worker e banco disponíveis. Isso fica como validação manual/ambiental, não como falha funcional do código.
+- As migrations `20261202173000_minhas_atividades_arquivos_rpc.sql` e `20261202173100_minhas_atividades_progresso_rpc.sql` foram aplicadas pelo fluxo do usuário e conferidas no remoto via MCP.
+
+#### Arquivos alterados nesta correção
+
+- `front_end/app/composables/programacao_atividades/useProgramacaoArquivos.ts`
+- `front_end/app/components/programacao_atividades/UploadMini.vue`
+- `front_end/app/components/minhas_atividades/ConteudoAtividade.vue`
+- `front_end/app/components/minhas_atividades/ConteudoAvaliacao.vue`
+- `front_end/app/components/minhas_atividades/ConteudoMaterial.vue`
+- `front_end/app/composables/programacao_atividades/useMinhasAtividades.ts`
+- `front_end/server/utils/minhasAtividadesFiles.ts`
+- `front_end/server/api/minhas_atividades/arquivos/{sign,upload,delete}`
+- `front_end/server/api/minhas_atividades/progresso.post.ts`
+- `supabase/migrations/20261202173000_minhas_atividades_arquivos_rpc.sql`
+- `supabase/migrations/20261202173100_minhas_atividades_progresso_rpc.sql`
+
+## Revisão complementar — 2026-12-03
+
+Esta revisão atualiza os registros históricos acima. A implementação vigente
+da página usa os BFFs específicos de `server/api/minhas_atividades/*`; não há
+leitura direta de tabela no componente, na página ou no composable. A identidade
+de negócio é resolvida no servidor e as RPCs de programas, estrutura, conteúdo,
+submissões, avaliação, progresso e arquivos foram conferidas no remoto como
+`SECURITY INVOKER`, `search_path = public, pg_temp` e EXECUTE para
+`authenticated`.
+
+Foram corrigidos dois problemas de ciclo de vida: o listener de
+`visibilitychange` de `ConteudoAvaliacao` agora é instalado em `onMounted`, e o
+intervalo do timer é limpo no unmount de `useMinhasAtividades`. A página também
+declara o layout explícito com `definePageMeta({ layout: false })`.
+
+Os testes de navegador desta revisão estão registrados em
+`tests/e2e/minhas-atividades.aluno.smoke.spec.ts` e no smoke real existente.
+Ambos passaram: o mock cobre entrada, ausência de erro de hidratação, 401 sem
+sessão e 403 para entidade divergente; o smoke real autenticado abriu a rota.
+Também passaram `npm --prefix front_end run typecheck` e `git diff --check`.

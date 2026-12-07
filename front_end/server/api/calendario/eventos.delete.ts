@@ -10,12 +10,11 @@ export default defineEventHandler(async (event) => {
     return { success: false, message: 'ID é obrigatório' }
   }
 
-  const { error } = await client
-    .from('aca_evento')
-    .delete()
-    .eq('id', id)
-    .eq('id_entidade', idEntidade)
+  const { data, error } = await client.rpc('aca_delete_evento_calendario', {
+    p_id_entidade: idEntidade,
+    p_id: id,
+  } as any)
 
   if (error) return { success: false, message: error.message }
-  return { success: true }
+  return data as { success: boolean; message?: string }
 })

@@ -90,32 +90,36 @@ O inventário original encontrou BFFs de `calendario/feriados`,
 `programas/opcoes_aula` e `programas.get` aceitando `id_entidade` do cliente
 sem validação explícita de sessão/entidade.
 
-Os endpoints de feriados e eventos fazem `.from()` diretamente em tabelas. O
-endpoint de opções de aula também consulta diretamente `aca_ciclo`,
-`aca_modulo_componente`, `aca_docente_modulo_componente_ciclo`,
-`aca_componente` e `aca_docente`. Isso mantém o BFF como camada de acesso a
-dados sem uma RPC de contrato e deixa a segurança depender apenas da RLS.
+Os endpoints de feriados, eventos, calendário de programa e opções de aula não
+fazem mais `.from()` direto nas tabelas do domínio. A migration local
+`20261202130000_calendario_rpc_leituras.sql` criou RPCs `SECURITY INVOKER` para
+essas leituras, sempre concedidas apenas a `authenticated`. A migration
+`20261202131000_calendario_rpc_mutacoes.sql` fez o mesmo para os CRUDs de
+feriados/eventos.
 
-A correção foi aplicada nos BFFs: eles agora usam
-`requireAuthenticatedEntity`, validam a entidade recebida como asserção e usam
-a entidade resolvida pela sessão para filtros e mutações. Nos writes de
-feriados e eventos, `criado_por` e `modificado_por` são derivados no servidor
-da sessão autenticada e gravam o `user_expandido.id`; o `usuario_id` do cliente
-é ignorado. As rotas e respostas foram preservadas; a decisão sobre
-encapsular cada leitura direta em RPC/helper fica para a próxima revisão.
+Os BFFs continuam usando `requireAuthenticatedEntity`, validam a entidade
+recebida como asserção e usam a entidade resolvida pela sessão. Nos writes,
+`criado_por` e `modificado_por` são resolvidos dentro da RPC a partir de
+`auth.uid()` → `user_expandido.id`; a identidade enviada pelo cliente não é
+aceita. As respostas das rotas foram preservadas.
 
-### P0 — RPC de calendário com exceção pública ampla
+### P0 — RPC de calendário com exceção pública ampla — resolvido
 
-No remoto, `aca_get_calendario_programa(uuid, uuid)` está:
+No inventário remoto, `aca_get_calendario_programa(uuid, uuid)` estava:
 
 - `SECURITY DEFINER`;
 - `search_path = public, pg_temp`;
 - executável por `anon`, `authenticated` e `service_role`.
 
-O caller administrativo local é `/api/programas/calendario`, mas a RPC tem
-grant público. Ela é candidata à revisão para `authenticated`/`INVOKER`, porém
-não deve ser alterada mecanicamente: é preciso confirmar callers legados e o
-contrato das rotas públicas antes de remover `anon` ou o `DEFINER`.
+O único caller local era `/api/programas/calendario`. A consulta de
+dependências do catálogo (`pg_depend`) não encontrou funções, views ou outros
+objetos internos dependentes. O caller foi migrado para
+`aca_get_calendario_programa_auth(uuid, uuid)`, que preserva o retorno
+`{ success, itens }`, usa `SECURITY INVOKER`, `search_path = public, pg_temp` e
+execução somente para `authenticated`. A migration
+`20261202132000_remover_rpc_legada_calendario_programa.sql` remove a assinatura
+antiga, inclusive o grant público, sem alterar as RPCs públicas específicas de
+calendário de ciclo/docente.
 
 ### P1 — RPCs invoker sem `search_path` explícito — resolvido na migration
 
@@ -134,8 +138,9 @@ explícita de `search_path`:
 - `aca_gerar_calendario_ciclo`.
 
 Isso foi corrigido pela migration local/remota de hardening, preservando
-exatamente cada assinatura. A exceção `aca_get_calendario_programa` permanece
-fora desse lote por causa dos callers públicos/legados.
+exatamente cada assinatura. A antiga `aca_get_calendario_programa` foi tratada
+separadamente porque era uma exceção pública; sua substituta administrativa
+agora é invoker e autenticada.
 
 ### P1 — Componentes ainda concentram estado de formulário
 
@@ -176,26 +181,101 @@ preservado e explicitamente testado ao endurecer os BFFs.
 1. BFFs administrativos passaram a exigir sessão e entidade resolvida.
 2. Exclusões de feriados/eventos ficaram limitadas à entidade da sessão.
 3. Modais deixaram de fazer `$fetch`; ações foram mantidas nos composables.
-4. Criada e aplicada a migration
-   `20261202120000_harden_calendario_vertical.sql` para `search_path` e grants
-   das RPCs `INVOKER` confirmadas.
+4. Criadas e aplicadas as migrations `20261202120000_harden_calendario_vertical.sql`,
+   `20261202130000_calendario_rpc_leituras.sql`,
+   `20261202131000_calendario_rpc_mutacoes.sql` e
+   `20261202132000_remover_rpc_legada_calendario_programa.sql`.
 5. Criados smoke mockado e real das três abas.
 6. Auditoria de feriados e eventos corrigida no servidor para usar
    `user_expandido.id` da sessão autenticada.
 
-## Próximas revisões da página
+## Matriz de acessos negativos
 
-1. Confirmar callers administrativos e públicos da RPC
-   `aca_get_calendario_programa`.
-2. Revisar se `programas/opcoes_aula` deve permanecer como leitura BFF direta
-   ou ganhar uma RPC específica.
-3. Tipar os contextos das três abas e reduzir mutações diretas de `.value` no
-   template.
-4. Atualizar a tipagem dos contextos quando a página voltar a receber uma fatia
-   de componentização.
+Esta é a matriz de negação intencional que acompanha a página:
 
-## Acompanhamentos posteriores
+| Cenário | Resultado esperado | Evidência |
+|---|---:|---|
+| BFF de calendário sem sessão | `401` | smoke Playwright |
+| Sessão autenticada declarando outra entidade | `403` | smoke Playwright |
+| RPCs administrativas chamadas por `anon` | sem execução | `REVOKE` + `GRANT authenticated` nas migrations |
+| Usuário autenticado sem entidade/papel compatível | sem linhas ou erro de RLS | policies de cada tabela |
+| Sessão válida na entidade correta | dados e mutations da própria entidade | smoke real após aplicar as migrations |
+| `criado_por`/`modificado_por` adulterados no body | valores da sessão | RPC deriva `user_expandido.id` de `auth.uid()` |
 
-- caller/contrato da `aca_get_calendario_programa` pública;
-- revisão de acesso direto a tabelas e da rota de opções de aula;
-- tipagem dos contextos e revisão da rota de opções de aula;
+O objetivo da matriz negativa é provar que “funcionou como admin” não é o
+único caso validado: cada caminho indevido precisa ser recusado sem voltar a
+usar `service_role` ou `SECURITY DEFINER`.
+
+## Última passada — 2026-12-03
+
+A auditoria foi revalidada depois da validação manual das três abas pelo
+usuário. A página continua sendo uma orquestradora: não faz chamadas Supabase,
+`.from()` ou `$fetch` diretamente; os composables concentram as chamadas aos
+BFFs e os componentes recebem estado e callbacks.
+
+### Evidências revalidadas
+
+- `git diff --check` passou.
+- `npm --prefix front_end run typecheck` passou; os únicos avisos são
+  deprecações do Nuxt DevTools/CSS sourcemap, sem erro de tipagem.
+- Smoke mockado: 3 testes passaram, incluindo sessão ausente (`401`) e
+  entidade divergente (`403`).
+- Smoke real autenticado: 1 teste passou e não houve resposta `5xx` nos BFFs.
+  O teste foi corrigido para procurar as abas com seu papel semântico real,
+  `role="tab"`, em vez de tratá-las como botões.
+- Guards de produção: a rota sem sessão redireciona para `/auth/login` e os
+  BFFs administrativos de feriados, eventos e opções de aula respondem `401`.
+- A migration do dashboard (`20261203161000_rpc_aca_get_calendario_dashboard.sql`)
+  já consta como aplicada no remoto; não foi necessária migration nova nesta
+  passada.
+
+### Exceções públicas preservadas
+
+As RPCs `aca_get_calendario_ciclo_publico(uuid)` e
+`aca_get_calendario_docente_publico(uuid)` continuam públicas por serem
+endpoints de consulta pública distintos da área administrativa. As RPCs
+administrativas verificadas permanecem `SECURITY INVOKER`, com
+`search_path = public, pg_temp`, execução para `authenticated` e sem execução
+para `anon`/`service_role`.
+
+### Observações não bloqueantes
+
+`useCalendarioCore` ainda mantém fallback compatível para escolher a entidade
+quando a store não informou a entidade ativa. Não há UUID fixo nesse fallback,
+e o BFF continua tratando a entidade enviada pelo cliente apenas como
+asserção; a autoridade permanece na sessão/domínio. A consolidação desse
+resolver e a tipagem dos contextos `ctx` seguem como melhoria posterior, não
+como falha funcional desta página.
+
+## Hydration mismatch do shell — resolvido
+
+O shell compartilhado inicializava `FullPageMenu` e os controles de autenticação
+antes de a sessão client-side terminar. Em um carregamento com sessão já
+presente, o navegador podia produzir `Martin` enquanto o SSR havia produzido
+`Convidado`/estado anônimo. Isso é uma divergência entre o HTML SSR e o primeiro
+render do cliente, não um erro da consulta do calendário.
+
+`base.vue` e `wide.vue` agora só renderizam o menu e os controles dependentes da
+sessão depois de `sessionReady`, definido no `onMounted` após `initSession()`.
+O smoke mockado percorre as três abas e falha se aparecer console com
+`hydration`/`mismatch`; a execução atual passou.
+
+## Fechamento desta rodada
+
+- leituras e mutations do calendário encapsuladas em RPCs `INVOKER`;
+- RPC legada pública substituída e migration local de remoção criada;
+- grants administrativos limitados a `authenticated`;
+- entidade e identidade de auditoria continuam server-side;
+- matriz negativa documentada e smoke automatizado;
+- hydration mismatch do shell corrigido e verificado localmente;
+- `npm run typecheck` passou;
+- `db push --dry-run --linked --yes` reconheceu as três migrations;
+- MCP confirmou as três migrations aplicadas, a RPC legada removida e os novos
+  grants invoker/authenticated;
+- smoke real das três abas passou sem respostas `5xx`;
+- validação manual do usuário confirmou os fluxos da página.
+
+Com esta revalidação, não há pendência de segurança, contrato BFF/RPC/RLS ou
+componentização bloqueando o fechamento do Calendário Acadêmico. As melhorias
+não bloqueantes permanecem registradas acima para uma rodada específica de
+refatoração, se desejada.

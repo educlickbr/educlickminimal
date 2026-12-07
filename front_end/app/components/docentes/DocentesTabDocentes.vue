@@ -18,9 +18,7 @@ const {
     codigoGerado,
     codigoExpira,
     codigoDocenteNome,
-    generatingCodigo,
     codigoError,
-    gerarCodigo,
     showLinkModal,
     generatedLink,
     generatingLink,
@@ -42,6 +40,11 @@ const {
     salvarValor,
 } = useDocentesAcoes(() => props.idEntidade, props.ctx);
 
+defineExpose({
+    gerarLink,
+    generatingLink,
+});
+
 function onBuscaInput(e: Event) {
     const value = (e.target as HTMLInputElement).value;
     props.ctx.buscar(value);
@@ -56,542 +59,702 @@ function formatDate(d: string) {
     return new Date(d).toLocaleDateString("pt-BR");
 }
 
+function mudarPagina(p: number) {
+    props.ctx.irParaPagina(p);
+    void props.ctx.fetchDocentes();
+}
 </script>
 
 <template>
-    <div class="flex flex-col h-full">
-        <!-- Header com botões -->
-        <div class="flex items-center justify-between mb-3 shrink-0 flex-wrap gap-3">
-            <div class="flex items-center gap-2">
-                <span class="text-[10px] font-black text-secondary/60 uppercase tracking-widest">
+    <div class="flex flex-col gap-5 flex-1">
+        <!-- Toolbar / Section Header -->
+        <div
+            class="flex items-center justify-between gap-3 pb-3 border-b flex-wrap"
+            style="border-color: var(--ed-outline-variant)"
+        >
+            <div class="flex items-center gap-3 flex-wrap">
+                <span
+                    class="ed-label-md uppercase"
+                    style="color: var(--ed-on-surface-variant)"
+                >
                     Docentes cadastrados
                 </span>
-            </div>
-            <div class="flex items-center gap-2">
-                <button
-                    @click="gerarLink"
-                    :disabled="generatingLink"
-                    class="px-4 py-2.5 rounded-lg text-[10px] font-black uppercase tracking-widest bg-div-15 border border-divider text-secondary hover:text-text hover:bg-div-30 transition-all flex items-center gap-2 disabled:opacity-50"
+                <span
+                    class="ed-label-sm uppercase tabular-nums"
+                    style="color: var(--ed-on-surface-variant)"
                 >
-                    <div v-if="generatingLink" class="w-3 h-3 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                    <Icon v-else name="ph:link-light" class="w-3.5 h-3.5" />
-                    Gerar Link
+                    {{ ctx.total.value }} DOCENTE(S)
+                </span>
+            </div>
+
+            <div class="flex items-center gap-2 flex-wrap">
+                <button
+                    type="button"
+                    class="ed-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm"
+                    :disabled="generatingLink"
+                    @click="gerarLink"
+                >
+                    <Icon name="ph:link-bold" class="w-3.5 h-3.5" />
+                    <span>Gerar Link de Autocadastro</span>
                 </button>
                 <button
+                    type="button"
+                    class="ed-btn-primary inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm"
                     @click="emit('novo-docente')"
-                    class="ds-btn-primary"
                 >
                     <Icon name="ph:user-plus-bold" class="w-3.5 h-3.5" />
-                    Cadastrar
+                    <span>Cadastrar Docente</span>
                 </button>
             </div>
         </div>
 
-        <!-- Filtros -->
-        <div class="filter-bar">
-            <input
-                type="text"
-                placeholder="Buscar por nome ou email..."
-                @input="onBuscaInput"
-                class="filter-input"
-            />
+        <!-- Search Bar -->
+        <section aria-label="Buscar docentes" class="ed-filter-box shrink-0">
+            <label class="relative flex items-center w-full">
+                <Icon
+                    name="ph:magnifying-glass-bold"
+                    class="ed-search-icon w-4 h-4"
+                />
+                <input
+                    type="search"
+                    placeholder="Buscar por nome ou email..."
+                    aria-label="Buscar por nome ou email"
+                    class="ed-search-input"
+                    @input="onBuscaInput"
+                />
+            </label>
+        </section>
 
-            <span class="filter-count">{{ ctx.total.value }} docente(s)</span>
+        <!-- Loading -->
+        <div
+            v-if="ctx.loading.value"
+            class="py-16 flex flex-col items-center justify-center gap-3"
+        >
+            <div class="ed-spinner" />
+            <span
+                class="ed-label-sm uppercase"
+                style="color: var(--ed-on-surface-variant)"
+            >
+                Carregando docentes...
+            </span>
         </div>
 
-        <!-- Conteúdo scrollável -->
-        <div class="flex-1 overflow-y-auto custom-scrollbar -mx-1 px-1 space-y-3">
-
-            <!-- Loading -->
-            <div
-                v-if="ctx.loading.value"
-                class="flex items-center justify-center py-16"
+        <!-- Empty -->
+        <div v-else-if="ctx.docentes.value.length === 0" class="ed-empty-box">
+            <Icon
+                name="ph:chalkboard-teacher-bold"
+                class="w-9 h-9 mb-3"
+                style="color: var(--ed-outline)"
+            />
+            <p class="text-base font-semibold">Nenhum docente cadastrado</p>
+            <p
+                class="ed-label-sm uppercase mt-1"
+                style="color: var(--ed-on-surface-variant)"
             >
-                <div class="w-8 h-8 border-2 border-secondary/10 border-t-primary rounded-full animate-spin" />
-            </div>
+                Cadastre docentes manualmente ou aguarde inscrições em editais
+            </p>
+        </div>
 
-            <!-- Empty -->
-            <div
-                v-else-if="ctx.docentes.value.length === 0"
-                class="empty-state"
+        <!-- Cards -->
+        <div v-else class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <article
+                v-for="docente in ctx.docentes.value"
+                :key="docente.id"
+                class="ed-card"
             >
-                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" class="mb-3 text-secondary/40">
-                    <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-                </svg>
-                <p class="text-sm font-bold text-secondary/60">Nenhum docente cadastrado</p>
-                <p class="text-[10px] font-bold text-secondary/40 mt-1 uppercase tracking-widest">Cadastre docentes manualmente ou aguarde inscrições em editais</p>
-            </div>
-
-            <!-- Cards -->
-            <template v-else>
-                <div
-                    v-for="docente in ctx.docentes.value"
-                    :key="docente.id"
-                    class="card-item"
+                <header
+                    class="flex items-start justify-between gap-3 pb-3 border-b"
+                    style="border-color: var(--ed-outline-variant)"
                 >
-                    <div class="flex items-start justify-between gap-4">
-                        <div class="flex items-center gap-3 flex-1 min-w-0">
-                            <div class="card-avatar">
-                                {{ (docente.nome_completo || "?")[0].toUpperCase() }}
-                            </div>
-
-                            <div class="flex flex-col gap-0.5 min-w-0">
-                                <div class="flex items-center gap-2">
-                                    <span class="text-sm font-bold text-text truncate">
-                                        {{ docente.nome_completo || "—" }}
-                                    </span>
-                                    <span
-                                        class="px-2 py-0.5 rounded text-[8px] font-black uppercase tracking-wider border"
-                                        :class="
-                                            docente.ativo
-                                                ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400'
-                                                : 'bg-div-15 border border-divider text-secondary'
-                                        "
-                                    >
-                                        {{ docente.ativo ? '● Ativo' : '○ Inativo' }}
-                                    </span>
-                                    <span
-                                        v-if="!docente.tem_conta"
-                                        class="px-2 py-0.5 rounded text-[8px] font-black uppercase tracking-wider border bg-amber-500/10 border-amber-500/20 text-amber-400"
-                                    >
-                                        ○ Aguardando Conta
-                                    </span>
-                                </div>
-                                <span class="text-[10px] text-secondary/60 truncate">
-                                    {{ docente.email || "—" }}
-                                </span>
-                                <div class="flex items-center gap-2 mt-1 flex-wrap">
-                                    <span class="text-[9px] text-secondary/50">
-                                        Cadastro: {{ formatDate(docente.criado_em) }}
-                                    </span>
-
-                                    <!-- Valor Hora/Aula -->
-                                    <span class="text-[9px] text-secondary/50">|</span>
-                                    <div class="flex items-center gap-1">
-                                        <span class="text-[9px] text-secondary/50 uppercase tracking-wider">
-                                            Hora/aula:
-                                        </span>
-                                        <div v-if="editandoValor === docente.id" class="flex items-center gap-1">
-                                            <input
-                                                v-model="editValorInput"
-                                                type="text"
-                                                placeholder="0,00"
-                                                class="w-16 bg-field-bg border border-field-border rounded px-1.5 py-0.5 text-[10px] font-bold text-text text-right outline-none focus:border-primary/40"
-                                                @keyup.enter="salvarValor(docente.id)"
-                                                @keyup.escape="editandoValor = null"
-                                                @blur="salvarValor(docente.id)"
-                                                ref="valorInput"
-                                                autofocus
-                                            />
-                                        </div>
-                                        <button
-                                            v-else
-                                            @click="iniciarEdicaoValor(docente)"
-                                            class="text-[10px] font-bold text-primary hover:underline transition-all cursor-pointer bg-transparent border-none p-0"
-                                            title="Clique para editar"
-                                        >
-                                            {{ formatarValor(docente.valor_hora_aula) }}
-                                        </button>
-                                    </div>
-
-                                    <template v-if="docente.componentes?.length > 0">
-                                        <span class="text-[9px] text-secondary/50">|</span>
-                                        <span class="text-[9px] text-primary font-bold truncate max-w-[200px]">
-                                            {{ docente.componentes.map((c: any) => c.nome_componente || c.nome || c).join(", ") }}
-                                        </span>
-                                    </template>
-                                </div>
-                            </div>
+                    <div class="flex items-start gap-3.5 min-w-0 flex-1">
+                        <div class="ed-avatar">
+                            {{ (docente.nome_completo || "?")[0].toUpperCase() }}
                         </div>
 
-                        <div class="flex items-center gap-2 shrink-0">
-                            <button
-                                v-if="!docente.tem_conta"
-                                @click="convidarDocente(docente)"
-                                :disabled="convidando === docente.id"
-                                class="card-btn-icon text-amber-400/60 hover:text-amber-400"
-                                title="Enviar convite para criar conta"
+                        <div class="flex flex-col gap-1 min-w-0 flex-1">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <h3 class="text-base font-semibold truncate">
+                                    {{ docente.nome_completo || "—" }}
+                                </h3>
+                                <EdStatusPill
+                                    :label="docente.ativo ? 'Ativo' : 'Inativo'"
+                                    :variant="
+                                        docente.ativo ? 'success' : 'neutral'
+                                    "
+                                />
+                                <EdStatusPill
+                                    v-if="!docente.tem_conta"
+                                    label="Aguardando Conta"
+                                    variant="warning"
+                                />
+                            </div>
+                            <p
+                                class="text-xs truncate"
+                                style="color: var(--ed-on-surface-variant)"
                             >
-                                <div v-if="convidando === docente.id" class="w-3.5 h-3.5 border-2 border-amber-400/30 border-t-amber-400 rounded-full animate-spin" />
-                                <Icon v-else name="ph:envelope-light" class="w-4 h-4" />
-                            </button>
-                            <button
-                                @click="emit('editar-docente', docente)"
-                                class="card-btn-icon"
-                                title="Editar dados"
-                            >
-                                <Icon name="ph:pencil-light" class="w-4 h-4" />
-                            </button>
-                            <button
-                                @click="emit('editar-vinculos', docente)"
-                                class="card-btn-icon"
-                                title="Vínculos"
-                            >
-                                <Icon name="ph:link-light" class="w-4 h-4" />
-                            </button>
-                            <button
-                                @click="handleToggle(docente)"
-                                class="card-btn-icon"
-                                :title="docente.ativo ? 'Desativar' : 'Ativar'"
-                            >
-                                <Icon :name="docente.ativo ? 'ph:prohibit-light' : 'ph:check-circle-light'" class="w-4 h-4" />
-                            </button>
+                                {{ docente.email || "—" }}
+                            </p>
                         </div>
                     </div>
-                </div>
-            </template>
+
+                    <div class="flex items-center gap-1 shrink-0">
+                        <button
+                            v-if="!docente.tem_conta"
+                            type="button"
+                            class="ed-mini-btn ed-mini-btn--warn"
+                            :disabled="convidando === docente.id"
+                            title="Enviar convite para criar conta"
+                            aria-label="Enviar convite para criar conta"
+                            @click="convidarDocente(docente)"
+                        >
+                            <div
+                                v-if="convidando === docente.id"
+                                class="ed-btn-spinner"
+                            />
+                            <Icon
+                                v-else
+                                name="ph:envelope-bold"
+                                class="w-3.5 h-3.5"
+                            />
+                        </button>
+                        <button
+                            type="button"
+                            class="ed-mini-btn"
+                            title="Editar dados"
+                            aria-label="Editar dados"
+                            @click="emit('editar-docente', docente)"
+                        >
+                            <Icon name="ph:pencil-simple-bold" class="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                            type="button"
+                            class="ed-mini-btn"
+                            title="Vínculos"
+                            aria-label="Vínculos"
+                            @click="emit('editar-vinculos', docente)"
+                        >
+                            <Icon name="ph:link-bold" class="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                            type="button"
+                            class="ed-mini-btn"
+                            :class="{ 'ed-mini-btn--danger': docente.ativo }"
+                            :title="docente.ativo ? 'Desativar' : 'Ativar'"
+                            :aria-label="
+                                docente.ativo ? 'Desativar docente' : 'Ativar docente'
+                            "
+                            @click="handleToggle(docente)"
+                        >
+                            <Icon
+                                :name="
+                                    docente.ativo
+                                        ? 'ph:prohibit-bold'
+                                        : 'ph:check-circle-bold'
+                                "
+                                class="w-3.5 h-3.5"
+                            />
+                        </button>
+                    </div>
+                </header>
+
+                <footer class="flex items-center gap-3 flex-wrap">
+                    <span
+                        class="ed-label-sm uppercase tabular-nums"
+                        style="color: var(--ed-on-surface-variant)"
+                    >
+                        Cadastro: {{ formatDate(docente.criado_em) }}
+                    </span>
+
+                    <span style="color: var(--ed-outline-variant)">•</span>
+
+                    <!-- Valor Hora/Aula -->
+                    <div class="flex items-center gap-1.5">
+                        <span
+                            class="ed-label-sm uppercase"
+                            style="color: var(--ed-on-surface-variant)"
+                        >
+                            Hora/aula:
+                        </span>
+                        <input
+                            v-if="editandoValor === docente.id"
+                            v-model="editValorInput"
+                            type="text"
+                            placeholder="0,00"
+                            aria-label="Editar valor hora/aula"
+                            class="ed-inline-valor-input tabular-nums"
+                            autofocus
+                            @keyup.enter="salvarValor(docente.id)"
+                            @keyup.escape="editandoValor = null"
+                            @blur="salvarValor(docente.id)"
+                        />
+                        <button
+                            v-else
+                            type="button"
+                            class="ed-inline-valor-btn ed-label-sm uppercase tabular-nums"
+                            title="Clique para editar"
+                            @click="iniciarEdicaoValor(docente)"
+                        >
+                            {{ formatarValor(docente.valor_hora_aula) }}
+                        </button>
+                    </div>
+
+                    <template v-if="docente.componentes?.length > 0">
+                        <span style="color: var(--ed-outline-variant)">•</span>
+                        <span
+                            class="ed-label-sm uppercase truncate max-w-[260px]"
+                            style="color: var(--ed-secondary)"
+                        >
+                            {{
+                                docente.componentes
+                                    .map(
+                                        (c: any) =>
+                                            c.nome_componente || c.nome || c,
+                                    )
+                                    .join(", ")
+                            }}
+                        </span>
+                    </template>
+                </footer>
+            </article>
         </div>
 
         <!-- Paginação -->
-        <div
-            v-if="ctx.totalPaginas.value > 1"
-            class="flex items-center justify-center gap-2 shrink-0 pt-3 pb-1 border-t border-divider mt-3"
+        <EdPagination
+            v-if="ctx.totalPaginas.value > 1 && !ctx.loading.value"
+            :pagina="ctx.pagina.value"
+            :totalPaginas="ctx.totalPaginas.value"
+            @change="mudarPagina"
+        />
+
+        <!-- Modal: Informar Email para Convite -->
+        <EdModal
+            :modelValue="showLinkForm"
+            title="Enviar Convite"
+            eyebrow="CONVITE DE DOCENTE"
+            subtitle="Informe os dados para enviar o link"
+            size="sm"
+            closeButtonClass="ds-modal-close-btn"
+            @update:modelValue="showLinkForm = $event"
         >
-            <button
-                :disabled="ctx.pagina.value <= 1"
-                @click="ctx.irParaPagina(ctx.pagina.value - 1); ctx.fetchDocentes()"
-                class="paginate-btn"
-            >
-                Anterior
-            </button>
-            <span class="text-[10px] text-secondary/50 font-bold px-2">
-                {{ ctx.pagina.value }} / {{ ctx.totalPaginas.value }}
-            </span>
-            <button
-                :disabled="ctx.pagina.value >= ctx.totalPaginas.value"
-                @click="ctx.irParaPagina(ctx.pagina.value + 1); ctx.fetchDocentes()"
-                class="paginate-btn"
-            >
-                Próximo
-            </button>
-        </div>
-    </div>
+            <div class="flex flex-col gap-4">
+                <label class="ed-field-group">
+                    <span class="ed-field-label ed-label-sm uppercase">
+                        EMAIL DO DOCENTE
+                    </span>
+                    <input
+                        v-model="linkEmail"
+                        type="email"
+                        placeholder="docente@email.com"
+                        class="ed-input"
+                    />
+                </label>
 
-    <!-- Modal: Informar Email para Convite -->
-    <div
-        v-if="showLinkForm"
-        class="ds-modal-overlay"
-        @click.self="showLinkForm = false"
-    >
-        <div class="ds-modal-panel max-w-[420px]">
-            <div class="ds-modal-accent-bar" />
+                <label class="ed-field-group">
+                    <span class="ed-field-label ed-label-sm uppercase">
+                        NOME DO DOCENTE
+                    </span>
+                    <input
+                        v-model="linkNome"
+                        type="text"
+                        placeholder="Nome completo"
+                        class="ed-input"
+                    />
+                </label>
 
-            <div class="ds-modal-header">
-                <div class="ds-modal-header-icon">
-                    <Icon name="ph:envelope-light" class="w-5 h-5" />
-                </div>
-                <div class="flex flex-col gap-0.5 flex-1">
-                    <h3 class="ds-modal-title">Enviar Convite</h3>
-                    <p class="ds-modal-subtitle">Informe os dados para enviar o link</p>
-                </div>
-                <button @click="showLinkForm = false" class="ds-modal-close-btn">
-                    &times;
-                </button>
-            </div>
-
-            <div class="p-6 flex flex-col gap-4">
-                <BaseField
-                    v-model="linkEmail"
-                    label="Email do docente"
-                    type="email"
-                    placeholder="docente@email.com"
-                />
-                <BaseField
-                    v-model="linkNome"
-                    label="Nome do docente"
-                    placeholder="Nome completo"
-                />
-                <p class="text-[10px] text-secondary/50">
-                    Se informar o email, o link será enviado automaticamente.
-                    Se deixar em branco, só gera o link para copiar.
-                </p>
-                <div
-                    v-if="linkError"
-                    class="text-[10px] font-bold text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-4 py-2"
+                <p
+                    class="text-xs leading-relaxed"
+                    style="color: var(--ed-on-surface-variant)"
                 >
+                    Se informar o email, o link será enviado automaticamente. Se
+                    deixar em branco, só gera o link para copiar.
+                </p>
+
+                <div v-if="linkError" class="ed-alert-error ed-label-sm">
                     {{ linkError }}
                 </div>
             </div>
 
-            <div class="ds-modal-footer">
-                <button @click="showLinkForm = false" class="ds-btn-cancel">Cancelar</button>
-                <button
-                    @click="confirmarGerarLink"
-                    :disabled="generatingLink"
-                    class="ds-btn-save"
-                >
-                    <div v-if="generatingLink" class="w-3 h-3 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                    <Icon v-else name="ph:link-light" class="w-3.5 h-3.5" />
-                    <span>Gerar Link{{ linkEmail.trim() ? ' e Enviar' : '' }}</span>
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Modal: Código de Verificação -->
-    <div
-        v-if="showCodigoModal"
-        class="ds-modal-overlay"
-        @click.self="showCodigoModal = false"
-    >
-        <div class="ds-modal-panel max-w-[400px]">
-            <div class="ds-modal-accent-bar" />
-
-            <div class="ds-modal-header">
-                <div class="ds-modal-header-icon">
-                    <Icon name="ph:shield-check-light" class="w-5 h-5" />
+            <template #footer>
+                <div class="flex items-center justify-end gap-2.5 w-full">
+                    <button
+                        type="button"
+                        class="ed-btn-secondary px-4 py-2"
+                        @click="showLinkForm = false"
+                    >
+                        Cancelar
+                    </button>
+                    <button
+                        type="button"
+                        class="ed-btn-primary px-5 py-2 inline-flex items-center gap-2"
+                        :disabled="generatingLink"
+                        @click="confirmarGerarLink"
+                    >
+                        <div v-if="generatingLink" class="ed-btn-spinner" />
+                        <Icon v-else name="ph:link-bold" class="w-4 h-4" />
+                        <span>
+                            Gerar Link{{
+                                linkEmail.trim() ? " e Enviar" : ""
+                            }}
+                        </span>
+                    </button>
                 </div>
-                <div class="flex flex-col gap-0.5 flex-1">
-                    <h3 class="ds-modal-title">Código de Verificação</h3>
-                    <p class="ds-modal-subtitle">{{ codigoDocenteNome }}</p>
-                </div>
-                <button @click="showCodigoModal = false" class="ds-modal-close-btn">
-                    &times;
-                </button>
-            </div>
+            </template>
+        </EdModal>
 
-            <div class="p-6 flex flex-col gap-4 text-center">
-                <p class="text-xs text-secondary/60">
+        <!-- Modal: Código de Verificação -->
+        <EdModal
+            :modelValue="showCodigoModal"
+            title="Código de Verificação"
+            eyebrow="ACESSO DO DOCENTE"
+            :subtitle="codigoDocenteNome"
+            size="sm"
+            closeButtonClass="ds-modal-close-btn"
+            @update:modelValue="showCodigoModal = $event"
+        >
+            <div class="flex flex-col gap-4 text-center">
+                <p class="text-xs" style="color: var(--ed-on-surface-variant)">
                     Informe este código ao docente. Ele expira às
-                    <strong class="text-text">{{ codigoExpira }}</strong>.
+                    <strong style="color: var(--ed-on-surface)">{{
+                        codigoExpira
+                    }}</strong>.
                 </p>
 
-                <div class="py-4">
-                    <span
-                        class="text-4xl font-black tracking-[0.3em] text-primary select-all"
-                        style="font-family: monospace;"
-                    >
+                <div class="ed-code-box py-5 px-4">
+                    <span class="ed-code-value select-all tabular-nums">
                         {{ codigoGerado }}
                     </span>
                 </div>
 
-                <div
-                    v-if="codigoError"
-                    class="text-[10px] font-bold text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-4 py-2"
-                >
+                <div v-if="codigoError" class="ed-alert-error ed-label-sm">
                     {{ codigoError }}
                 </div>
             </div>
 
-            <div class="ds-modal-footer justify-center">
-                <button
-                    @click="showCodigoModal = false"
-                    class="ds-btn-cancel"
-                >
-                    Fechar
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Modal: Link de Autocadastro -->
-    <div
-        v-if="showLinkModal"
-        class="ds-modal-overlay"
-        @click.self="showLinkModal = false"
-    >
-        <div class="ds-modal-panel max-w-[480px]">
-            <div class="ds-modal-accent-bar" />
-
-            <div class="ds-modal-header">
-                <div class="ds-modal-header-icon">
-                    <Icon name="ph:link-light" class="w-5 h-5" />
+            <template #footer>
+                <div class="flex items-center justify-end w-full">
+                    <button
+                        type="button"
+                        class="ed-btn-secondary px-5 py-2"
+                        @click="showCodigoModal = false"
+                    >
+                        Fechar
+                    </button>
                 </div>
-                <div class="flex flex-col gap-0.5 flex-1">
-                    <h3 class="ds-modal-title">Link de Autocadastro</h3>
-                    <p class="ds-modal-subtitle">Compartilhe este link com o docente</p>
-                </div>
-                <button @click="showLinkModal = false" class="ds-modal-close-btn">
-                    &times;
-                </button>
-            </div>
+            </template>
+        </EdModal>
 
-            <div class="p-6 flex flex-col gap-4">
-                <p class="text-xs text-secondary/60">
-                    O docente vai criar a própria conta preenchendo os dados
-                    e definindo uma senha.
+        <!-- Modal: Link de Autocadastro -->
+        <EdModal
+            :modelValue="showLinkModal"
+            title="Link de Autocadastro"
+            eyebrow="CADASTRO EXTERNO"
+            subtitle="Compartilhe este link com o docente"
+            size="sm"
+            closeButtonClass="ds-modal-close-btn"
+            @update:modelValue="showLinkModal = $event"
+        >
+            <div class="flex flex-col gap-4">
+                <p class="text-xs" style="color: var(--ed-on-surface-variant)">
+                    O docente vai criar a própria conta preenchendo os dados e
+                    definindo uma senha.
                 </p>
 
-                <div class="flex items-center gap-2 p-3 rounded-xl bg-div-15 border border-divider">
+                <div class="flex items-center gap-2">
                     <input
                         :value="generatedLink"
                         readonly
-                        class="flex-1 bg-transparent text-xs font-bold text-text outline-none border-none"
+                        aria-label="Link de autocadastro"
+                        class="ed-input ed-input--mono flex-1"
                         @click="($event.target as HTMLInputElement)?.select()"
                     />
                     <button
+                        type="button"
+                        class="ed-copy-btn ed-label-sm uppercase shrink-0"
+                        :class="{ 'ed-copy-btn--copied': linkCopied }"
                         @click="copiarLink"
-                        class="px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-widest transition-all flex items-center gap-1.5"
-                        :class="linkCopied ? 'bg-emerald-500/10 text-emerald-400' : 'bg-primary/10 text-primary hover:bg-primary/20'"
                     >
-                        <Icon :name="linkCopied ? 'ph:check-bold' : 'ph:copy-light'" class="w-3.5 h-3.5" />
-                        {{ linkCopied ? 'Copiado' : 'Copiar' }}
+                        <Icon
+                            :name="
+                                linkCopied ? 'ph:check-bold' : 'ph:copy-bold'
+                            "
+                            class="w-3.5 h-3.5"
+                        />
+                        <span>{{ linkCopied ? "Copiado" : "Copiar" }}</span>
                     </button>
                 </div>
 
-                <div
-                    v-if="linkError"
-                    class="text-[10px] font-bold text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-4 py-2"
-                >
+                <div v-if="linkError" class="ed-alert-error ed-label-sm">
                     {{ linkError }}
                 </div>
             </div>
 
-            <div class="ds-modal-footer">
+            <template #footer>
                 <span
                     v-if="inviteSent"
-                    class="text-[10px] font-bold text-emerald-400 flex items-center gap-1 mr-auto"
+                    class="ed-label-sm uppercase inline-flex items-center gap-1.5 mr-auto"
+                    style="color: var(--ed-success)"
                 >
                     <Icon name="ph:check-circle-bold" class="w-4 h-4" />
                     Link enviado para {{ linkEmail }}
                 </span>
                 <span
                     v-else-if="linkEmail"
-                    class="text-[10px] text-secondary/50 mr-auto"
+                    class="ed-label-sm uppercase mr-auto"
+                    style="color: var(--ed-on-surface-variant)"
                 >
                     Link gerado (email não enviado)
                 </span>
                 <button
+                    type="button"
+                    class="ed-btn-secondary px-5 py-2 ml-auto"
                     @click="showLinkModal = false"
-                    class="ds-btn-cancel"
                 >
                     Fechar
                 </button>
-            </div>
-        </div>
+            </template>
+        </EdModal>
     </div>
 </template>
 
 <style scoped>
-/* ── Filter bar ───────────────────────────────────── */
-.filter-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 14px;
-    padding: 10px 14px;
-    background: var(--color-secondary-surface);
-    border: 1px solid var(--color-divider);
-    border-radius: 12px;
-    flex-shrink: 0;
-}
-.filter-input {
-    font-size: 10px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    padding: 8px 12px;
-    border-radius: 8px;
-    border: 1px solid var(--field-border);
-    background: var(--field-bg);
-    color: var(--field-text);
-    outline: none;
-    transition: border-color 0.15s;
-    flex: 1;
-    min-width: 200px;
-}
-.filter-input::placeholder {
-    color: var(--color-secondary);
-    opacity: 0.5;
-    text-transform: none;
-}
-.filter-input:focus {
-    border-color: rgba(139,92,246,0.35);
-}
-.filter-count {
-    font-size: 9px;
-    font-weight: 900;
-    text-transform: uppercase;
-    letter-spacing: 0.12em;
-    color: var(--color-secondary);
-    opacity: 0.5;
-    white-space: nowrap;
-    margin-left: auto;
+.ed-filter-box {
+    border: 1px solid var(--ed-outline-variant);
+    border-radius: 4px;
+    background-color: var(--ed-card-bg);
+    padding: 4px 8px;
 }
 
-/* ── Empty state ──────────────────────────────────── */
-.empty-state {
+.ed-search-icon {
+    position: absolute;
+    left: 10px;
+    color: var(--ed-on-surface-variant);
+    pointer-events: none;
+}
+
+.ed-search-input {
+    width: 100%;
+    padding: 8px 10px 8px 36px;
+    border: none !important;
+    background-color: transparent !important;
+    color: var(--ed-on-surface) !important;
+    font-family: var(--ed-font-body);
+    font-size: 14px;
+    line-height: 20px;
+    box-shadow: none !important;
+}
+
+.ed-search-input::placeholder {
+    color: var(--ed-outline) !important;
+}
+
+.ed-search-input:focus {
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+.ed-empty-box {
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: 5rem 2rem;
-    background: var(--color-secondary-surface);
-    border: 2px dashed var(--color-divider);
-    border-radius: 1rem;
+    padding: 56px 24px;
+    border: 1px dashed var(--ed-outline-variant);
+    border-radius: 4px;
+    background-color: var(--ed-card-bg);
     text-align: center;
 }
 
-/* ── Card ──────────────────────────────────────────── */
-.card-item {
-    background: var(--color-secondary-surface);
-    border: 1px solid var(--color-divider);
-    border-radius: 14px;
-    padding: 14px 16px;
-    transition: all 0.15s ease;
-}
-.card-item:hover {
-    border-color: rgba(139,92,246,0.3);
-    background: var(--color-secondary-surface-hover);
-    transform: translateX(2px);
-}
-.card-avatar {
-    width: 44px;
-    height: 44px;
-    border-radius: 11px;
-    background: rgba(139,92,246,0.1);
-    border: 1px solid rgba(139,92,246,0.2);
-    color: var(--color-primary);
+.ed-card {
+    background-color: var(--ed-card-bg);
+    border: 1px solid var(--ed-outline-variant);
+    border-radius: 4px;
+    padding: 18px 20px;
     display: flex;
-    align-items: center;
-    justify-content: center;
-    font-weight: 900;
-    font-size: 14px;
-    flex-shrink: 0;
-}
-.card-btn-icon {
-    width: 32px;
-    height: 32px;
-    border-radius: 8px;
-    border: none;
-    background: transparent;
-    color: var(--color-secondary);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    transition: all 0.15s;
-}
-.card-btn-icon:hover {
-    background: var(--color-secondary-surface-hover);
-    color: var(--color-text);
+    flex-direction: column;
+    gap: 12px;
+    transition: border-color 100ms ease-out;
 }
 
-/* ── Paginação ────────────────────────────────────── */
-.paginate-btn {
-    padding: 6px 14px;
-    border-radius: 8px;
-    font-size: 9px;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    background: transparent;
-    border: 1px solid var(--color-divider);
-    color: var(--color-secondary);
+.ed-card:hover {
+    border-color: var(--ed-on-surface);
+}
+
+.ed-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 2px;
+    border: 1px solid var(--ed-outline-variant);
+    background-color: var(--ed-secondary-container);
+    color: var(--ed-on-secondary-container);
+    font-family: var(--ed-font-display);
+    font-weight: 700;
+    font-size: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.ed-mini-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 2px;
+    border: 1px solid var(--ed-outline-variant);
+    background-color: var(--ed-surface-lowest);
+    color: var(--ed-on-surface-variant);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     cursor: pointer;
-    transition: all 0.15s;
+    transition: border-color 100ms ease-out, color 100ms ease-out,
+        background-color 100ms ease-out;
 }
-.paginate-btn:hover:not(:disabled) {
-    background: var(--color-secondary-surface-hover);
-    color: var(--color-text);
+
+.ed-mini-btn:hover:not(:disabled) {
+    border-color: var(--ed-on-surface);
+    color: var(--ed-on-surface);
+    background-color: var(--ed-surface-container);
 }
-.paginate-btn:disabled {
-    opacity: 0.25;
+
+.ed-mini-btn:disabled {
+    opacity: 0.45;
     cursor: not-allowed;
 }
 
-/* ── Scrollbar ────────────────────────────────────── */
-.custom-scrollbar::-webkit-scrollbar { width: 4px; }
-.custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(139,92,246,0.12); border-radius: 4px; }
+.ed-mini-btn--warn {
+    color: var(--ed-warning);
+    border-color: var(--ed-warning-container);
+    background-color: var(--ed-warning-container);
+}
+
+.ed-mini-btn--danger:hover:not(:disabled) {
+    border-color: var(--ed-error);
+    color: var(--ed-error);
+    background-color: var(--ed-error-container);
+}
+
+.ed-inline-valor-input {
+    width: 78px;
+    padding: 3px 6px;
+    border-radius: 4px;
+    border: 1px solid var(--ed-border-strong) !important;
+    background-color: var(--ed-surface-lowest) !important;
+    color: var(--ed-on-surface) !important;
+    font-family: var(--ed-font-mono);
+    font-size: 12px;
+    text-align: right;
+}
+
+.ed-inline-valor-input:focus {
+    outline: none !important;
+    border-color: var(--ed-secondary) !important;
+}
+
+.ed-inline-valor-btn {
+    padding: 2px 6px;
+    border-radius: 2px;
+    border: 1px solid var(--ed-outline-variant);
+    background-color: var(--ed-surface-low);
+    color: var(--ed-secondary);
+    cursor: pointer;
+    transition: border-color 100ms ease-out, background-color 100ms ease-out;
+}
+
+.ed-inline-valor-btn:hover {
+    border-color: var(--ed-on-surface);
+    background-color: var(--ed-surface-container);
+}
+
+.ed-field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.ed-field-label {
+    color: var(--ed-on-surface-variant);
+}
+
+.ed-input {
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 4px;
+    border: 1px solid var(--ed-outline-variant) !important;
+    background-color: var(--ed-surface-lowest) !important;
+    color: var(--ed-on-surface) !important;
+    font-family: var(--ed-font-body);
+    font-size: 14px;
+    line-height: 20px;
+}
+
+.ed-input--mono {
+    font-family: var(--ed-font-mono);
+    font-size: 12px;
+}
+
+.ed-input:focus {
+    border-color: var(--ed-border-strong) !important;
+    outline: none !important;
+}
+
+.ed-alert-error {
+    padding: 10px 12px;
+    border-radius: 4px;
+    border: 1px solid var(--ed-error);
+    background-color: var(--ed-error-container);
+    color: var(--ed-on-error-container);
+}
+
+.ed-code-box {
+    border-radius: 4px;
+    border: 1px solid var(--ed-outline-variant);
+    background-color: var(--ed-surface-low);
+}
+
+.ed-code-value {
+    font-family: var(--ed-font-mono);
+    font-size: 32px;
+    font-weight: 700;
+    letter-spacing: 0.28em;
+    color: var(--ed-secondary);
+}
+
+.ed-copy-btn {
+    padding: 9px 14px;
+    border-radius: 4px;
+    border: 1px solid var(--ed-border-strong);
+    background-color: var(--ed-surface-lowest);
+    color: var(--ed-on-surface);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: background-color 100ms ease-out, color 100ms ease-out,
+        border-color 100ms ease-out;
+}
+
+.ed-copy-btn:hover {
+    background-color: var(--ed-surface-container);
+}
+
+.ed-copy-btn--copied {
+    border-color: var(--ed-success);
+    background-color: var(--ed-success-container);
+    color: var(--ed-on-success-container);
+}
+
+.ed-btn-spinner {
+    width: 14px;
+    height: 14px;
+    border-radius: 9999px;
+    border: 2px solid var(--ed-outline-variant);
+    border-top-color: var(--ed-secondary);
+    animation: edSpin 0.8s linear infinite;
+}
+
+@keyframes edSpin {
+    to {
+        transform: rotate(360deg);
+    }
+}
 </style>

@@ -1,11 +1,10 @@
 <script setup lang="ts">
+import { computed, ref } from "vue";
 import type { useMatriculas } from "~/composables/matriculas/useMatriculas";
 
 const props = defineProps<{
-    areas: any[];
-    activeTab: string;
-    setActiveTab: (k: string) => void;
     ctx: ReturnType<typeof useMatriculas>;
+    semestreReferencia?: string | null;
 }>();
 
 const emit = defineEmits<{
@@ -15,280 +14,761 @@ const emit = defineEmits<{
 
 const ctx = props.ctx;
 const inscricoesVisiveis = ctx.matriculasVisiveis;
+const filtrosAbertosMobile = ref(false);
 
+const filtrosAtivosCount = computed(() => {
+    let count = 0;
+    if (ctx.filtroAnoSemestre.value) count += 1;
+    if (ctx.filtroTurma.value) count += 1;
+    if (ctx.filtroStatus.value) count += 1;
+    return count;
+});
+
+const opcoesSemestreDropdown = computed(() => [
+    { value: "", label: "TODOS OS SEMESTRES" },
+    ...ctx.opcoesAnoSemestre.value.map((as: string) => ({
+        value: as,
+        label: as,
+    })),
+]);
+
+const opcoesTurmaDropdown = computed(() => [
+    { value: "", label: "TODAS AS TURMAS" },
+    ...ctx.opcoesTurmas.value.map((t: any) => ({
+        value: t.id,
+        label: t.ano_semestre ? `${t.nome} (${t.ano_semestre})` : t.nome,
+    })),
+]);
+
+const opcoesStatusDropdown = [
+    { value: "", label: "TODOS OS STATUS" },
+    { value: "ativa", label: "ATIVA" },
+    { value: "inativa", label: "INATIVA" },
+    { value: "cancelada", label: "CANCELADA" },
+];
+
+function badgeAreaVariant(nomeArea: string | undefined) {
+    if (!nomeArea) return "ed-badge--neutral";
+    const norm = nomeArea.toLowerCase();
+    if (norm.includes("saúde") || norm.includes("saude")) {
+        return "ed-badge--neutral";
+    }
+    return "ed-badge--accent";
+}
+
+function statusVariant(
+    status: string | undefined,
+): "success" | "warning" | "danger" | "neutral" {
+    switch (status) {
+        case "ativa":
+            return "success";
+        case "inativa":
+            return "neutral";
+        case "cancelada":
+            return "danger";
+        default:
+            return "warning";
+    }
+}
 </script>
 
 <template>
-    <!-- Tabs -->
-    <div class="page-top-row">
-        <nav class="tabs-nav">
-            <button
-                v-for="tab in [{ key: 'todas', label: 'Todas' }, ...areas.map((a: any) => ({ key: a.id, label: a.nome_area }))]"
-                :key="tab.key"
-                @click="setActiveTab(tab.key)"
-                :class="['tab-btn', activeTab === tab.key ? 'tab-btn--active' : '']"
-            >{{ tab.label }}</button>
-        </nav>
-    </div>
+    <!-- Structured Filter Matrix -->
+    <section
+        aria-label="Filtros de matrículas"
+        class="flex flex-col gap-2 shrink-0"
+    >
+        <div class="ed-filter-box">
+            <!-- Mobile: Busca + Toggle FILTROS na primeira linha -->
+            <div class="ed-search-bar-mobile md:hidden">
+                <label class="relative flex items-center flex-1 min-w-0">
+                    <Icon
+                        name="ph:magnifying-glass-bold"
+                        class="ed-search-icon w-4 h-4"
+                    />
+                    <input
+                        v-model="ctx.filtroBusca.value"
+                        type="search"
+                        placeholder="Buscar por nome ou email..."
+                        aria-label="Buscar por nome ou email"
+                        class="ed-search-input"
+                    />
+                </label>
 
-    <!-- Filtros -->
-    <div class="filter-bar">
-        <select v-model="ctx.filtroAnoSemestre.value" class="filter-select">
-            <option value="">Todos os semestres</option>
-            <option v-for="as in ctx.opcoesAnoSemestre.value" :key="as" :value="as">{{ as }}</option>
-        </select>
+                <button
+                    type="button"
+                    class="ed-filter-toggle ed-label-sm uppercase"
+                    :class="{
+                        'ed-filter-toggle--active': filtrosAbertosMobile,
+                    }"
+                    :aria-expanded="filtrosAbertosMobile"
+                    @click="filtrosAbertosMobile = !filtrosAbertosMobile"
+                >
+                    <Icon
+                        name="ph:sliders-horizontal-bold"
+                        class="w-3.5 h-3.5"
+                    />
+                    <span>FILTROS</span>
+                    <span
+                        v-if="filtrosAtivosCount > 0"
+                        class="ed-filter-badge tabular-nums"
+                    >
+                        {{ filtrosAtivosCount }}
+                    </span>
+                </button>
+            </div>
 
-        <select v-model="ctx.filtroTurma.value" class="filter-select">
-            <option value="">Todas as turmas</option>
-            <option v-for="turma in ctx.opcoesTurmas.value" :key="turma.id" :value="turma.id">
-                {{ turma.nome }}<template v-if="turma.ano_semestre"> ({{ turma.ano_semestre }})</template>
-            </option>
-        </select>
-
-        <select v-model="ctx.filtroStatus.value" class="filter-select">
-            <option value="">Todos os status</option>
-            <option value="ativa">● Ativa</option>
-            <option value="inativa">○ Inativa</option>
-            <option value="cancelada">✕ Cancelada</option>
-        </select>
-
-        <input
-            v-model="ctx.filtroBusca.value"
-            type="text"
-            placeholder="Buscar por nome ou email..."
-            class="filter-input"
-        />
-
-        <span class="filter-count">{{ inscricoesVisiveis.length }} matrícula(s)</span>
-    </div>
-
-    <!-- Lista -->
-    <div class="flex-1 overflow-y-auto custom-scrollbar -mx-1 px-1">
-
-        <!-- Skeleton -->
-        <div v-if="ctx.loading.value" class="flex flex-col gap-3">
-            <div v-for="i in 6" :key="i" class="h-28 rounded-2xl bg-div-15 animate-pulse border border-divider" />
-        </div>
-
-        <!-- Empty -->
-        <div v-else-if="inscricoesVisiveis.length === 0" class="empty-state">
-            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" class="mb-3 text-secondary/40">
-                <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-            </svg>
-            <p class="text-sm font-bold text-secondary/60">Nenhuma matrícula encontrada</p>
-            <p class="text-[10px] font-bold text-secondary/40 mt-1 uppercase tracking-widest">Tente ajustar os filtros ou selecionar outra área</p>
-        </div>
-
-        <!-- Lista de cards -->
-        <div v-else class="flex flex-col gap-3">
+            <!-- 3 Dropdowns (sempre visíveis em md+, recolhíveis no mobile) -->
             <div
+                class="ed-filter-grid grid-cols-1 md:grid-cols-3"
+                :class="filtrosAbertosMobile ? 'grid' : 'hidden md:grid'"
+            >
+                <!-- Semestre -->
+                <div class="ed-select-cell">
+                    <EdDropdown
+                        v-model="ctx.filtroAnoSemestre.value"
+                        :options="opcoesSemestreDropdown"
+                        aria-label="Filtrar por semestre"
+                        variant="inline"
+                    />
+                </div>
+
+                <!-- Turma -->
+                <div class="ed-select-cell">
+                    <EdDropdown
+                        v-model="ctx.filtroTurma.value"
+                        :options="opcoesTurmaDropdown"
+                        aria-label="Filtrar por turma"
+                        variant="inline"
+                    />
+                </div>
+
+                <!-- Status -->
+                <div class="ed-select-cell">
+                    <EdDropdown
+                        v-model="ctx.filtroStatus.value"
+                        :options="opcoesStatusDropdown"
+                        aria-label="Filtrar por status"
+                        variant="inline"
+                    />
+                </div>
+            </div>
+
+            <!-- Desktop: Linha de busca abaixo dos 3 dropdowns -->
+            <div class="ed-search-row hidden md:block">
+                <label class="relative flex items-center w-full">
+                    <Icon
+                        name="ph:magnifying-glass-bold"
+                        class="ed-search-icon w-4 h-4"
+                    />
+                    <input
+                        v-model="ctx.filtroBusca.value"
+                        type="search"
+                        placeholder="Buscar por nome ou email..."
+                        aria-label="Buscar por nome ou email"
+                        class="ed-search-input"
+                    />
+                </label>
+            </div>
+        </div>
+
+        <!-- Resumo compacto no mobile (quando a sidebar está recolhida) -->
+        <div
+            class="flex lg:hidden items-center justify-between gap-2 px-1"
+        >
+            <span class="ed-label-sm uppercase tabular-nums">
+                {{ ctx.total.value }} MATRÍCULA(S)
+            </span>
+            <span
+                v-if="semestreReferencia"
+                class="ed-label-sm uppercase tabular-nums"
+                style="color: var(--ed-on-surface-variant)"
+            >
+                {{ semestreReferencia }}
+            </span>
+        </div>
+    </section>
+
+    <!-- Lista de Matrículas (área interna rolável) -->
+    <section
+        aria-label="Lista de matrículas"
+        class="flex-1 min-h-0 lg:overflow-y-auto ed-scrollbar flex flex-col gap-4 pr-0.5"
+    >
+        <!-- Skeleton -->
+        <template v-if="ctx.loading.value">
+            <div
+                v-for="i in 5"
+                :key="i"
+                class="ed-card p-6 flex flex-col gap-4"
+            >
+                <div class="flex items-center justify-between gap-4 pb-4 border-b" style="border-color: var(--ed-outline-variant)">
+                    <div class="flex items-center gap-4">
+                        <div class="ed-skeleton w-12 h-12 rounded-full" />
+                        <div class="flex flex-col gap-2">
+                            <div class="ed-skeleton h-4 w-40" />
+                            <div class="ed-skeleton h-3 w-52" />
+                        </div>
+                    </div>
+                    <div class="flex gap-2">
+                        <div class="ed-skeleton h-6 w-24" />
+                        <div class="ed-skeleton h-6 w-32" />
+                    </div>
+                </div>
+                <div class="flex items-center justify-between">
+                    <div class="ed-skeleton h-4 w-48" />
+                    <div class="ed-skeleton h-4 w-36" />
+                </div>
+            </div>
+        </template>
+
+        <!-- Empty state -->
+        <div
+            v-else-if="inscricoesVisiveis.length === 0"
+            class="ed-empty-state"
+        >
+            <Icon
+                name="ph:magnifying-glass-bold"
+                class="w-8 h-8 mb-3"
+                style="color: var(--ed-outline)"
+            />
+            <p class="text-base font-semibold">Nenhuma matrícula encontrada</p>
+            <p
+                class="ed-label-sm uppercase mt-1"
+                style="color: var(--ed-on-surface-variant)"
+            >
+                Tente ajustar os filtros ou selecionar outra área
+            </p>
+        </div>
+
+        <!-- Cards -->
+        <template v-else>
+            <article
                 v-for="mat in inscricoesVisiveis"
                 :key="mat.id"
-                class="person-card"
+                class="ed-card p-5 sm:p-6 flex flex-col gap-4 cursor-pointer"
                 @click="emit('verDetalhes', mat.id)"
             >
-                <div class="person-accent-bar" />
-                <div class="person-card-inner">
-
-                    <!-- Header: avatar + nome + ações -->
-                    <div class="person-card-header">
-                        <!-- Avatar / Foto -->
-                        <div
-                            class="person-avatar"
-                            :class="ctx.fotos.value[mat.id] ? 'person-avatar--photo' : ''"
-                        >
+                <!-- Header do card -->
+                <header
+                    class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b"
+                    style="border-color: var(--ed-outline-variant)"
+                >
+                    <div class="flex items-center gap-4 min-w-0">
+                        <div class="ed-avatar">
                             <img
                                 v-if="ctx.fotos.value[mat.id]"
                                 :src="ctx.fotos.value[mat.id]"
-                                :alt="mat.nome_completo"
+                                :alt="`Foto de ${mat.nome_completo || 'aluno'}`"
                                 class="w-full h-full object-cover"
                             />
-                            <span v-else>{{ ctx.getInitial(mat.nome_completo) }}</span>
+                            <span v-else>{{
+                                ctx.getInitial(mat.nome_completo)
+                            }}</span>
                         </div>
 
-                        <!-- Nome + email -->
-                        <div class="person-identity">
-                            <p class="person-name">{{ mat.nome_completo || "—" }}</p>
-                            <p class="person-email">{{ mat.email || "—" }}</p>
+                        <div class="flex flex-col min-w-0">
+                            <h2 class="ed-card-name truncate">
+                                {{ mat.nome_completo || "—" }}
+                            </h2>
+                            <p class="ed-card-email truncate">
+                                {{ mat.email || "—" }}
+                            </p>
                         </div>
+                    </div>
 
-                        <!-- Ações hover -->
-                        <div class="person-actions" @click.stop>
-                            <button @click="emit('verDetalhes', mat.id)" class="act-btn act-btn--neutral" title="Detalhes">
-                                <svg width="11" height="11" viewBox="0 0 12 12" fill="none">
-                                    <circle cx="6" cy="6" r="5" stroke="currentColor" stroke-width="1.3"/>
-                                    <path d="M6 4v4M6 3.5v.01" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
-                                </svg>
+                    <div class="flex flex-wrap items-center gap-2 shrink-0">
+                        <span
+                            v-if="mat.nome_area"
+                            class="ed-badge ed-label-sm uppercase"
+                            :class="badgeAreaVariant(mat.nome_area)"
+                        >
+                            {{ mat.nome_area }}
+                        </span>
+                        <span
+                            v-if="mat.turma?.nome_turma"
+                            class="ed-badge ed-badge--warning ed-label-sm uppercase"
+                        >
+                            {{ mat.turma.nome_turma }}
+                        </span>
+
+                        <!-- Ações diretas -->
+                        <div class="ed-card-actions" @click.stop>
+                            <button
+                                type="button"
+                                class="ed-act-btn"
+                                title="Detalhes"
+                                aria-label="Detalhes"
+                                @click="emit('verDetalhes', mat.id)"
+                            >
+                                <Icon name="ph:info-bold" class="w-3.5 h-3.5" />
                             </button>
                             <button
-                                @click="emit('inativar', mat.id, mat)"
-                                class="act-btn act-btn--warn"
+                                type="button"
+                                class="ed-act-btn ed-act-btn--danger"
                                 title="Inativar"
-                                :disabled="mat.status === 'inativa' || mat.status === 'cancelada'"
+                                aria-label="Inativar"
+                                :disabled="
+                                    mat.status === 'inativa' ||
+                                    mat.status === 'cancelada'
+                                "
+                                @click="emit('inativar', mat.id, mat)"
                             >
-                                <svg width="11" height="11" viewBox="0 0 12 12" fill="none">
-                                    <circle cx="6" cy="6" r="5" stroke="currentColor" stroke-width="1.3"/>
-                                    <path d="M4.5 4.5l3 3M7.5 4.5l-3 3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
-                                </svg>
+                                <Icon
+                                    name="ph:prohibit-bold"
+                                    class="w-3.5 h-3.5"
+                                />
                             </button>
                         </div>
                     </div>
+                </header>
 
-                    <!-- Programa + badges de contexto -->
-                    <div class="person-meta">
-                        <span class="person-programa">{{ mat.programa_descricao || "—" }}</span>
-                        <span v-if="mat.nome_area" class="meta-badge">{{ mat.nome_area }}</span>
-                        <span v-if="mat.turma?.nome_turma" class="meta-badge meta-badge--amber">{{ mat.turma.nome_turma }}</span>
+                <!-- Rodapé do card -->
+                <div
+                    class="flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                >
+                    <div class="flex flex-wrap items-center gap-3 min-w-0">
+                        <span class="ed-program-name ed-label-md uppercase">
+                            {{ mat.programa_descricao || "—" }}
+                        </span>
+                        <EdStatusPill
+                            :label="ctx.statusConfig(mat.status).label"
+                            :variant="statusVariant(mat.status)"
+                        />
                     </div>
 
-                    <!-- Divisor -->
-                    <div class="person-divider" />
-
-                    <!-- Footer: status + data -->
-                    <div class="person-footer">
-                        <div
-                            class="person-status"
-                            :class="ctx.statusConfig(mat.status).cls"
+                    <div class="flex items-center gap-2 shrink-0">
+                        <span
+                            class="ed-label-sm uppercase"
+                            style="color: var(--ed-on-surface-variant)"
                         >
-                            <div class="status-dot" :style="{ background: ctx.statusConfig(mat.status).dot }" />
-                            {{ ctx.statusConfig(mat.status).label }}
-                        </div>
-                        <div class="person-date">
-                            <span class="date-label">Matrícula em</span>
-                            <span class="date-value">{{ ctx.formatDateTime(mat.criado_em) }}</span>
-                        </div>
+                            MATRÍCULA EM
+                        </span>
+                        <time
+                            :datetime="mat.criado_em"
+                            class="ed-label-sm tabular-nums"
+                            style="color: var(--ed-on-surface)"
+                        >
+                            {{ ctx.formatDateTime(mat.criado_em) }}
+                        </time>
                     </div>
                 </div>
-            </div>
-        </div>
-    </div>
+            </article>
+        </template>
+    </section>
 
-    <!-- Paginação -->
-    <div
+    <!-- Paginação (ancorada no bottom) -->
+    <EdPagination
         v-if="ctx.total.value > 0 && !ctx.loading.value"
-        class="shrink-0 flex items-center justify-center pt-4 border-t border-divider"
-    >
-        <div class="flex items-center gap-1">
-            <button :disabled="ctx.pagina.value <= 1" @click="ctx.irParaPagina(ctx.pagina.value - 1)" class="pag-btn">‹ Anterior</button>
-            <template v-for="p in ctx.totalPaginas.value" :key="p">
-                <button
-                    v-if="p <= 5 || p > ctx.totalPaginas.value - 2 || Math.abs(p - ctx.pagina.value) <= 1"
-                    @click="ctx.irParaPagina(p)"
-                    class="pag-num"
-                    :class="p === ctx.pagina.value ? 'pag-num--active' : ''"
-                >{{ p }}</button>
-                <span v-else-if="p === 6 || p === ctx.totalPaginas.value - 1" class="text-secondary/30 text-[10px] px-1">...</span>
-            </template>
-            <button :disabled="ctx.pagina.value >= ctx.totalPaginas.value" @click="ctx.irParaPagina(ctx.pagina.value + 1)" class="pag-btn">Próximo ›</button>
-        </div>
-    </div>
+        :pagina="ctx.pagina.value"
+        :totalPaginas="ctx.totalPaginas.value"
+        @change="ctx.irParaPagina"
+    />
 </template>
 
 <style scoped>
-/* ── Tabs ─────────────────────────────────────────── */
-.page-top-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; flex-wrap: wrap; gap: 1rem; }
-.tabs-nav { display: flex; gap: 4px; background: var(--color-secondary-surface); border: 1px solid var(--color-divider); border-radius: 12px; padding: 4px; }
-.tab-btn { padding: 7px 16px; border-radius: 8px; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--color-secondary); border: none; background: none; cursor: pointer; transition: all 0.15s; white-space: nowrap; }
-.tab-btn:hover { color: var(--color-text); background: var(--color-secondary-surface-hover); }
-.tab-btn--active { background: rgba(139,92,246,0.14); color: var(--color-primary); box-shadow: 0 1px 4px rgba(0,0,0,0.15); }
-
-/* ── Filter bar ───────────────────────────────────── */
-.filter-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; padding: 10px 14px; background: var(--color-secondary-surface); border: 1px solid var(--color-divider); border-radius: 12px; flex-shrink: 0; }
-.filter-select, .filter-input {
-    font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
-    padding: 8px 12px; border-radius: 8px; border: 1px solid var(--field-border);
-    background: var(--field-bg); color: var(--field-text);
-    outline: none; transition: border-color 0.15s; cursor: pointer;
+/* ── Filter Matrix ─────────────────────────────────────── */
+.ed-filter-box {
+    border: 1px solid var(--ed-outline-variant);
+    border-radius: 4px;
+    background-color: var(--ed-card-bg);
+    overflow: visible;
+    position: relative;
+    z-index: 10;
 }
-.filter-select { padding-right: 28px; appearance: none;
-    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%238b5cf6' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
-    background-position: right 6px center; background-repeat: no-repeat; background-size: 1em;
+
+.ed-filter-grid {
+    border-top: 1px solid var(--ed-outline-variant);
+    background-color: var(--ed-surface-low);
+    width: 100%;
+    grid-template-columns: 1fr;
 }
-.filter-input { flex: 1; min-width: 180px; }
-.filter-input::placeholder { color: var(--color-secondary); opacity: 0.5; text-transform: none; }
-.filter-select:focus, .filter-input:focus { border-color: rgba(139,92,246,0.35); }
-.filter-count { font-size: 9px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.12em; color: var(--color-secondary); opacity: 0.5; white-space: nowrap; margin-left: auto; }
 
-/* ── Card ─────────────────────────────────────────── */
-.person-card {
-    position: relative; background: var(--color-secondary-surface);
-    border: 1px solid var(--color-divider); border-radius: 14px;
-    overflow: hidden; cursor: pointer;
-    transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+@media (min-width: 768px) {
+    .ed-filter-grid {
+        border-top: none;
+        border-bottom: 1px solid var(--ed-outline-variant);
+        background-color: transparent;
+        width: fit-content;
+        max-width: 100%;
+        grid-template-columns: repeat(3, minmax(180px, 260px));
+    }
 }
-.person-card:hover {
-    border-color: rgba(139,92,246,0.28); transform: translateY(-2px);
-    box-shadow: 0 8px 32px rgba(0,0,0,0.15), 0 0 0 1px rgba(139,92,246,0.1);
+
+.ed-search-bar-mobile {
+    display: flex;
+    align-items: stretch;
+    padding: 2px 0;
 }
-.person-accent-bar {
-    position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
-    background: var(--color-primary);
-    opacity: 0; transition: opacity 0.2s ease;
+
+.ed-filter-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    border: none;
+    border-left: 1px solid var(--ed-outline-variant);
+    background-color: transparent;
+    color: var(--ed-on-surface);
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color 100ms ease-out, color 100ms ease-out;
 }
-.person-card:hover .person-accent-bar { opacity: 1; }
 
-.person-card-inner { padding: 16px 16px 14px 20px; display: flex; flex-direction: column; gap: 10px; }
-
-/* ── Header ──────────────────────────────────────── */
-.person-card-header { display: flex; align-items: center; gap: 10px; }
-
-.person-avatar {
-    width: 40px; height: 40px; border-radius: 10px; flex-shrink: 0;
-    background: rgba(139,92,246,0.1); border: 1px solid rgba(139,92,246,0.2);
-    color: var(--color-primary); font-size: 15px; font-weight: 900;
-    display: flex; align-items: center; justify-content: center; overflow: hidden;
+.ed-filter-toggle:hover {
+    background-color: var(--ed-surface-low);
 }
-.person-avatar--photo { background: transparent; border-color: var(--color-divider); }
 
-.person-identity { flex: 1; min-width: 0; }
-.person-name { font-size: 13px; font-weight: 900; color: var(--color-text); line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.person-email { font-size: 10px; font-weight: 600; color: var(--color-secondary); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ed-filter-toggle--active {
+    background-color: var(--ed-primary);
+    color: var(--ed-on-primary);
+}
 
-.person-actions { display: flex; gap: 5px; flex-shrink: 0; opacity: 0; transition: opacity 0.15s ease; }
-.person-card:hover .person-actions { opacity: 1; }
+.ed-filter-toggle--active:hover {
+    background-color: var(--ed-primary);
+    color: var(--ed-on-primary);
+}
 
-.act-btn { width: 28px; height: 28px; border-radius: 8px; border: none; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.15s ease; }
-.act-btn--neutral { background: var(--color-secondary-surface-hover); color: var(--color-secondary); }
-.act-btn--neutral:hover { background: rgba(139,92,246,0.16); color: var(--color-primary); }
-.act-btn--warn { background: var(--color-secondary-surface-hover); color: var(--color-secondary); }
-.act-btn--warn:hover:not(:disabled) { background: rgba(239,68,68,0.14); color: #f87171; }
-.act-btn--warn:disabled { opacity: 0.25; cursor: not-allowed; }
+.ed-filter-badge {
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 2px;
+    background-color: var(--ed-secondary);
+    color: var(--ed-on-secondary);
+    font-size: 10px;
+    line-height: 16px;
+    text-align: center;
+}
 
-/* ── Meta ────────────────────────────────────────── */
-.person-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.person-programa { font-size: 10px; font-weight: 800; color: var(--color-primary); text-transform: uppercase; letter-spacing: 0.06em; }
-.meta-badge { font-size: 8px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.08em; padding: 2px 7px; border-radius: 10px; background: var(--color-secondary-surface); border: 1px solid var(--color-divider); color: var(--color-secondary); }
-.meta-badge--amber { background: rgba(251,191,36,0.08); border-color: rgba(251,191,36,0.18); color: #fbbf24; }
+.ed-select-cell {
+    position: relative;
+    border-bottom: 1px solid var(--ed-outline-variant);
+}
 
-.person-divider { height: 1px; background: var(--color-divider); }
+.ed-select-cell:last-child {
+    border-bottom: none;
+}
 
-/* ── Footer ──────────────────────────────────────── */
-.person-footer { display: flex; align-items: center; justify-content: space-between; }
+@media (min-width: 768px) {
+    .ed-select-cell {
+        border-bottom: none;
+        border-right: 1px solid var(--ed-outline-variant);
+    }
+    .ed-select-cell:last-child {
+        border-right: none;
+    }
+}
 
-.person-status { display: inline-flex; align-items: center; gap: 5px; font-size: 8px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.1em; padding: 4px 9px; border-radius: 20px; border: 1px solid transparent; }
-.status-dot { width: 5px; height: 5px; border-radius: 50%; flex-shrink: 0; }
-.status--ativa    { background: rgba(52,211,153,0.08);  border-color: rgba(52,211,153,0.18);  color: #34d399; }
-.status--inativa  { background: var(--color-secondary-surface); border-color: var(--color-divider); color: var(--color-secondary); }
-.status--cancelada{ background: rgba(239,68,68,0.08);   border-color: rgba(239,68,68,0.18);   color: #f87171; }
-.status--pendente { background: rgba(251,191,36,0.08);  border-color: rgba(251,191,36,0.18);  color: #fbbf24; }
+.ed-select {
+    width: 100%;
+    padding: 10px 36px 10px 16px;
+    border: none !important;
+    border-radius: 0 !important;
+    background-color: transparent !important;
+    color: var(--ed-on-surface) !important;
+    font-family: var(--ed-font-mono);
+    font-size: 12px;
+    line-height: 16px;
+    letter-spacing: 0.05em;
+    font-weight: 500;
+    text-transform: uppercase;
+    appearance: none;
+    cursor: pointer;
+    box-shadow: none !important;
+}
 
-.person-date { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; }
-.date-label { font-size: 8px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.1em; color: var(--color-secondary); opacity: 0.5; }
-.date-value { font-size: 10px; font-weight: 700; color: var(--color-secondary); }
+.ed-select:hover {
+    background-color: var(--ed-surface-low) !important;
+}
 
-/* ── Empty ───────────────────────────────────────── */
-.empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 56px 24px; background: var(--color-secondary-surface); border-radius: 14px; border: 1px dashed var(--color-divider); text-align: center; }
+.ed-select:focus {
+    outline: none !important;
+    background-color: var(--ed-surface-low) !important;
+    box-shadow: inset 0 0 0 2px var(--ed-secondary) !important;
+}
 
-/* ── Pagination ──────────────────────────────────── */
-.pag-btn { padding: 6px 12px; border-radius: 8px; font-size: 9px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.08em; border: 1px solid var(--color-divider); background: transparent; color: var(--color-secondary); cursor: pointer; transition: all 0.15s; }
-.pag-btn:hover:not(:disabled) { background: var(--color-secondary-surface-hover); color: var(--color-text); }
-.pag-btn:disabled { opacity: 0.25; cursor: not-allowed; }
-.pag-num { width: 30px; height: 30px; border-radius: 8px; font-size: 10px; font-weight: 800; border: none; background: transparent; color: var(--color-secondary); cursor: pointer; transition: all 0.15s; }
-.pag-num:hover { background: var(--color-secondary-surface-hover); color: var(--color-text); }
-.pag-num--active { background: var(--color-primary); color: #fff; box-shadow: 0 4px 10px rgba(var(--color-primary-rgb), 0.3); }
+.ed-select-caret {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--ed-on-surface-variant);
+    pointer-events: none;
+}
 
-/* ── Scrollbar ───────────────────────────────────── */
-.custom-scrollbar::-webkit-scrollbar { width: 4px; }
-.custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(139,92,246,0.12); border-radius: 10px; }
-.custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+.ed-search-row {
+    padding: 6px 8px;
+    max-width: 720px;
+}
+
+.ed-search-icon {
+    position: absolute;
+    left: 10px;
+    color: var(--ed-on-surface-variant);
+    pointer-events: none;
+}
+
+.ed-search-input {
+    width: 100%;
+    padding: 6px 10px 6px 36px;
+    border: none !important;
+    background-color: transparent !important;
+    color: var(--ed-on-surface) !important;
+    font-family: var(--ed-font-body);
+    font-size: 14px;
+    line-height: 20px;
+    box-shadow: none !important;
+}
+
+@media (max-width: 767px) {
+    .ed-filter-grid {
+        width: 100%;
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .ed-search-row {
+        max-width: none;
+    }
+}
+
+.ed-search-input::placeholder {
+    color: var(--ed-outline) !important;
+}
+
+.ed-search-input:focus {
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+/* ── Enrollment Cards ──────────────────────────────────── */
+.ed-card {
+    background-color: var(--ed-card-bg);
+    border: 1px solid var(--ed-outline-variant);
+    border-radius: 4px;
+    transition: border-color 100ms ease-out, background-color 100ms ease-out;
+}
+
+.ed-card:hover {
+    border-color: var(--ed-on-surface);
+}
+
+.ed-avatar {
+    width: 48px;
+    height: 48px;
+    border-radius: 9999px;
+    overflow: hidden;
+    flex-shrink: 0;
+    border: 1px solid var(--ed-outline-variant);
+    background-color: var(--ed-surface-container);
+    color: var(--ed-on-surface);
+    font-family: var(--ed-font-display);
+    font-weight: 700;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.ed-card-name {
+    font-family: var(--ed-font-body);
+    font-size: 18px;
+    line-height: 24px;
+    letter-spacing: -0.01em;
+    font-weight: 600;
+    color: var(--ed-on-surface);
+}
+
+.ed-card-email {
+    font-family: var(--ed-font-body);
+    font-size: 12px;
+    line-height: 18px;
+    color: var(--ed-on-surface-variant);
+}
+
+.ed-badge {
+    padding: 4px 8px;
+    border-radius: 2px;
+    white-space: nowrap;
+}
+
+.ed-badge--accent {
+    background-color: var(--ed-secondary-container);
+    color: var(--ed-on-secondary-container);
+}
+
+.ed-badge--neutral {
+    background-color: var(--ed-surface-container);
+    color: var(--ed-on-surface);
+}
+
+.ed-badge--warning {
+    background-color: var(--ed-warning-container);
+    color: var(--ed-on-warning-container);
+}
+
+.ed-card-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: 4px;
+}
+
+.ed-act-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 2px;
+    border: 1px solid var(--ed-outline-variant);
+    background-color: var(--ed-surface-lowest);
+    color: var(--ed-on-surface-variant);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: border-color 100ms ease-out, color 100ms ease-out,
+        background-color 100ms ease-out;
+}
+
+.ed-act-btn:hover:not(:disabled) {
+    border-color: var(--ed-on-surface);
+    color: var(--ed-on-surface);
+    background-color: var(--ed-surface-container);
+}
+
+.ed-act-btn--danger:hover:not(:disabled) {
+    border-color: var(--ed-error);
+    color: var(--ed-error);
+    background-color: var(--ed-error-container);
+}
+
+.ed-act-btn:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+}
+
+.ed-program-name {
+    color: var(--ed-secondary);
+}
+
+.ed-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 8px;
+    border-radius: 2px;
+}
+
+.ed-status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 9999px;
+    flex-shrink: 0;
+}
+
+.ed-status--ativa {
+    background-color: var(--ed-success-container);
+    color: var(--ed-on-success-container);
+}
+.ed-status--ativa .ed-status-dot {
+    background-color: var(--ed-success);
+}
+
+.ed-status--pendente {
+    background-color: var(--ed-warning-container);
+    color: var(--ed-on-warning-container);
+}
+.ed-status--pendente .ed-status-dot {
+    background-color: var(--ed-warning);
+}
+
+.ed-status--inativa {
+    background-color: var(--ed-surface-container);
+    color: var(--ed-on-surface-variant);
+}
+.ed-status--inativa .ed-status-dot {
+    background-color: var(--ed-outline);
+}
+
+.ed-status--cancelada {
+    background-color: var(--ed-error-container);
+    color: var(--ed-on-error-container);
+}
+.ed-status--cancelada .ed-status-dot {
+    background-color: var(--ed-error);
+}
+
+/* ── Empty State ───────────────────────────────────────── */
+.ed-empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 56px 24px;
+    border: 1px dashed var(--ed-outline-variant);
+    border-radius: 4px;
+    background-color: var(--ed-card-bg);
+    text-align: center;
+}
+
+/* ── Pagination ────────────────────────────────────────── */
+.ed-pagination {
+    border-color: var(--ed-outline-variant);
+}
+
+.ed-pag-nav {
+    padding: 8px 14px;
+    border: 1px solid var(--ed-outline-variant);
+    border-radius: 2px;
+    background-color: var(--ed-card-bg);
+    color: var(--ed-on-surface);
+    cursor: pointer;
+    transition: border-color 100ms ease-out, background-color 100ms ease-out;
+}
+
+.ed-pag-nav:hover:not(:disabled) {
+    border-color: var(--ed-on-surface);
+}
+
+.ed-pag-nav:disabled {
+    background-color: var(--ed-surface-container);
+    color: var(--ed-on-surface-variant);
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+.ed-pag-num {
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--ed-outline-variant);
+    border-radius: 2px;
+    background-color: var(--ed-card-bg);
+    color: var(--ed-on-surface);
+    cursor: pointer;
+    transition: border-color 100ms ease-out, background-color 100ms ease-out;
+}
+
+.ed-pag-num:hover:not(.ed-pag-num--active) {
+    border-color: var(--ed-on-surface);
+}
+
+.ed-pag-num--active {
+    border-color: var(--ed-primary);
+    background-color: var(--ed-primary);
+    color: var(--ed-on-primary);
+}
+
+.ed-skeleton {
+    border-radius: 2px;
+    background-color: var(--ed-surface-container);
+    animation: edPulse 1.4s ease-in-out infinite;
+}
+
+@keyframes edPulse {
+    0%,
+    100% {
+        opacity: 0.45;
+    }
+    50% {
+        opacity: 0.9;
+    }
+}
 </style>

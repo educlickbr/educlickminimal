@@ -8,6 +8,7 @@
 
 import { ref, reactive, computed } from "vue";
 import { useAppStore } from "~~/stores/app";
+import { useProgramacaoArquivos } from "~/composables/programacao_atividades/useProgramacaoArquivos";
 
 export interface ProgramaOption {
   id: string;
@@ -77,6 +78,16 @@ export function useProgAtividadesCurriculo(deps: {
   };
 }) {
   const store = useAppStore();
+  const arquivos = useProgramacaoArquivos();
+
+  async function abrirArquivo(id: string) {
+    try {
+      const signedUrl = await arquivos.obterUrlArquivo(id);
+      if (signedUrl) window.open(signedUrl, "_blank");
+    } catch (e) {
+      console.error("Erro ao abrir arquivo", e);
+    }
+  }
 
   // ── Programa e casca da árvore ───────────────────────
   const programas = ref<ProgramaOption[]>([]);
@@ -235,7 +246,6 @@ export function useProgAtividadesCurriculo(deps: {
       id_conteudo: extra.id_conteudo,
       id_programa: programaSelecionado.value.id,
       ativo: extra.ativo ?? true,
-      usuario_id: extra.usuario_id,
       ...(scopeKey ? escopoKeyToParams(scopeKey) : {}),
     };
     if (extra.destaque !== undefined) body.destaque = extra.destaque;
@@ -315,7 +325,6 @@ export function useProgAtividadesCurriculo(deps: {
         id_entidade,
         id_conteudo: conteudo.id,
         ativo: conteudo.ativo,
-        usuario_id: store.user_expandido_id,
       }, scopeKey);
       body.data_disponivel = formTiming.data_disponivel ? new Date(formTiming.data_disponivel).toISOString() : null;
       body.data_entrega_limite = formTiming.data_entrega_limite ? new Date(formTiming.data_entrega_limite).toISOString() : null;
@@ -404,7 +413,6 @@ export function useProgAtividadesCurriculo(deps: {
           method: "POST",
           body: montarBodyOperacional({
             id_entidade, id_conteudo: item.id_conteudo, ativo: false,
-            usuario_id: store.user_expandido_id,
           }, escopoKey),
         })) as any;
         if (!res?.id) throw new Error(res?.message || "Não foi possível ocultar o conteúdo");
@@ -414,7 +422,6 @@ export function useProgAtividadesCurriculo(deps: {
           method: "POST",
           body: montarBodyOperacional({
             id_entidade, id_conteudo: item.id_conteudo, ativo: true,
-            usuario_id: store.user_expandido_id,
           }, escopoKey),
         })) as any;
         if (!res?.id) throw new Error(res?.message || "Não foi possível mostrar o conteúdo");
@@ -446,7 +453,6 @@ export function useProgAtividadesCurriculo(deps: {
           id_conteudo: item.id_conteudo,
           destaque: !item.destaque,
           ativo: item.ativo,
-          usuario_id: store.user_expandido_id,
         }, escopoKey),
       })) as any;
       if (!res?.id) throw new Error(res?.message || "Não foi possível alterar o destaque");
@@ -492,7 +498,6 @@ export function useProgAtividadesCurriculo(deps: {
           method: "POST",
           body: montarBodyOperacional({
             id_entidade, id_conteudo: conteudo.id, ativo: true,
-            usuario_id: store.user_expandido_id,
           }, scopeKey),
         })) as any;
         if (!res?.id) throw new Error(res?.message || "Não foi possível associar o conteúdo");
@@ -521,7 +526,6 @@ export function useProgAtividadesCurriculo(deps: {
         method: "POST",
         body: montarBodyOperacional({
           id_entidade, id_conteudo: conteudo.id, ativo: proximoAtivo,
-          usuario_id: store.user_expandido_id,
         }, scopeKey),
       })) as any;
       if (!res?.id) throw new Error(res?.message || "Não foi possível alterar a visibilidade");
@@ -602,6 +606,7 @@ export function useProgAtividadesCurriculo(deps: {
     showModalTiming, timingAlvo, formTiming, savingTiming,
     abrirConfigTiming, salvarTiming, limparTiming,
     aulasDoCiclo, aulasDoModulo, ciclosDoModulo,
+    abrirArquivo,
     pastaAberta, togglePasta, irParaPasta,
   };
 }

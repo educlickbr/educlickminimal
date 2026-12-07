@@ -1,148 +1,165 @@
-<template>
-    <div class="flex flex-col h-full p-6">
-        <!-- Top bar: apenas contador, sem título redundante -->
-        <div class="flex items-center justify-between mb-4">
-            <span class="text-[10px] font-black text-secondary/60 uppercase tracking-widest">
-                {{
-                    core.isLoadingProgramas.value
-                        ? "Carregando..."
-                        : core.programas.value.length + " programa(s) comercial(ais)"
-                }}
-            </span>
-        </div>
-
-        <div
-            v-if="core.isLoadingProgramas.value"
-            class="flex-1 flex items-center justify-center"
-        >
-            <div
-                class="w-6 h-6 border-2 border-secondary/10 border-t-primary rounded-full animate-spin"
-            />
-        </div>
-
-        <div
-            v-else-if="core.programas.value.length === 0"
-            class="flex-1 flex flex-col items-center justify-center gap-3 empty-state"
-        >
-            <Icon name="ph:package-bold" class="w-8 h-8 text-secondary/30" />
-            <p class="text-sm font-bold text-text/80">
-                Nenhum programa cadastrado
-            </p>
-            <p class="text-[10px] font-bold text-secondary/50 uppercase tracking-widest">
-                Crie programas no módulo acadêmico primeiro
-            </p>
-        </div>
-
-        <ProdutosTabLista
-            v-else
-            :programas="core.programasComProdutos.value"
-            :ofertas-por-produto="core.ofertasPorProduto.value"
-            :carregando-ofertas="core.carregandoOfertas.value"
-            @expandir="core.fetchProdutosPorPrograma($event)"
-            @expandir-oferta="core.fetchOfertasPorProduto($event)"
-            @editar-produto="actions.handleEdit($event)"
-            @novo-produto="actions.handleNewForPrograma($event)"
-            @nova-oferta="abrirModalOferta($event)"
-            @editar-oferta="abrirModalEditarOferta"
-        />
-    </div>
-
-    <ModalProduto
-        v-if="actions.isModalOpen.value"
-        :produto="actions.selectedItem.value"
-        :programas="core.programas.value"
-        :programa-filtro="actions.filtroPrograma.value"
-        :on-save="actions.handleSave"
-        @close="actions.closeModal()"
-    />
-
-    <ModalOferta
-        v-if="ofertaModalProdutoId"
-        :produto-id="ofertaModalProdutoId"
-        :oferta="ofertaEditData"
-        :on-save="handleSaveOferta"
-        @close="
-            ofertaModalProdutoId = null;
-            ofertaEditData = null;
-        "
-    />
-</template>
-
 <script setup lang="ts">
-import { ref, onMounted } from "vue";
-import { useAppStore } from "~~/stores/app";
-import { useOfertaCore } from "~/composables/academico_oferta/useOfertaCore";
+import { onMounted } from "vue";
 import { useProdutosCore } from "~/composables/produtos/useProdutosCore";
 import { useProdutosActions } from "~/composables/produtos/useProdutosActions";
+import { useProdutosDashboard } from "~/composables/produtos/useProdutosDashboard";
 import { useToast } from "~/composables/useToast";
 import ProdutosTabLista from "~/components/produtos/ProdutosTabLista.vue";
+import ProdutosDashboardSidebar from "~/components/produtos/ProdutosDashboardSidebar.vue";
 import ModalProduto from "~/components/produtos/ModalProduto.vue";
 import ModalOferta from "~/components/produtos/ModalOferta.vue";
 
-definePageMeta({ layout: "base" });
+definePageMeta({ layout: false });
 
-const store = useAppStore();
 const toast = useToast();
-const { getEntidadeAtivaId, garantirEntidade } = useOfertaCore();
 
-const core = useProdutosCore({ getEntidadeAtivaId, garantirEntidade, toast });
+const core = useProdutosCore({ toast });
+const dashboard = useProdutosDashboard();
+
+async function refreshAll() {
+    await core.fetchProgramas();
+    void dashboard.fetchDashboard();
+}
+
 const actions = useProdutosActions({
-    garantirEntidade,
     toast,
-    refresh: core.fetchProgramas,
+    refresh: refreshAll,
+    upsertOfertaLocal: core.upsertOfertaLocal,
 });
 
-const ofertaModalProdutoId = ref<string | null>(null);
-const ofertaEditData = ref<any>(null);
-
-function abrirModalOferta(produtoId: string) {
-    ofertaModalProdutoId.value = produtoId;
-    ofertaEditData.value = null;
-}
-
-function abrirModalEditarOferta(ofertaData: any, produtoId: string) {
-    ofertaModalProdutoId.value = produtoId;
-    ofertaEditData.value = ofertaData;
-}
-
 async function handleSaveOferta(data: any): Promise<boolean> {
-    try {
-        const id_entidade = await garantirEntidade();
-        const res = (await $fetch("/api/comercial/ofertas", {
-            method: "POST",
-            body: { ...data, id_entidade, usuario_id: store.user_expandido_id },
-        })) as any;
-        if (res?.success) {
-            toast.showToast(
-                data.id ? "Oferta atualizada!" : "Oferta criada com sucesso!",
-                { type: "success" },
-            );
-            core.upsertOfertaLocal(data.id_produto, {
-                ...data,
-                id: res.id || data.id,
-            });
-            ofertaModalProdutoId.value = null;
-            ofertaEditData.value = null;
-            return true;
-        }
-        throw new Error(res?.message || "Erro ao salvar oferta");
-    } catch (e: any) {
-        toast.showToast(e?.message || "Erro ao salvar oferta", {
-            type: "error",
-        });
-        return false;
+    const ok = await actions.handleSaveOferta(data);
+    if (ok) {
+        void dashboard.fetchDashboard();
     }
+    return ok;
 }
 
 onMounted(async () => {
+    void dashboard.fetchDashboard();
     await core.fetchProgramas();
 });
 </script>
 
+<template>
+    <NuxtLayout name="base-02">
+        <template #default>
+            <!-- Barra superior com contador + ação primária sempre visível (desktop e mobile) -->
+            <div class="flex flex-wrap items-center justify-between gap-3 shrink-0">
+                <span
+                    class="ed-label-sm tabular-nums"
+                    style="color: var(--ed-on-surface-variant)"
+                >
+                    {{
+                        core.isLoadingProgramas.value
+                            ? "Carregando..."
+                            : `${core.programas.value.length} programa(s) comercial(ais)`
+                    }}
+                </span>
+
+                <button
+                    type="button"
+                    class="ed-btn-primary inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm shrink-0"
+                    @click="actions.handleNew()"
+                >
+                    <Icon name="ph:plus-bold" class="w-3.5 h-3.5" />
+                    <span>Novo Produto</span>
+                </button>
+            </div>
+
+            <!-- Estado de carregamento -->
+            <div
+                v-if="core.isLoadingProgramas.value"
+                class="py-16 flex flex-col items-center justify-center gap-3"
+            >
+                <div class="ed-spinner" />
+                <span
+                    class="ed-label-sm uppercase"
+                    style="color: var(--ed-on-surface-variant)"
+                >
+                    Carregando programas...
+                </span>
+            </div>
+
+            <!-- Estado vazio -->
+            <div
+                v-else-if="core.programas.value.length === 0"
+                class="ed-empty-box"
+            >
+                <Icon
+                    name="ph:package-bold"
+                    class="w-10 h-10 mb-3"
+                    style="color: var(--ed-outline)"
+                />
+                <p class="text-base font-semibold">Nenhum programa cadastrado</p>
+                <p
+                    class="ed-label-sm uppercase mt-1"
+                    style="color: var(--ed-on-surface-variant)"
+                >
+                    Crie programas no módulo acadêmico primeiro
+                </p>
+            </div>
+
+            <!-- Árvore hierárquica Programa -> Produto -> Ofertas com scroll interno -->
+            <div v-else class="ed-produtos-workspace ed-scrollbar">
+                <ProdutosTabLista
+                    :programas="core.programasComProdutos.value"
+                    :ofertas-por-produto="core.ofertasPorProduto.value"
+                    :carregando-ofertas="core.carregandoOfertas.value"
+                    @expandir="core.fetchProdutosPorPrograma($event)"
+                    @expandir-oferta="core.fetchOfertasPorProduto($event)"
+                    @editar-produto="actions.handleEdit($event)"
+                    @novo-produto="actions.handleNewForPrograma($event)"
+                    @nova-oferta="actions.abrirNovaOferta($event)"
+                    @editar-oferta="actions.abrirEditarOferta"
+                />
+            </div>
+
+            <!-- Modais dentro do layout para herdar os tokens Light/Dark do base-02 -->
+            <ModalProduto
+                v-if="actions.isModalOpen.value"
+                :produto="actions.selectedItem.value"
+                :programas="core.programas.value"
+                :programa-filtro="actions.filtroPrograma.value"
+                :on-save="actions.handleSave"
+                @close="actions.closeModal()"
+            />
+
+            <ModalOferta
+                v-if="actions.ofertaModalProdutoId.value"
+                :produto-id="actions.ofertaModalProdutoId.value"
+                :oferta="actions.ofertaEditData.value"
+                :on-save="handleSaveOferta"
+                @close="actions.fecharModalOferta"
+            />
+        </template>
+
+        <template #sidebar>
+            <ProdutosDashboardSidebar :dashboard="dashboard" />
+        </template>
+    </NuxtLayout>
+</template>
+
 <style scoped>
-.empty-state {
-    background: var(--color-secondary-surface);
-    border-radius: 14px;
-    border: 1px dashed var(--color-divider);
+.ed-produtos-workspace {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 0%;
+    min-width: 0;
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: 2px;
+}
+
+.ed-empty-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 56px 24px;
+    border: 1px dashed var(--ed-outline-variant);
+    border-radius: 4px;
+    background-color: var(--ed-card-bg);
+    text-align: center;
 }
 </style>

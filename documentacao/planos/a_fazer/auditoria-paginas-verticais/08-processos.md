@@ -3,8 +3,8 @@
 **Página alvo:** `front_end/app/pages/processos/index.vue`
 **Rota:** `/processos`
 **Fluxo:** áreas → inscrições → detalhes → avaliação
-**Data:** 2026-12-01
-**Etapa:** implementação e migration aplicadas; smoke e fluxo funcional validados
+**Data:** 2026-12-03
+**Etapa:** implementação, migration e última auditoria validadas
 
 ## 1. Contrato observado
 
@@ -175,3 +175,44 @@ local não está iniciado em `127.0.0.1:54322`.
 
 Continuam como acompanhamento os testes negativos de entidade/papel e a rota
 compartilhada de processos da oferta; eles não bloqueiam o commit desta fatia.
+
+## 7. Última passada — 2026-12-03
+
+### Arquitetura e contrato
+
+- `front_end/app/pages/processos/index.vue` permanece orquestradora: inicializa
+  `useProcessosPage`, monta os componentes e encaminha intenções.
+- A lógica de busca, filtros, paginação, detalhes, avaliação, URLs assinadas e
+  formatação permanece nos composables da vertical.
+- Os BFFs de `/api/processos/*` exigem sessão e entidade antes das operações
+  protegidas e não fazem `.from()` direto nas tabelas da vertical.
+- O contrato de identidade continua usando `user_expandido.id`; não houve
+  associação funcional a `auth.users.id`.
+
+### Verificações executadas
+
+- `npm --prefix front_end run typecheck`: aprovado; permaneceu apenas o aviso
+  já conhecido de `addCustomTab` depreciado.
+- `git diff --check`: aprovado.
+- Smoke mockado
+  `tests/e2e/processos.admin.smoke.spec.ts`: aprovado, cobrindo listagem,
+  detalhes e avaliação.
+- Smoke real local
+  `tests/e2e/processos.admin.real.smoke.spec.ts`: aprovado após renovar o
+  estado autenticado local do Playwright.
+- Guardas públicas em produção: `/processos`, `/api/processos` e
+  `/api/processos/inscricoes` redirecionam/retornam `401` sem sessão; detalhes
+  sem identificador retornam `400` e, com identificador, `401`; avaliação sem
+  sessão retorna `401`.
+- O smoke apontado diretamente para `https://educlick.com.br` redirecionou ao
+  login porque o estado salvo é local; isso é uma limitação do estado de teste,
+  não um erro da página autenticada. A validação real compatível com o estado
+  existente foi feita em `http://localhost:3002`.
+
+### Resultado e pendências
+
+Não foi necessária nova alteração de código ou migration nesta passada. A
+vertical está pronta para a validação manual do usuário; o fechamento do plano
+deve preservar como acompanhamento separado a rota compartilhada
+`/api/academico_oferta/processos` e a exceção compartilhada
+`aca_get_form_config_completo`, sem alterar nenhuma delas por efeito colateral.

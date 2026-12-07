@@ -1,13 +1,8 @@
-import { serverSupabaseClient, serverSupabaseUser } from '#supabase/server'
+import { requireProgramacaoEntity } from '../../utils/programacaoAtividadesAuth'
 
 export default defineEventHandler(async (event) => {
-  const user = await serverSupabaseUser(event)
-  if (!user) {
-    throw createError({ statusCode: 401, message: 'Usuário não autenticado' })
-  }
-
-  const client = await serverSupabaseClient(event)
   const body = await readBody(event)
+  const { client } = await requireProgramacaoEntity(event)
 
   const { data, error } = await (client.rpc as any)('lms_associar_conteudo_bloco', {
     p_id_conteudo: body.id_conteudo,

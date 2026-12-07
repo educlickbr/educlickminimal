@@ -50,8 +50,11 @@ supabase/migrations/
 
 ### 1. Conteúdos com entregas (nível 1)
 ```
-GET /api/docente/conteudos?id_entidade=X&id_usuario=Y
+GET /api/docente/conteudos?id_entidade=X
   → RPC lms_list_conteudos_entregas_docente(p_id_entidade, p_id_usuario)
+
+`p_id_usuario` é derivado pelo BFF a partir da sessão (`user_expandido`); não
+é recebido do cliente.
 ```
 - Só `tipo IN ('atividade','avaliacao')` com **pelo menos 1 submissão `entregue`**
 - `eh_meu = (criado_por = p_id_usuario)` — decide corrigível vs 🔒 somente leitura
@@ -62,7 +65,7 @@ GET /api/docente/conteudos?id_entidade=X&id_usuario=Y
 
 ### 2. Entregas de um conteúdo (nível 2)
 ```
-GET /api/docente/entregas?id_conteudo=C&id_entidade=X&id_usuario=Y
+GET /api/docente/entregas?id_conteudo=C&id_entidade=X
   → RPC lms_list_entregas_conteudo(p_id_conteudo, p_id_entidade, p_id_usuario)
 ```
 - UNION de `lms_submissao_atividade` (status `entregue`) + `lms_submissao_avaliacao` (status `entregue`)
@@ -73,7 +76,7 @@ GET /api/docente/entregas?id_conteudo=C&id_entidade=X&id_usuario=Y
 
 ### 3. Detalhe da entrega (nível 3)
 ```
-GET /api/docente/entrega?id_submissao=S&tipo=atividade|avaliacao&id_entidade=X&id_usuario=Y
+GET /api/docente/entrega?id_submissao=S&tipo=atividade|avaliacao&id_entidade=X
   → RPC lms_get_entrega_detalhe(p_id_submissao, p_tipo, p_id_entidade, p_id_usuario)
 ```
 - **Atividade:** `texto_resposta`, `id_arquivo_envio` (abre via R2 assinado)
@@ -84,7 +87,7 @@ GET /api/docente/entrega?id_submissao=S&tipo=atividade|avaliacao&id_entidade=X&i
 ### 4. Salvar correção
 ```
 POST /api/docente/correcao
-  body: { tipo, id_submissao, nota, comentario, id_entidade, id_usuario }
+  body: { tipo, id_submissao, nota, comentario, id_entidade }
   → RPC lms_salvar_correcao(p_tipo, p_id_submissao, p_nota, p_comentario, p_id_entidade, p_id_usuario)
 ```
 - **Só o criador** (`lms_conteudo.criado_por = p_id_usuario`) — caso contrário `SEM_PERMISSAO` (400)
@@ -101,7 +104,7 @@ POST /api/docente/correcao
 | `GET` | `/api/docente/entregas` | → RPC `lms_list_entregas_conteudo` |
 | `GET` | `/api/docente/entrega` | → RPC `lms_get_entrega_detalhe` |
 | `POST` | `/api/docente/correcao` | → RPC `lms_salvar_correcao` |
-| `GET` | `/api/r2/sign` (reuso) | abre arquivo de resposta/anexo em outra aba |
+| `GET` | `/api/programacao_atividades/arquivos/sign` (reuso do domínio LMS) | abre arquivo de resposta/anexo em outra aba |
 
 ---
 
@@ -130,7 +133,7 @@ POST /api/docente/correcao
 ### Decisões de arquitetura
 
 1. **SECURITY INVOKER em todas as RPCs + RLS** — nunca DEFINER (acordo do projeto)
-2. **Segurança por `lms_user_expandido_id()`** — toda RPC valida `p_id_usuario = auth.uid()` (`ACESSO_NEGADO`)
+2. **Segurança por `lms_user_expandido_id()`** — o BFF deriva `p_id_usuario` como `user_expandido.id`; a RPC não confia em identidade enviada pelo cliente (`ACESSO_NEGADO`)
 3. **Correção só do criador** — `lms_salvar_correcao` valida `lms_conteudo.criado_por = p_id_usuario` no banco (não confia no front)
 4. **Leitura do programa lecionado** — vínculo via `aca_docente → aca_docente_modulo_componente_ciclo → aca_ciclo_programa` (não há vínculo direto docente→programa)
 5. **Gabarito visível ao docente** — `lms_get_entrega_detalhe` inclui `correta` + `escolhida` (o aluno NUNCA recebe `correta`)
@@ -186,7 +189,7 @@ aca_docente (id_user_expandido = usuário)
 ## Dependências com outras partes do sistema
 
 ### Reusa
-- `global_arquivos` + R2 (`/api/r2/sign` — abre arquivos em outra aba)
+- `global_arquivos` + R2 (`/api/programacao_atividades/arquivos/sign` — abre arquivos em outra aba)
 - `useProgAtividadesCore` (`getEntidadeAtivaId`/`garantirEntidade`), `useToast`
 - `user_expandido` (`nome_completo`), `aca_matricula`, `lms_submissao_atividade`, `lms_submissao_avaliacao`, `lms_conteudo`, `lms_conteudo_operacional`
 - `lms_user_expandido_id()` (helper de segurança do módulo do aluno)
@@ -234,3 +237,20 @@ aca_docente (id_user_expandido = usuário)
 - **"Minha Conta"** do docente (placeholder no menu)
 - **Permissões** (futuro): o docente verá apenas "Programação Atividades" no Acadêmico e terá sua própria ilha
 - **Relatórios** (Fase 2.5): % conclusão, notas médias, CSV — puxa dados de `lms_submissao_*`
+
+## Atualização de contrato — 2026-12-03
+
+- Os quatro BFFs de `/api/docente/*` resolvem sessão, entidade e
+  `user_expandido` no servidor; `id_usuario` foi removido dos callers do
+  navegador.
+- A página é o orquestrador: a carga inicial fica na rota e abertura de
+  arquivos fica no composable `useDocenteEntregas`.
+- Foi criada localmente a migration
+  `20261203170000_lms_docente_security_and_identity.sql`, sem alteração de
+  assinatura/corpo e sem aplicação remota nesta etapa.
+- A consulta remota somente leitura confirmou as RPCs públicas como invoker e
+  autenticadas. O helper `lms_programas_do_docente` permanece necessário, mas
+  deve ser restrito a `authenticated` e receber `search_path` fixo pela
+  migration local.
+- Typecheck, `git diff --check`, smoke mockado com negativas e smoke
+  autenticado real passaram.

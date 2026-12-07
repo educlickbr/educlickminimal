@@ -8,6 +8,7 @@
 
 import { ref, computed } from "vue";
 import { useAppStore } from "~~/stores/app";
+import { useProgramacaoArquivos } from "~/composables/programacao_atividades/useProgramacaoArquivos";
 
 export interface ConteudoEntrega {
   id_conteudo: string;
@@ -41,6 +42,7 @@ export function useDocenteEntregas(deps: {
   };
 }) {
   const store = useAppStore();
+  const arquivos = useProgramacaoArquivos();
 
   // ── Conteúdos com entregas ──────────────────────
   const conteudos = ref<ConteudoEntrega[]>([]);
@@ -105,7 +107,7 @@ export function useDocenteEntregas(deps: {
     try {
       const id_entidade = await deps.garantirEntidade();
       const res = (await $fetch("/api/docente/conteudos", {
-        params: { id_entidade, id_usuario: store.user_expandido_id },
+        params: { id_entidade },
       })) as any;
       conteudos.value = Array.isArray(res?.itens) ? res.itens : [];
     } catch (e: any) {
@@ -131,7 +133,7 @@ export function useDocenteEntregas(deps: {
     try {
       const id_entidade = await deps.garantirEntidade();
       const res = (await $fetch("/api/docente/entregas", {
-        params: { id_conteudo: idConteudo, id_entidade, id_usuario: store.user_expandido_id },
+        params: { id_conteudo: idConteudo, id_entidade },
       })) as any;
       entregas.value = Array.isArray(res?.itens) ? res.itens : [];
     } catch (e: any) {
@@ -153,7 +155,6 @@ export function useDocenteEntregas(deps: {
           id_submissao: e.id_submissao,
           tipo: e.tipo_submissao,
           id_entidade,
-          id_usuario: store.user_expandido_id,
         },
       })) as any;
       detalhe.value = res;
@@ -185,7 +186,6 @@ export function useDocenteEntregas(deps: {
           nota: Number(notaStr.replace(",", ".")),
           comentario: comentarioCorrecao.value || null,
           id_entidade,
-          id_usuario: store.user_expandido_id,
         },
       })) as any;
 
@@ -235,6 +235,11 @@ export function useDocenteEntregas(deps: {
     detalhe.value = null;
   }
 
+  async function abrirArquivo(id: string) {
+    const signedUrl = await arquivos.obterUrlArquivo(id);
+    if (signedUrl) window.open(signedUrl, "_blank");
+  }
+
   return {
     // Conteúdos
     conteudos, conteudosExibidos, loadingConteudos,
@@ -253,6 +258,7 @@ export function useDocenteEntregas(deps: {
 
     // Navegação
     voltarParaConteudos, voltarParaEntregas,
+    abrirArquivo,
 
     // Resumo (sidebar)
     resumo,

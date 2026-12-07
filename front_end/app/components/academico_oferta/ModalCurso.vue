@@ -1,143 +1,7 @@
-<template>
-    <div
-        v-if="modelValue"
-        class="ds-modal-overlay"
-        @click.self="$emit('update:modelValue', false)"
-    >
-        <div class="ds-modal-panel ds-modal-panel--lg">
-            <div class="ds-modal-accent-bar"></div>
-            <div class="ds-modal-header">
-                <div class="ds-modal-header-icon">
-                    <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        width="18"
-                        height="18"
-                        fill="currentColor"
-                        viewBox="0 0 256 256"
-                    >
-                        <path
-                            d="M231.65,194.55,198.46,36.75a16,16,0,0,0-19-12.39L132.65,34.61A16.08,16.08,0,0,0,121,53.4l.33,1.49L112,56.56V48a16,16,0,0,0-16-16H40A16,16,0,0,0,24,48V200a16,16,0,0,0,16,16H96a16,16,0,0,0,16-16V166.23l47.06,10.51a16.09,16.09,0,0,0,19-12.39Z"
-                        />
-                    </svg>
-                </div>
-                <div class="flex flex-col gap-0.5 flex-1">
-                    <h3 class="ds-modal-title">
-                        {{ isEdit ? "Editar" : "Novo" }} Curso
-                    </h3>
-                    <p class="ds-modal-subtitle">
-                        Configuração da Grade Curricular
-                    </p>
-                </div>
-                <button
-                    @click="$emit('update:modelValue', false)"
-                    class="ds-modal-close-btn"
-                >
-                    &times;
-                </button>
-            </div>
-            <div class="modal-tabs">
-                <div class="modal-tabs-inner">
-                    <button
-                        v-for="tab in tabs"
-                        :key="tab.key"
-                        @click="activeTab = tab.key"
-                        :class="[
-                            'modal-tab-btn',
-                            activeTab === tab.key ? 'modal-tab-btn--active' : '',
-                        ]"
-                    >
-                        {{ tab.label
-                        }}<span
-                            v-if="tab.key === 'grade' && modulosDoCurso.length > 0"
-                            class="modal-tab-badge"
-                            >{{ modulosDoCurso.length }}</span
-                        ><span
-                            v-if="tab.key === 'areas' && areasDisponiveis.length > 0"
-                            class="modal-tab-badge"
-                            >{{ areasDisponiveis.length }}</span
-                        >
-                    </button>
-                </div>
-            </div>
-            <div class="flex-1 overflow-y-auto p-6 custom-scrollbar">
-                <!-- TAB GERAL -->
-                <div v-if="activeTab === 'geral'" class="flex flex-col gap-5">
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        <div class="flex flex-col gap-2 md:col-span-2">
-                            <BaseField
-                                v-model="formCurso.nome_curso"
-                                label="Nome do Curso"
-                                placeholder="Ex: Engenharia de Software"
-                            />
-                        </div>
-                        <div class="flex flex-col gap-2">
-                            <BaseField
-                                v-model="formCurso.id_area"
-                                label="Área Educacional"
-                                type="select"
-                                empty-label="Selecione a área"
-                                :options="areasDisponiveis"
-                                option-value-key="id"
-                                option-label-key="nome_area"
-                            />
-                        </div>
-                    </div>
-                    <div class="flex flex-col gap-2">
-                        <label
-                            class="text-[10px] font-black text-secondary/60 uppercase tracking-widest px-1"
-                            >Descrição do Curso</label
-                        ><RichTextEditor
-                            v-model="formCurso.descricao"
-                            placeholder="Descreva os objetivos e o público-alvo deste curso..."
-                        />
-                    </div>
-                </div>
-                <!-- TAB ÁREAS -->
-                <CursoTabAreas
-                    v-if="activeTab === 'areas'"
-                    :form-area="formArea"
-                    :areas-disponiveis="areasDisponiveis"
-                    :loading-list-areas="loadingListAreas"
-                    :loading-area="loadingArea"
-                    @save-area="handleSaveArea"
-                    @reset-form-area="resetFormArea"
-                    @edit-area="editArea"
-                    @delete-area="handleDeleteArea"
-                />
-                <!-- TAB GRADE -->
-                <CursoTabGrade
-                    v-if="activeTab === 'grade'"
-                    :saved-curso-id="currentCursoId"
-                    :formCM="formCM"
-                    :modulos-disponiveis="modulosDisponiveis"
-                    :modulos-do-curso="modulosDoCurso"
-                    :loading-modulos-curso="loadingModulosCurso"
-                    :loadingCM="loadingCM"
-                    @add-modulo="handleAddModulo"
-                    @remove-modulo="handleRemoveModulo"
-                />
-            </div>
-            <div v-if="activeTab === 'geral'" class="ds-modal-footer">
-                <button
-                    @click="$emit('update:modelValue', false)"
-                    class="ds-btn-cancel"
-                >
-                    Cancelar
-                </button>
-                <button
-                    @click="handleSaveCurso"
-                    :disabled="loadingCurso"
-                    class="ds-btn-save"
-                >
-                    {{ loadingCurso ? "Processando..." : "Salvar Curso" }}
-                </button>
-            </div>
-        </div>
-    </div>
-</template>
-
 <script setup lang="ts">
-import { ref, reactive, computed, watch } from "vue";
+import { computed, reactive, ref, watch } from "vue";
+import { useToast } from "~/composables/useToast";
+import OfertaModalConfirmacao from "./OfertaModalConfirmacao.vue";
 import CursoTabAreas from "./curso/CursoTabAreas.vue";
 import CursoTabGrade from "./curso/CursoTabGrade.vue";
 
@@ -145,6 +9,7 @@ interface Modulo {
     id: string;
     nome_modulo: string;
 }
+
 interface CursoCtx {
     areasDisponiveis: any[];
     loadingListAreas: boolean;
@@ -169,20 +34,18 @@ const props = defineProps<{
     modulos: Modulo[];
     cursoCtx: CursoCtx;
 }>();
+
 const emit = defineEmits<{
     "update:modelValue": [value: boolean];
     saved: [];
 }>();
 
-const tabs = [
-    { key: "areas", label: "1. Áreas" },
-    { key: "geral", label: "2. Informações Gerais" },
-    { key: "grade", label: "3. Grade Curricular" },
-];
+const toast = useToast();
 const activeTab = ref("geral");
 const savedCursoId = ref<string | null>(null);
 const currentCursoId = computed(() => props.cursoId || savedCursoId.value);
 const loadingCurso = ref(false);
+
 const formCurso = reactive({
     nome_curso: "",
     descricao: "",
@@ -196,28 +59,78 @@ const modulosDoCurso = computed(() => props.cursoCtx.modulosDoCurso);
 const loadingModulosCurso = computed(() => props.cursoCtx.loadingModulosCurso);
 const loadingCM = computed(() => props.cursoCtx.loadingCM);
 
+const tabsWithCounts = computed(() => [
+    {
+        key: "areas",
+        label:
+            areasDisponiveis.value.length > 0
+                ? `1. Áreas (${areasDisponiveis.value.length})`
+                : "1. Áreas",
+    },
+    { key: "geral", label: "2. Informações Gerais" },
+    {
+        key: "grade",
+        label:
+            modulosDoCurso.value.length > 0
+                ? `3. Grade Curricular (${modulosDoCurso.value.length})`
+                : "3. Grade Curricular",
+    },
+]);
+
+const opcoesAreas = computed(() => [
+    { value: "", label: "SELECIONE A ÁREA" },
+    ...areasDisponiveis.value.map((a: any) => ({
+        value: a.id,
+        label: a.nome_area,
+    })),
+]);
+
+const areaCursoModel = computed({
+    get: () => formCurso.id_area || "",
+    set: (v: string) => {
+        formCurso.id_area = v || null;
+    },
+});
+
 const formArea = reactive({
     id: null as string | null,
     nome_area: "",
     descricao: "",
 });
+
+const showConfirmDeleteArea = ref(false);
+const deleteAreaTarget = ref<string | null>(null);
+const isDeletingArea = ref(false);
+
 function resetFormArea() {
     formArea.id = null;
     formArea.nome_area = "";
     formArea.descricao = "";
 }
+
 function editArea(a: any) {
     formArea.id = a.id;
     formArea.nome_area = a.nome_area;
     formArea.descricao = a.descricao || "";
 }
+
 async function handleSaveArea() {
     const ok = await props.cursoCtx.saveArea({ ...formArea });
     if (ok) resetFormArea();
 }
-async function handleDeleteArea(id: string) {
-    if (!confirm("Tem certeza?")) return;
-    await props.cursoCtx.deleteArea(id);
+
+function handleDeleteArea(id: string) {
+    deleteAreaTarget.value = id;
+    showConfirmDeleteArea.value = true;
+}
+
+async function confirmHandleDeleteArea() {
+    if (!deleteAreaTarget.value) return;
+    isDeletingArea.value = true;
+    await props.cursoCtx.deleteArea(deleteAreaTarget.value);
+    isDeletingArea.value = false;
+    showConfirmDeleteArea.value = false;
+    deleteAreaTarget.value = null;
 }
 
 const formCM = reactive({ id_modulo: null as string | null, ordem: 0 });
@@ -227,9 +140,13 @@ const modulosDisponiveis = computed(() => {
     );
     return props.modulos.filter((m) => !ids.has(m.id));
 });
+
 async function handleAddModulo() {
     if (!formCM.id_modulo) return;
-    if (!currentCursoId.value) return alert("Salve o curso primeiro");
+    if (!currentCursoId.value) {
+        toast.showToast("Salve o curso primeiro", { type: "error" });
+        return;
+    }
     await props.cursoCtx.addModulo(currentCursoId.value, {
         id_modulo: formCM.id_modulo,
         ordem: formCM.ordem,
@@ -237,14 +154,17 @@ async function handleAddModulo() {
     formCM.id_modulo = null;
     formCM.ordem = modulosDoCurso.value.length + 1;
 }
+
 async function handleRemoveModulo(idm: string) {
     if (!currentCursoId.value) return;
     await props.cursoCtx.removeModulo(currentCursoId.value, idm);
 }
 
 async function handleSaveCurso() {
-    if (!formCurso.nome_curso.trim())
-        return alert("O nome do curso é obrigatório");
+    if (!formCurso.nome_curso.trim()) {
+        toast.showToast("O nome do curso é obrigatório", { type: "error" });
+        return;
+    }
     loadingCurso.value = true;
     const id = await props.cursoCtx.saveCurso({
         ...formCurso,
@@ -258,6 +178,10 @@ async function handleSaveCurso() {
     }
 }
 
+function fechar() {
+    emit("update:modelValue", false);
+}
+
 watch(
     () => props.modelValue,
     async (val) => {
@@ -269,8 +193,9 @@ watch(
                 formCurso.nome_curso = props.initialData.nome_curso || "";
                 formCurso.descricao = props.initialData.descricao || "";
                 formCurso.id_area = props.initialData.id_area || null;
-                if (props.cursoId)
+                if (props.cursoId) {
                     await props.cursoCtx.fetchModulosDoCurso(props.cursoId);
+                }
             } else {
                 formCurso.nome_curso = "";
                 formCurso.descricao = "";
@@ -282,106 +207,231 @@ watch(
     },
     { immediate: true },
 );
+
 watch(activeTab, async (tab) => {
-    if (tab === "grade" && currentCursoId.value)
+    if (tab === "grade" && currentCursoId.value) {
         await props.cursoCtx.fetchModulosDoCurso(currentCursoId.value);
+    }
 });
 </script>
 
+<template>
+    <div>
+        <EdModal
+            :modelValue="modelValue"
+            :title="isEdit ? 'Editar Curso' : 'Novo Curso'"
+            eyebrow="OFERTA ACADÊMICA • CURSOS"
+            subtitle="Configuração da grade curricular"
+            size="lg"
+            @close="fechar"
+        >
+            <EdTabs
+                :modelValue="activeTab"
+                :options="tabsWithCounts"
+                ariaLabel="Seções do curso"
+                compact
+                @update:modelValue="activeTab = $event"
+            />
+
+            <!-- TAB GERAL -->
+            <div v-if="activeTab === 'geral'" class="flex flex-col gap-5">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <label class="ed-field-group md:col-span-2">
+                        <span class="ed-field-label ed-label-sm uppercase">
+                            NOME DO CURSO *
+                        </span>
+                        <input
+                            v-model="formCurso.nome_curso"
+                            type="text"
+                            placeholder="Ex: Engenharia de Software"
+                            class="ed-input"
+                        />
+                    </label>
+
+                    <div class="ed-field-group">
+                        <span class="ed-field-label ed-label-sm uppercase">
+                            ÁREA EDUCACIONAL
+                        </span>
+                        <EdDropdown
+                            v-model="areaCursoModel"
+                            :options="opcoesAreas"
+                            aria-label="Área educacional"
+                            variant="outlined"
+                        />
+                    </div>
+                </div>
+
+                <div class="ed-field-group">
+                    <span class="ed-field-label ed-label-sm uppercase">
+                        DESCRIÇÃO DO CURSO
+                    </span>
+                    <div class="ed-richtext-wrap">
+                        <RichTextEditor
+                            v-model="formCurso.descricao"
+                            placeholder="Descreva os objetivos e o público-alvo deste curso..."
+                        />
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB ÁREAS -->
+            <CursoTabAreas
+                v-if="activeTab === 'areas'"
+                :form-area="formArea"
+                :areas-disponiveis="areasDisponiveis"
+                :loading-list-areas="loadingListAreas"
+                :loading-area="loadingArea"
+                @save-area="handleSaveArea"
+                @reset-form-area="resetFormArea"
+                @edit-area="editArea"
+                @delete-area="handleDeleteArea"
+            />
+
+            <!-- TAB GRADE -->
+            <CursoTabGrade
+                v-if="activeTab === 'grade'"
+                :saved-curso-id="currentCursoId"
+                :formCM="formCM"
+                :modulos-disponiveis="modulosDisponiveis"
+                :modulos-do-curso="modulosDoCurso"
+                :loading-modulos-curso="loadingModulosCurso"
+                :loadingCM="loadingCM"
+                @add-modulo="handleAddModulo"
+                @remove-modulo="handleRemoveModulo"
+            />
+
+            <template #footer>
+                <div class="flex items-center justify-end gap-2.5 w-full">
+                    <template v-if="activeTab === 'geral'">
+                        <button
+                            type="button"
+                            class="ed-btn-secondary px-4 py-2"
+                            @click="fechar"
+                        >
+                            Cancelar
+                        </button>
+                        <button
+                            type="button"
+                            class="ed-btn-primary px-5 py-2 inline-flex items-center gap-2"
+                            :disabled="loadingCurso"
+                            @click="handleSaveCurso"
+                        >
+                            <span v-if="loadingCurso" class="ed-btn-spinner" />
+                            <span>
+                                {{
+                                    loadingCurso
+                                        ? "Processando..."
+                                        : "Salvar Curso"
+                                }}
+                            </span>
+                        </button>
+                    </template>
+                    <button
+                        v-else
+                        type="button"
+                        class="ed-btn-secondary px-5 py-2"
+                        @click="fechar"
+                    >
+                        Fechar
+                    </button>
+                </div>
+            </template>
+        </EdModal>
+
+        <OfertaModalConfirmacao
+            v-model="showConfirmDeleteArea"
+            title="Excluir Área"
+            message="Tem certeza que deseja excluir esta área educacional?"
+            type="danger"
+            confirmText="Excluir"
+            :loading="isDeletingArea"
+            @confirm="confirmHandleDeleteArea"
+        />
+    </div>
+</template>
+
 <style scoped>
-.custom-scrollbar::-webkit-scrollbar {
-    width: 4px;
-}
-.custom-scrollbar::-webkit-scrollbar-thumb {
-    background: rgba(139, 92, 246, 0.1);
-    border-radius: 10px;
-}
-.custom-scrollbar::-webkit-scrollbar-track {
-    background: transparent;
-}
-input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
-textarea {
-    background: var(--field-bg) !important;
-    border-color: var(--field-border) !important;
-    color: var(--field-text) !important;
-    transition:
-        border-color 0.18s ease,
-        box-shadow 0.18s ease !important;
-}
-select {
-    background-color: var(--field-bg-select) !important;
-    border-color: var(--field-border) !important;
-    color: var(--field-text) !important;
-    transition:
-        border-color 0.18s ease,
-        box-shadow 0.18s ease !important;
-    appearance: none !important;
-    -webkit-appearance: none !important;
-    -moz-appearance: none !important;
-    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%238b5cf6' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M6 8l4 4 4-4'/%3e%3c/svg%3e") !important;
-    background-position: right 1rem center !important;
-    background-repeat: no-repeat !important;
-    background-size: 1.2em 1.2em !important;
-    padding-right: 2.5rem !important;
-}
-select option {
-    background: var(--field-bg-option) !important;
-    color: var(--field-text) !important;
-}
-.ds-modal-panel--lg {
-    max-width: 900px;
-    max-height: 92vh;
-}
-.modal-tabs {
+.ed-field-group {
     display: flex;
-    align-items: center;
-    border-bottom: 1px solid var(--field-border);
-    background: var(--color-secondary-surface);
-    padding: 10px 20px;
-    flex-shrink: 0;
-}
-.modal-tabs-inner {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    background: var(--color-secondary-surface);
-    border: 1px solid var(--field-border);
-    border-radius: 10px;
-    padding: 4px;
-}
-.modal-tab-btn {
-    padding: 7px 14px;
-    font-size: 10px;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
-    color: var(--color-secondary);
-    background: transparent;
-    border: none;
-    border-radius: 7px;
-    cursor: pointer;
-    transition: all 0.15s ease;
-    display: flex;
-    align-items: center;
+    flex-direction: column;
     gap: 6px;
-    white-space: nowrap;
 }
-.modal-tab-btn:hover {
-    color: var(--color-text);
-    background: var(--color-secondary-surface-hover);
+
+.ed-field-label {
+    color: var(--ed-on-surface-variant);
 }
-.modal-tab-btn--active {
-    color: var(--color-primary);
-    background: rgba(139, 92, 246, 0.14);
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+
+.ed-input {
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 4px;
+    border: 1px solid var(--ed-outline-variant) !important;
+    background-color: var(--ed-surface-lowest) !important;
+    color: var(--ed-on-surface) !important;
+    font-family: var(--ed-font-body);
+    font-size: 14px;
+    line-height: 20px;
 }
-.modal-tab-badge {
-    font-size: 9px;
-    font-weight: 900;
-    background: rgba(139, 92, 246, 0.2);
-    color: var(--color-primary);
-    padding: 1px 6px;
-    border-radius: 999px;
-    line-height: 1.6;
+
+.ed-input:focus {
+    border-color: var(--ed-border-strong) !important;
+    outline: none !important;
+}
+
+.ed-richtext-wrap :deep(.rounded-t-lg) {
+    background-color: var(--ed-surface-low) !important;
+    border-color: var(--ed-outline-variant) !important;
+    border-radius: 4px 4px 0 0 !important;
+}
+
+.ed-richtext-wrap :deep(.rounded-b-lg) {
+    background-color: var(--ed-surface-lowest) !important;
+    border-color: var(--ed-outline-variant) !important;
+    color: var(--ed-on-surface) !important;
+    border-radius: 0 0 4px 4px !important;
+}
+
+.ed-richtext-wrap :deep(.prose-editor),
+.ed-richtext-wrap :deep(.prose-editor h3),
+.ed-richtext-wrap :deep(.prose-editor strong) {
+    color: var(--ed-on-surface);
+}
+
+.ed-richtext-wrap :deep(.prose-editor h2) {
+    color: var(--ed-secondary);
+}
+
+.ed-richtext-wrap :deep(.prose-editor p.is-editor-empty:first-child::before) {
+    color: var(--ed-outline);
+}
+
+.ed-richtext-wrap :deep(button) {
+    color: var(--ed-on-surface-variant);
+    border-radius: 2px;
+}
+
+.ed-richtext-wrap :deep(button:hover) {
+    background-color: var(--ed-surface-container);
+    color: var(--ed-on-surface);
+}
+
+.ed-richtext-wrap :deep(button.bg-primary) {
+    background-color: var(--ed-primary) !important;
+    color: var(--ed-on-primary) !important;
+}
+
+.ed-btn-spinner {
+    width: 14px;
+    height: 14px;
+    border-radius: 9999px;
+    border: 2px solid color-mix(in srgb, currentColor 30%, transparent);
+    border-top-color: currentColor;
+    animation: edCurSpin 0.8s linear infinite;
+}
+
+@keyframes edCurSpin {
+    to {
+        transform: rotate(360deg);
+    }
 }
 </style>

@@ -223,12 +223,12 @@ A página, as abas e o modal também transportam id_entidade e user_expandido_id
 
 ### 3.6 Calendários públicos
 
-p/calendario/ciclo/[id].vue e p/calendario/docente/[id].vue fazem $fetch diretamente em:
+p/calendario/ciclo/[id].vue e p/calendario/docente/[id].vue usam o composable compartilhado `usePublicCalendar`; a página apenas fornece o tipo de recurso, o ID e orquestra o carregamento. O composable chama:
 
 - /api/public/calendario/ciclo?id_ciclo=...;
 - /api/public/calendario/docente?id_docente=....
 
-Os BFFs chamam aca_get_calendario_ciclo_publico e aca_get_calendario_docente_publico, retornando { success, ciclo/docente, aulas, message }. As páginas têm o mesmo estado de loading/erro, formatação de data e lista de aulas. A diferença de resposta e de textos impede simplesmente fundir os payloads; a fronteira indicada é um loader/composable público comum com um modelo visual discriminado por tipo.
+Os BFFs chamam aca_get_calendario_ciclo_publico e aca_get_calendario_docente_publico, retornando { success, ciclo/docente, aulas, message }. O estado de loading/erro, a formatação de data e o carregamento agora estão no composable comum. O retorno público do docente não inclui mais email; a migration local preserva a assinatura JSONB e reduz a exposição de PII.
 
 ## 4. Estado, validações e regras acopladas à UI
 

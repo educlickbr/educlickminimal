@@ -24,7 +24,9 @@ app/components/produtos/
 └── ModalOferta.vue                                    ← CRUD de oferta + elegíveis (CPF)
 app/composables/produtos/
 ├── useProdutosCore.ts                                 ← fetch programas, produtos (lazy), ofertas (lazy)
-└── useProdutosActions.ts                              ← CRUD de produto
+├── useProdutosActions.ts                              ← CRUD e estado dos modais
+├── useProdutoForm.ts                                  ← estado/validação do formulário de produto
+└── useOfertaForm.ts                                   ← estado/validação e elegibilidade da oferta
 server/api/comercial/
 ├── produtos.{get,post,delete}.ts                      ← BFFs de produto
 ├── ofertas.{get,post,delete}.ts                       ← BFFs de oferta
@@ -39,7 +41,8 @@ supabase/migrations/
 ├── 20260703190000_com_oferta_elegivel_rpcs.sql        ← RPCs com_oferta_elegivel
 ├── 20260703150000_drop_and_recreate_...               ← fix overload RPCs
 ├── 20260703130000_remove_tipo_recorrencia_...         ← remove tipo_recorrencia do produto
-└── 20260703200000_elegivel_simplify_to_cpf.sql        ← simplifica elegível para CPF
+├── 20260703200000_elegivel_simplify_to_cpf.sql        ← simplifica elegível para CPF
+└── 20261203110000_comercial_produtos_search_path.sql  ← fixa search_path das RPCs
 ```
 
 ### Estrutura de diretórios
@@ -156,7 +159,9 @@ Programa (expansível)
 | Composable | Responsabilidade |
 |---|---|
 | `useProdutosCore` | `fetchProgramas()`, `fetchProdutosPorPrograma(id)` (lazy), `fetchOfertasPorProduto(id)` (lazy), `upsertOfertaLocal(produtoId, data)` (reativo sem refetch), `programasComProdutos` (computed agrupado) |
-| `useProdutosActions` | Estado de modais (`isModalOpen`, `selectedItem`, `filtroPrograma`) + `handleSave` (POST produto) |
+| `useProdutosActions` | Estado dos modais + CRUD de produto/oferta e atualização local |
+| `useProdutoForm` | Estado, validação e submissão do formulário de produto |
+| `useOfertaForm` | Estado, validação, conversão de datas/valor e CRUD de elegibilidade |
 
 ### Lazy Loading
 

@@ -1,100 +1,6 @@
-<template>
-    <div
-        v-if="modelValue"
-        class="ds-modal-overlay"
-        @click.self="$emit('update:modelValue', false)"
-    >
-        <div class="ds-modal-panel max-w-md">
-            <!-- Accent top bar -->
-            <div class="ds-modal-accent-bar" />
-
-            <!-- Header -->
-            <div class="ds-modal-header">
-                <div class="ds-modal-header-icon text-primary">
-                    <Icon name="ph:calendar-blank-bold" class="w-5 h-5" />
-                </div>
-                <div class="flex flex-col gap-0.5 flex-1">
-                    <h3 class="ds-modal-title">
-                        {{ isEdit ? "Editar" : "Novo" }} Feriado / Recesso
-                    </h3>
-                    <p class="ds-modal-subtitle">Gestão de Datas Não Letivas</p>
-                </div>
-                <button
-                    @click="$emit('update:modelValue', false)"
-                    class="ds-modal-close-btn"
-                >
-                    &times;
-                </button>
-            </div>
-
-            <!-- Content -->
-            <div class="p-6 flex flex-col gap-5">
-                <BaseField
-                    v-model="formFeriado.nome"
-                    label="Nome do Feriado"
-                    required
-                    placeholder="Ex: Tiradentes, Padroeira local..."
-                />
-
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
-                    <BaseField
-                        v-model="formFeriado.data"
-                        label="Data"
-                        type="date"
-                        required
-                    />
-
-                    <div class="flex flex-col gap-1.5 pb-2">
-                        <label class="text-[10px] font-black text-secondary/60 uppercase tracking-widest">
-                            Recorrência
-                        </label>
-                        <div class="flex items-center gap-3">
-                            <input
-                                type="checkbox"
-                                v-model="formFeriado.recorrente_anual"
-                                class="accent-primary"
-                            />
-                            <span class="text-xs font-bold text-text">
-                                Recorrente Anual?
-                            </span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Footer -->
-            <div class="ds-modal-footer">
-                <button
-                    @click="$emit('update:modelValue', false)"
-                    class="ds-btn-cancel"
-                >
-                    Cancelar
-                </button>
-                <button
-                    @click="handleSave"
-                    :disabled="
-                        loading || !formFeriado.nome.trim() || !formFeriado.data
-                    "
-                    class="ds-btn-save"
-                >
-                    <div
-                        v-if="loading"
-                        class="w-3 h-3 border-2 border-white/30 border-t-white rounded-full animate-spin"
-                    ></div>
-                    <span>{{
-                        loading
-                            ? "Salvando..."
-                            : isEdit
-                              ? "Atualizar Feriado"
-                              : "Salvar Feriado"
-                    }}</span>
-                </button>
-            </div>
-        </div>
-    </div>
-</template>
-
 <script setup lang="ts">
+import { reactive, ref, watch } from "vue";
+
 const props = defineProps<{
     modelValue: boolean;
     isEdit?: boolean;
@@ -123,15 +29,12 @@ watch(
     (val) => {
         if (val) {
             if (props.initialData) {
-                formFeriado.id = props.feriadoId || props.initialData.id;
+                formFeriado.id =
+                    props.feriadoId || props.initialData.id || null;
                 formFeriado.nome = props.initialData.nome || "";
-
-                if (props.initialData.data) {
-                    formFeriado.data = props.initialData.data.slice(0, 10);
-                } else {
-                    formFeriado.data = "";
-                }
-
+                formFeriado.data = props.initialData.data
+                    ? String(props.initialData.data).slice(0, 10)
+                    : "";
                 formFeriado.recorrente_anual =
                     !!props.initialData.recorrente_anual;
             } else {
@@ -166,9 +69,177 @@ async function handleSave() {
 }
 </script>
 
+<template>
+    <EdModal
+        :modelValue="modelValue"
+        :title="isEdit ? 'Editar Feriado / Recesso' : 'Novo Feriado / Recesso'"
+        eyebrow="CALENDÁRIO ACADÊMICO • FERIADOS"
+        subtitle="Gestão de datas não letivas"
+        size="md"
+        closeButtonClass="ds-modal-close-btn"
+        @update:modelValue="emit('update:modelValue', $event)"
+    >
+        <!-- 01 / Identificação e Data -->
+        <section class="flex flex-col gap-4">
+            <div class="ed-section-head">
+                <h3 class="ed-label-md uppercase">01 / IDENTIFICAÇÃO E DATA</h3>
+            </div>
+
+            <label class="ed-field-group">
+                <span class="ed-field-label ed-label-sm uppercase">
+                    NOME DO FERIADO *
+                </span>
+                <input
+                    v-model="formFeriado.nome"
+                    type="text"
+                    placeholder="Ex: Tiradentes, Padroeira local..."
+                    class="ed-input"
+                />
+            </label>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
+                <label class="ed-field-group">
+                    <span class="ed-field-label ed-label-sm uppercase">
+                        DATA *
+                    </span>
+                    <input
+                        v-model="formFeriado.data"
+                        type="date"
+                        class="ed-input tabular-nums"
+                    />
+                </label>
+
+                <label class="ed-check-card">
+                    <input
+                        v-model="formFeriado.recorrente_anual"
+                        type="checkbox"
+                        class="ed-checkbox-native"
+                    />
+                    <div class="flex flex-col gap-0.5 min-w-0">
+                        <span class="text-xs font-semibold">
+                            Recorrente Anual
+                        </span>
+                        <span
+                            class="text-[11px]"
+                            style="color: var(--ed-on-surface-variant)"
+                        >
+                            Repete todo ano nesta data
+                        </span>
+                    </div>
+                </label>
+            </div>
+        </section>
+
+        <template #footer>
+            <div class="flex items-center justify-end gap-2.5 w-full">
+                <button
+                    type="button"
+                    class="ed-btn-secondary px-4 py-2"
+                    :disabled="loading"
+                    @click="emit('update:modelValue', false)"
+                >
+                    Cancelar
+                </button>
+                <button
+                    type="button"
+                    class="ed-btn-primary px-5 py-2 inline-flex items-center gap-2"
+                    :disabled="
+                        loading || !formFeriado.nome.trim() || !formFeriado.data
+                    "
+                    @click="handleSave"
+                >
+                    <span v-if="loading" class="ed-btn-spinner" />
+                    <span>
+                        {{
+                            loading
+                                ? "Salvando..."
+                                : isEdit
+                                  ? "Atualizar Feriado"
+                                  : "Salvar Feriado"
+                        }}
+                    </span>
+                </button>
+            </div>
+        </template>
+    </EdModal>
+</template>
+
 <style scoped>
-.ds-modal-panel {
+.ed-section-head {
     display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--ed-outline-variant);
+    color: var(--ed-secondary);
+}
+
+.ed-field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.ed-field-label {
+    color: var(--ed-on-surface-variant);
+}
+
+.ed-input {
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 4px;
+    border: 1px solid var(--ed-outline-variant) !important;
+    background-color: var(--ed-surface-lowest) !important;
+    color: var(--ed-on-surface) !important;
+    font-family: var(--ed-font-body);
+    font-size: 14px;
+    line-height: 20px;
+}
+
+.ed-input:focus {
+    border-color: var(--ed-border-strong) !important;
+    outline: none !important;
+}
+
+.ed-check-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: 4px;
+    border: 1px solid var(--ed-outline-variant);
+    background-color: var(--ed-surface-low);
+    color: var(--ed-on-surface);
+    cursor: pointer;
+    min-height: 40px;
+    transition: border-color 100ms ease-out;
+}
+
+.ed-check-card:hover {
+    border-color: var(--ed-on-surface);
+}
+
+.ed-checkbox-native {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--ed-secondary);
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.ed-btn-spinner {
+    width: 14px;
+    height: 14px;
+    border-radius: 9999px;
+    border: 2px solid color-mix(in srgb, currentColor 30%, transparent);
+    border-top-color: currentColor;
+    animation: edFeriadoSpin 0.8s linear infinite;
+}
+
+@keyframes edFeriadoSpin {
+    to {
+        transform: rotate(360deg);
+    }
 }
 </style>
-

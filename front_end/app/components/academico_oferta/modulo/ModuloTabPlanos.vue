@@ -1,51 +1,382 @@
-<template>
-  <div class="flex flex-col gap-6">
-    <div v-if="!savedModuloId" class="py-12 text-center bg-div-15/60 rounded-xl border border-dashed border-secondary/10">
-      <Icon name="ph:info-duotone" class="w-10 h-10 text-secondary/20 mx-auto mb-3" />
-      <p class="text-xs text-secondary/60 font-medium">Salve o módulo primeiro para gerenciar os planos de aula.</p>
-    </div>
-    <div v-else class="flex flex-col gap-6">
-      <div class="p-5 rounded-xl border border-primary/10 bg-primary/5 flex flex-col gap-4">
-        <h4 class="text-[10px] font-black text-primary uppercase tracking-[0.2em] flex items-center gap-2"><Icon name="ph:plus-circle-bold" /> {{ editingPlanoId ? "Editar" : "Adicionar" }} Plano de Aula</h4>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div class="flex flex-col gap-1.5"><BaseField v-model="formPlano.id_componente" type="select" empty-label="Selecione o componente" :options="componentesParaPlano" optionValueKey="id" optionLabelKey="nome_componente" label="Componente Curricular" /></div>
-          <div class="flex flex-col gap-1.5"><BaseField v-model="formPlano.titulo_plano" label="Título do Plano" placeholder="Ex: Introdução ao Minimax" /></div>
-        </div>
-        <div class="flex flex-col gap-1.5"><label class="text-[9px] font-black text-secondary/60 uppercase tracking-widest px-1">Ementa / Conteúdo</label><RichTextEditor v-model="formPlano.ementa" placeholder="Detalhe o conteúdo e os requisitos da aula..." /></div>
-        <div class="flex justify-end gap-2">
-          <button v-if="editingPlanoId" @click="$emit('resetPlano')" class="ds-btn-cancel">Cancelar</button>
-          <button @click="$emit('savePlano')" :disabled="loadingPlano" class="ds-btn-primary">{{ loadingPlano ? "Salvando..." : editingPlanoId ? "Atualizar Plano" : "Adicionar Plano" }}</button>
-        </div>
-      </div>
-      <div class="flex flex-col gap-3">
-        <p class="text-[10px] font-black text-secondary/40 uppercase tracking-[0.2em] px-1">Planos Cadastrados ({{ planos.length }})</p>
-        <div v-if="loadingPlanos" class="py-4 flex justify-center"><LoadingOverlay :show="true" /></div>
-        <div v-else-if="planos.length === 0" class="ds-empty">Nenhum plano associado a este módulo.</div>
-        <div v-for="p in planos" :key="p.id" class="flex items-center justify-between p-3 rounded-lg border border-divider bg-div-15 group hover:border-primary/20 transition-all">
-          <div class="flex flex-col min-w-0"><div class="flex items-center gap-2"><span class="text-[8px] font-black bg-primary/10 text-primary px-1.5 py-0.5 rounded uppercase tracking-tighter">{{ p.nome_componente }}</span><h5 class="text-[11px] font-bold text-primary truncate">{{ p.titulo_plano }}</h5></div><p class="text-[10px] text-secondary/50 truncate mt-0.5">{{ p.ementa?.replace(/<[^>]*>/g, "") || "Sem ementa" }}</p></div>
-          <div class="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-            <button @click="$emit('editPlano', p)" class="p-2 text-secondary/40 hover:text-primary transition-colors rounded"><Icon name="ph:pencil-simple-bold" class="w-4 h-4" /></button>
-            <button @click="$emit('deletePlano', p.id!)" class="p-2 text-secondary/40 hover:text-danger hover:bg-danger/10 transition-colors rounded" title="Excluir Plano"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 256 256"><path d="M216,48H176V40a24,24,0,0,0-24-24H104A24,24,0,0,0,80,40v8H40a8,8,0,0,0,0,16h8V208a16,16,0,0,0,16,16H192a16,16,0,0,0,16-16V64h8a8,8,0,0,0,0-16ZM96,40a8,8,0,0,1,8-8h48a8,8,0,0,1,8,8v8H96Zm96,168H64V64H192ZM112,104v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Zm48,0v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Z"/></svg></button>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-defineProps<{
-  savedModuloId: string | null;
-  editingPlanoId: string | null;
-  formPlano: { id_componente: string | null; titulo_plano: string; ementa: string | null };
-  componentesParaPlano: { id: string; nome_componente: string }[];
-  planos: any[];
-  loadingPlanos: boolean;
-  loadingPlano: boolean;
+import { computed } from "vue";
+
+const props = defineProps<{
+    savedModuloId: string | null;
+    editingPlanoId: string | null;
+    formPlano: {
+        id_componente: string | null;
+        titulo_plano: string;
+        ementa: string | null;
+    };
+    componentesParaPlano: { id: string; nome_componente: string }[];
+    planos: any[];
+    loadingPlanos: boolean;
+    loadingPlano: boolean;
 }>();
-defineEmits<{ savePlano: []; resetPlano: []; editPlano: [p: any]; deletePlano: [id: string] }>();
+
+defineEmits<{
+    savePlano: [];
+    resetPlano: [];
+    editPlano: [p: any];
+    deletePlano: [id: string];
+}>();
+
+const opcoesComponentesPlano = computed(() => [
+    { value: "", label: "SELECIONE O COMPONENTE" },
+    ...props.componentesParaPlano.map((c) => ({
+        value: c.id,
+        label: c.nome_componente,
+    })),
+]);
+
+const componentePlanoModel = computed({
+    get: () => props.formPlano.id_componente || "",
+    set: (v: string) => {
+        props.formPlano.id_componente = v || null;
+    },
+});
+
+function stripHtml(html: string | null | undefined): string {
+    if (!html) return "";
+    return html.replace(/<[^>]*>/g, "").trim();
+}
 </script>
 
+<template>
+    <div class="flex flex-col gap-5 min-w-0">
+        <div v-if="!savedModuloId" class="ed-empty-box">
+            <Icon
+                name="ph:info-bold"
+                class="w-8 h-8 mb-2"
+                style="color: var(--ed-outline)"
+            />
+            <p class="text-sm font-semibold">Salve o módulo primeiro</p>
+            <p
+                class="text-xs mt-1"
+                style="color: var(--ed-on-surface-variant)"
+            >
+                Para gerenciar os planos de aula, salve as informações gerais do módulo.
+            </p>
+        </div>
+
+        <div v-else class="flex flex-col gap-5">
+            <!-- Form plano -->
+            <section class="ed-subpanel">
+                <div class="ed-section-head">
+                    <h4
+                        class="ed-label-sm uppercase"
+                        style="color: var(--ed-secondary)"
+                    >
+                        01 / {{ editingPlanoId ? "EDITAR" : "ADICIONAR" }} PLANO DE AULA
+                    </h4>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="ed-field-group">
+                        <span class="ed-field-label ed-label-sm uppercase">
+                            COMPONENTE CURRICULAR
+                        </span>
+                        <EdDropdown
+                            v-model="componentePlanoModel"
+                            :options="opcoesComponentesPlano"
+                            aria-label="Componente curricular"
+                            variant="outlined"
+                        />
+                    </div>
+
+                    <label class="ed-field-group">
+                        <span class="ed-field-label ed-label-sm uppercase">
+                            TÍTULO DO PLANO
+                        </span>
+                        <input
+                            v-model="formPlano.titulo_plano"
+                            type="text"
+                            placeholder="Ex: Introdução ao Minimax"
+                            class="ed-input"
+                        />
+                    </label>
+                </div>
+
+                <div class="ed-field-group">
+                    <span class="ed-field-label ed-label-sm uppercase">
+                        EMENTA / CONTEÚDO
+                    </span>
+                    <div class="ed-richtext-wrap">
+                        <RichTextEditor
+                            v-model="formPlano.ementa"
+                            placeholder="Detalhe o conteúdo e os requisitos da aula..."
+                        />
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap justify-end gap-2">
+                    <button
+                        v-if="editingPlanoId"
+                        type="button"
+                        class="ed-btn-secondary px-4 py-2"
+                        @click="$emit('resetPlano')"
+                    >
+                        Cancelar
+                    </button>
+                    <button
+                        type="button"
+                        class="ed-btn-primary px-4 py-2"
+                        :disabled="loadingPlano"
+                        @click="$emit('savePlano')"
+                    >
+                        {{
+                            loadingPlano
+                                ? "Salvando..."
+                                : editingPlanoId
+                                  ? "Atualizar Plano"
+                                  : "Adicionar Plano"
+                        }}
+                    </button>
+                </div>
+            </section>
+
+            <!-- Lista de planos -->
+            <section class="flex flex-col gap-3">
+                <div class="flex items-center justify-between gap-2">
+                    <span
+                        class="ed-label-sm uppercase"
+                        style="color: var(--ed-on-surface-variant)"
+                    >
+                        02 / PLANOS CADASTRADOS
+                    </span>
+                    <span class="ed-count-badge ed-label-sm tabular-nums">
+                        {{ planos.length }}
+                    </span>
+                </div>
+
+                <div v-if="loadingPlanos" class="py-6 flex justify-center">
+                    <div class="ed-spinner" />
+                </div>
+
+                <div
+                    v-else-if="planos.length === 0"
+                    class="ed-empty-box ed-empty-box--sm"
+                >
+                    <p
+                        class="text-xs"
+                        style="color: var(--ed-on-surface-variant)"
+                    >
+                        Nenhum plano associado a este módulo.
+                    </p>
+                </div>
+
+                <div v-else class="flex flex-col gap-2">
+                    <div
+                        v-for="p in planos"
+                        :key="p.id"
+                        class="ed-plano-row"
+                    >
+                        <div class="flex flex-col gap-1 min-w-0 flex-1">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span
+                                    class="ed-badge ed-badge--accent ed-label-sm uppercase"
+                                >
+                                    {{ p.nome_componente }}
+                                </span>
+                                <h5 class="text-sm font-semibold truncate">
+                                    {{ p.titulo_plano }}
+                                </h5>
+                            </div>
+                            <p
+                                class="text-xs truncate"
+                                style="color: var(--ed-on-surface-variant)"
+                            >
+                                {{ stripHtml(p.ementa) || "Sem ementa" }}
+                            </p>
+                        </div>
+
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button
+                                type="button"
+                                class="ed-mini-btn"
+                                title="Editar plano"
+                                aria-label="Editar plano"
+                                @click="$emit('editPlano', p)"
+                            >
+                                <Icon name="ph:pencil-simple-bold" class="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                                type="button"
+                                class="ed-mini-btn ed-mini-btn--danger"
+                                title="Excluir Plano"
+                                aria-label="Excluir plano"
+                                @click="$emit('deletePlano', p.id!)"
+                            >
+                                <Icon name="ph:trash-bold" class="w-3.5 h-3.5" />
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+</template>
+
 <style scoped>
-/* SFC Style */
+.ed-empty-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 20px;
+    border: 1px dashed var(--ed-outline-variant);
+    border-radius: 4px;
+    background-color: var(--ed-surface-low);
+    text-align: center;
+}
+
+.ed-empty-box--sm {
+    padding: 24px 16px;
+}
+
+.ed-subpanel {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 16px;
+    border-radius: 4px;
+    border: 1px solid var(--ed-outline-variant);
+    background-color: var(--ed-surface-low);
+}
+
+.ed-section-head {
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--ed-outline-variant);
+}
+
+.ed-field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.ed-field-label {
+    color: var(--ed-on-surface-variant);
+}
+
+.ed-input {
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 4px;
+    border: 1px solid var(--ed-outline-variant) !important;
+    background-color: var(--ed-surface-lowest) !important;
+    color: var(--ed-on-surface) !important;
+    font-family: var(--ed-font-body);
+    font-size: 14px;
+    line-height: 20px;
+}
+
+.ed-input:focus {
+    border-color: var(--ed-border-strong) !important;
+    outline: none !important;
+}
+
+.ed-count-badge {
+    padding: 2px 8px;
+    border-radius: 2px;
+    background-color: var(--ed-secondary-container);
+    color: var(--ed-on-secondary-container);
+}
+
+.ed-badge {
+    padding: 2px 7px;
+    border-radius: 2px;
+    white-space: nowrap;
+}
+
+.ed-badge--accent {
+    background-color: var(--ed-secondary-container);
+    color: var(--ed-on-secondary-container);
+}
+
+.ed-plano-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 4px;
+    border: 1px solid var(--ed-outline-variant);
+    background-color: var(--ed-card-bg);
+    transition: border-color 100ms ease-out;
+}
+
+.ed-plano-row:hover {
+    border-color: var(--ed-on-surface);
+}
+
+.ed-mini-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 2px;
+    border: 1px solid var(--ed-outline-variant);
+    background-color: var(--ed-surface-lowest);
+    color: var(--ed-on-surface-variant);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: border-color 100ms ease-out, color 100ms ease-out,
+        background-color 100ms ease-out;
+}
+
+.ed-mini-btn:hover {
+    border-color: var(--ed-on-surface);
+    color: var(--ed-on-surface);
+    background-color: var(--ed-surface-container);
+}
+
+.ed-mini-btn--danger:hover {
+    border-color: var(--ed-error);
+    color: var(--ed-error);
+    background-color: var(--ed-error-container);
+}
+
+.ed-richtext-wrap :deep(.rounded-t-lg) {
+    background-color: var(--ed-surface-low) !important;
+    border-color: var(--ed-outline-variant) !important;
+    border-radius: 4px 4px 0 0 !important;
+}
+
+.ed-richtext-wrap :deep(.rounded-b-lg) {
+    background-color: var(--ed-surface-lowest) !important;
+    border-color: var(--ed-outline-variant) !important;
+    color: var(--ed-on-surface) !important;
+    border-radius: 0 0 4px 4px !important;
+}
+
+.ed-richtext-wrap :deep(.prose-editor),
+.ed-richtext-wrap :deep(.prose-editor h3),
+.ed-richtext-wrap :deep(.prose-editor strong) {
+    color: var(--ed-on-surface);
+}
+
+.ed-richtext-wrap :deep(.prose-editor h2) {
+    color: var(--ed-secondary);
+}
+
+.ed-richtext-wrap :deep(.prose-editor p.is-editor-empty:first-child::before) {
+    color: var(--ed-outline);
+}
+
+.ed-richtext-wrap :deep(button) {
+    color: var(--ed-on-surface-variant);
+    border-radius: 2px;
+}
+
+.ed-richtext-wrap :deep(button:hover) {
+    background-color: var(--ed-surface-container);
+    color: var(--ed-on-surface);
+}
+
+.ed-richtext-wrap :deep(button.bg-primary) {
+    background-color: var(--ed-primary) !important;
+    color: var(--ed-on-primary) !important;
+}
 </style>

@@ -1,8 +1,8 @@
 import { defineEventHandler, getQuery } from "h3";
-import { serverSupabaseClient } from "#supabase/server";
+import { requireAuthenticatedEntity } from "../../utils/authenticatedEntity";
 
 export default defineEventHandler(async (event) => {
-  const client = await serverSupabaseClient(event);
+  const { client } = await requireAuthenticatedEntity(event);
   const query = getQuery(event);
 
   const pagina = parseInt((query.pagina as string) || "1", 10);

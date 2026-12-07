@@ -1,11 +1,8 @@
 import { ref, computed } from "vue"
-import { useAppStore } from "~~/stores/app"
 
 export function useConfigGateway(deps: {
-  garantirEntidade: () => Promise<string>
   toast: { showToast: (msg: string, opts?: { type?: "success" | "error" }) => void }
 }) {
-  const store = useAppStore()
   const config = ref<any>(null)
   const isLoading = ref(true)
   const conectando = ref(false)
@@ -13,9 +10,7 @@ export function useConfigGateway(deps: {
   async function fetchConfig() {
     isLoading.value = true
     try {
-      const id_entidade = await deps.garantirEntidade()
       const res = await $fetch("/api/comercial/config-gateway", {
-        params: { id_entidade },
       }) as any
       config.value = res?.data || null
     } catch {
@@ -28,9 +23,7 @@ export function useConfigGateway(deps: {
   async function conectarStripe() {
     conectando.value = true
     try {
-      const id_entidade = await deps.garantirEntidade()
       const res = await $fetch("/api/comercial/stripe-connect", {
-        params: { id_entidade },
       }) as any
       if (res?.url) {
         window.location.href = res.url

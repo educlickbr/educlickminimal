@@ -29,9 +29,10 @@ app/components/calendario-salas/
 ├── CalendarioGrid.vue                                        ← grid semanal + tooltip hover
 ├── CalendarioSalasTabSalas.vue                                ← CRUD de salas
 ├── CalendarioSalasTabHorarios.vue                             ← CRUD de horários globais
-└── ModalReservaSala.vue                                       ← criar/editar/excluir reserva
+└── ModalReservaSala.vue                                       ← UI de criar/editar/excluir reserva
 app/composables/calendario-salas/
-└── useCalendarioSalas.ts                                      ← fetch horarios, reservas, helpers
+├── useCalendarioSalas.ts                                      ← acesso BFF do domínio
+└── useCalendarioSalaReserva.ts                                ← estado e regras do modal
 
 server/api/calendario-salas/
 ├── horarios.get.ts                                            ← GET grade (CROSS JOIN salas × horários)
@@ -46,7 +47,7 @@ server/api/calendario-salas/
 ├── reservas.delete.ts                                         ← DELETE reserva
 ├── aulas.get.ts                                               ← GET aulas sem reserva (para vincular)
 ├── eventos.get.ts                                             ← GET eventos por range
-└── eventos.post.ts                                            ← POST criar evento em aca_evento
+└── eventos.post.ts                                            ← POST → RPC aca_upsert_evento_calendario
 
 supabase/migrations/
 ├── 20260726000000_create_acd_salas_tables.sql                 ← v1: tabelas iniciais
@@ -135,7 +136,8 @@ A página é dividida em 3 abas, navegáveis pelo componente `tabs-nav` (padrão
 ### 1. Carregamento inicial
 
 ```
-onMounted → fetchHorarios(idEntidade) → GET /api/calendario-salas/horarios
+onMounted → garantirEntidade() → contexto da sessão (sem fallback fixo na página)
+         → fetchHorarios(idEntidade) → GET /api/calendario-salas/horarios
                                        → acd_get_salas_horarios (CROSS JOIN)
                                        → horarios[] (slots do grid)
 
@@ -151,7 +153,7 @@ Clique no "+" de uma célula
   → ModalReservaSala abre
     ├── Tipo: Evento
     │     ├── Evento existente → GET /api/calendario-salas/eventos → lista de aca_evento
-    │     └── Criar rápido → POST /api/calendario-salas/eventos → cria em aca_evento
+    │     └── Criar rápido → POST /api/calendario-salas/eventos → aca_upsert_evento_calendario
     └── Tipo: Aula
           └── GET /api/calendario-salas/aulas → lista aulas da data sem reserva
     └── Escopo: horário / período / dia
@@ -279,7 +281,7 @@ CREATE TABLE public.acd_reserva_sala (
 | `DELETE` | `/api/calendario-salas/reservas` | → RPC `acd_delete_reserva_sala` | Excluir reserva |
 | `GET` | `/api/calendario-salas/aulas` | → RPC `acd_get_aulas_sem_reserva` | Aulas sem reserva |
 | `GET` | `/api/calendario-salas/eventos` | → RPC `acd_get_eventos_range` | Eventos do período |
-| `POST` | `/api/calendario-salas/eventos` | → Query direta `aca_evento` | Criar evento |
+| `POST` | `/api/calendario-salas/eventos` | → RPC `aca_upsert_evento_calendario` | Criar evento com `user_expandido` derivado da sessão |
 
 ---
 
@@ -298,7 +300,18 @@ CREATE TABLE public.acd_reserva_sala (
 | `availableSalas` | `ComputedRef<string[]>` | Nomes únicos de salas para o filtro |
 | `fetchHorarios(idEntidade)` | `function` | Carrega grade de salas+horários |
 | `fetchReservas(idEntidade, start, end)` | `function` | Carrega reservas do range |
+| `fetchSalas` / `saveSala` / `deleteSala` | `function` | Operações da aba de salas; chamadas BFF ficam no composable |
+| `fetchHorariosLista` / `saveHorario` / `deleteHorario` | `function` | Operações da aba de horários; chamadas BFF ficam no composable |
+| `fetchEventos` / `fetchAulas` / `createEvento` | `function` | Opções do modal e criação rápida de evento |
+| `saveReservas` / `deleteReserva` | `function` | Mutação e exclusão de reservas |
 | `getReservaForSlot(slotKey, day)` | `function` | Busca reserva por slot_key + data |
+
+### `useCalendarioSalaReserva.ts`
+
+Concentra o estado e as regras do modal: compatibilidade de aulas, seleção de
+escopo, detecção de conflitos, cálculo de grupos e exclusão por horário/período/
+dia. `ModalReservaSala.vue` permanece responsável pela apresentação, bindings e
+eventos de UI.
 
 **Padrão:** usa `$fetch` nativo do Nuxt (sem `ofetch`).
 
@@ -323,14 +336,45 @@ CREATE TABLE public.acd_reserva_sala (
 
 ### ModalReservaSala.vue
 
-**Props:** `modelValue`, `slotData`, `day`, `existingReserva?`, `allHorarios`, `allReservas`, `idEntidade`, `userId`
+**Props:** `modelValue`, `slotData`, `day`, `existingReserva?`, `allHorarios`, `allReservas`, `idEntidade`
 
 **Emits:** `update:modelValue`, `refresh`
 
 **Fluxo:**
+
+- O componente não chama BFF diretamente: usa `useCalendarioSalas.ts` para carregar
+  opções, criar evento, salvar reservas e excluir reservas.
+- O `user_id` não é aceito do navegador. O BFF resolve a sessão e deriva o
+  `user_expandido.id` antes de chamar `acd_upsert_sala` ou
+  `acd_upsert_reserva_batch`.
 - **Criação:** Tipo (Evento/Aula) → Conteúdo → Observações → Escopo (só na criação) → Salvar
 - **Edição:** Tipo (bloqueado?) → Conteúdo → Observações → Salvar ou Excluir
 - **Exclusão:** Painel separado com escopo inteligente (1 horário / Período / Dia inteiro)
+
+---
+
+## Contrato de segurança e identidade
+
+- Todos os BFFs da página passam por `requireAuthenticatedEntity`.
+- `id_entidade` vindo da URL/body é apenas uma asserção de compatibilidade; o
+  servidor resolve a entidade ativa pelo domínio/sessão e rejeita mismatch com
+  `403`.
+- As escritas de sala e reserva usam `user_expandido`, nunca `auth.users.id` nem
+  um identificador de auditoria fornecido pelo cliente.
+- A criação rápida de evento usa `aca_upsert_evento_calendario`; a gravação
+  direta em `aca_evento` foi removida do BFF.
+- As RPCs `acd_*` permanecem `SECURITY INVOKER`, com
+  `search_path = public, pg_temp` na migration local
+  `20261202140000_calendario_salas_rpc_security.sql`.
+- As duas assinaturas de `acd_upsert_horario` foram preservadas, mas o acesso
+  será limitado a `authenticated`; `PUBLIC`, `anon` e `service_role` não fazem
+  parte do contrato do módulo.
+
+Validação remota concluída em 2026-12-02 via MCP: a migration `20261202140000`
+está registrada; as funções foram confirmadas como `SECURITY INVOKER`, com
+`search_path = public, pg_temp` e execução somente para `authenticated` (além
+do proprietário `postgres`). O smoke real do Playwright também passou sem
+respostas `4xx/5xx` nos BFFs do domínio.
 
 ### CalendarioSalasTabSalas.vue
 

@@ -1,200 +1,6 @@
-<template>
-    <div
-        v-if="modelValue"
-        class="ds-modal-overlay"
-        @click.self="$emit('update:modelValue', false)"
-    >
-        <div class="ds-modal-panel max-w-lg">
-            <div class="ds-modal-accent-bar" />
-
-            <!-- Header -->
-            <div class="ds-modal-header">
-                <div class="ds-modal-header-icon text-primary">
-                    <Icon name="ph:chalkboard-teacher-bold" class="w-5 h-5" />
-                </div>
-                <div class="flex flex-col gap-0.5 flex-1">
-                    <h3 class="ds-modal-title">
-                        Detalhes da Aula
-                        <span v-if="aulaData?.sub_turma" class="ml-2 text-xs font-mono px-2 py-0.5 rounded bg-primary/20 text-primary border border-primary/30">
-                            Turma {{ aulaData.sub_turma }}
-                        </span>
-                    </h3>
-                    <p class="ds-modal-subtitle">
-                        {{ formatDate(aulaData?.data) }} • {{ aulaData?.hora_ini }} – {{ aulaData?.hora_fim }}
-                        <span v-if="aulaData?.ciclo_desc"> • {{ aulaData.ciclo_desc }}</span>
-                    </p>
-                </div>
-                <button
-                    @click="$emit('update:modelValue', false)"
-                    class="ds-modal-close-btn"
-                >
-                    &times;
-                </button>
-            </div>
-
-            <!-- Content -->
-            <div class="p-6 flex flex-col gap-5 max-h-[70vh] overflow-y-auto custom-scrollbar">
-                <!-- Componente Curricular (Enriquecido com Busca & Carga Horária) -->
-                <div class="flex flex-col gap-1.5">
-                    <label class="text-[10px] font-black text-secondary/60 uppercase tracking-widest">
-                        Componente Curricular (Módulo do Ciclo)
-                    </label>
-                    <BaseSelect
-                        v-model="form.id_componente"
-                        :options="componentesSelectOptions"
-                        labelKey="label"
-                        valueKey="value"
-                        :searchable="true"
-                        searchPlaceholder="Buscar componente..."
-                        placeholder="— Selecione o componente —"
-                        @update:modelValue="onComponenteChange"
-                    />
-                </div>
-
-                <!-- Professor / Docente (Filtrado por Docentes Atribuídos ao Componente) -->
-                <div class="flex flex-col gap-1.5">
-                    <div class="flex items-center justify-between">
-                        <label class="text-[10px] font-black text-secondary/60 uppercase tracking-widest">
-                            Professor Responsável
-                        </label>
-                        <span v-if="docenteAutoNome && !form.id_docente_override" class="text-[9px] font-bold text-emerald-500 bg-emerald-500/10 px-2 py-0.5 rounded">
-                            Atribuído Automático
-                        </span>
-                        <span v-else-if="form.id_docente_override" class="text-[9px] font-bold text-amber-500 bg-amber-500/10 px-2 py-0.5 rounded">
-                            Substituição Manual
-                        </span>
-                    </div>
-
-                    <BaseSelect
-                        v-model="form.id_docente_override"
-                        :options="docentesSelectOptions"
-                        labelKey="label"
-                        valueKey="value"
-                        :searchable="true"
-                        searchPlaceholder="Buscar professor..."
-                        placeholder="— Selecione o professor —"
-                    />
-                </div>
-
-                <!-- Sub-turma / Dividir Aula (Turma A / B) -->
-                <div class="p-4 bg-div-15 rounded-xl border border-divider flex flex-col gap-3">
-                    <div class="flex items-center justify-between">
-                        <div class="flex flex-col gap-0.5">
-                            <span class="text-xs font-bold text-text">Aula Dividida (Turma A e B)</span>
-                            <span class="text-[9px] text-secondary/60">
-                                Divide os alunos matriculados em ordem alfabética entre duas salas/turmas.
-                            </span>
-                        </div>
-                        <button
-                            v-if="!aulaData?.sub_turma"
-                            type="button"
-                            @click="showDivisao = !showDivisao"
-                            class="px-3 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider bg-primary/10 border border-primary/20 text-primary hover:bg-primary/20 transition-all"
-                        >
-                            {{ showDivisao ? 'Cancelar Divisão' : 'Dividir Aula' }}
-                        </button>
-                        <span v-else class="text-xs font-mono font-bold text-primary">
-                            Turma {{ aulaData.sub_turma }}
-                        </span>
-                    </div>
-
-                    <div v-if="showDivisao" class="mt-2 pt-3 border-t border-divider flex flex-col gap-3">
-                        <p class="text-xs font-semibold text-secondary">
-                            Configure o Componente e Docente para a <strong class="text-primary">Turma B</strong>:
-                        </p>
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                            <div>
-                                <label class="text-[9px] font-black text-secondary/60 uppercase">Componente Turma B</label>
-                                <BaseSelect
-                                    v-model="divisaoForm.id_componente_b"
-                                    :options="componentesSelectOptions"
-                                    labelKey="label"
-                                    valueKey="value"
-                                    :searchable="true"
-                                    searchPlaceholder="Buscar componente..."
-                                    placeholder="Mesmo da Turma A"
-                                />
-                            </div>
-                            <div>
-                                <label class="text-[9px] font-black text-secondary/60 uppercase">Professor Turma B</label>
-                                <BaseSelect
-                                    v-model="divisaoForm.id_docente_b"
-                                    :options="docentesSelectOptions"
-                                    labelKey="label"
-                                    valueKey="value"
-                                    :searchable="true"
-                                    searchPlaceholder="Buscar professor..."
-                                    placeholder="Mesmo da Turma A"
-                                />
-                            </div>
-                        </div>
-                        <button
-                            type="button"
-                            @click="handleDividir"
-                            :disabled="loadingDividir"
-                            class="mt-1 px-3 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-primary to-purple-600 text-white shadow-md hover:opacity-90 transition-all flex items-center justify-center gap-2"
-                        >
-                            <Icon name="ph:split-vertical-bold" class="w-4 h-4" />
-                            <span>{{ loadingDividir ? 'Dividindo Turma...' : 'Confirmar Divisão A/B' }}</span>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Observação / Plano da Aula -->
-                <div class="flex flex-col gap-1.5">
-                    <label class="text-[10px] font-black text-secondary/60 uppercase tracking-widest">
-                        Observações / Plano da Aula
-                    </label>
-                    <textarea
-                        v-model="form.observacao"
-                        rows="3"
-                        placeholder="Ex: Aula de laboratório, entrega de trabalhos..."
-                        class="w-full px-3.5 py-2 rounded-xl border border-field-border bg-field-bg text-xs text-field-text outline-none focus:border-primary/50 resize-none"
-                    ></textarea>
-                </div>
-            </div>
-
-            <!-- Footer -->
-            <div class="ds-modal-footer flex items-center justify-between w-full">
-                <div>
-                    <button
-                        v-if="aulaData?.status !== 'cancelada'"
-                        type="button"
-                        @click="handleCancelar"
-                        class="px-3.5 py-2 rounded-xl text-xs font-bold text-red-400 bg-red-500/10 border border-red-500/20 hover:bg-red-500/20 hover:border-red-500/30 transition-all flex items-center gap-1.5"
-                    >
-                        <Icon name="ph:prohibit-bold" class="w-4 h-4" />
-                        <span>Cancelar Aula</span>
-                    </button>
-                </div>
-                <div class="flex items-center gap-2">
-                    <button
-                        @click="$emit('update:modelValue', false)"
-                        class="ds-btn-cancel"
-                    >
-                        Fechar
-                    </button>
-                    <button
-                        @click="handleSave"
-                        :disabled="loading"
-                        class="ds-btn-save"
-                    >
-                        <div
-                            v-if="loading"
-                            class="w-3 h-3 border-2 border-white/30 border-t-white rounded-full animate-spin"
-                        ></div>
-                        <span>{{ loading ? "Salvar..." : "Salvar Alterações" }}</span>
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-</template>
-
 <script setup lang="ts">
-import { ref, reactive, computed, watch } from "vue";
+import { computed, reactive, ref, watch } from "vue";
 import { useToast } from "~/composables/useToast";
-import BaseSelect from "~/components/global/BaseSelect.vue";
 
 const props = defineProps<{
     modelValue: boolean;
@@ -231,15 +37,32 @@ const form = reactive({
     sub_turma: null as string | null,
 });
 
-const componentesSelectOptions = computed(() => {
-    return [
-        { value: null, label: "— Nenhum componente atribuído —" },
-        ...props.componentes.map((c: any) => ({
-            value: c.id,
-            label: c.label_enriquecido || c.nome_componente,
-        })),
+const modalSubtitle = computed(() => {
+    const parts = [
+        formatDate(props.aulaData?.data),
+        `${props.aulaData?.hora_ini || "--:--"} – ${props.aulaData?.hora_fim || "--:--"}`,
     ];
+    if (props.aulaData?.ciclo_desc) {
+        parts.push(props.aulaData.ciclo_desc);
+    }
+    return parts.join(" · ");
 });
+
+const componentesSelectOptions = computed(() => [
+    { value: "", label: "— NENHUM COMPONENTE ATRIBUÍDO —" },
+    ...props.componentes.map((c: any) => ({
+        value: String(c.id),
+        label: String(c.label_enriquecido || c.nome_componente || ""),
+    })),
+]);
+
+const componentesDivisaoOptions = computed(() => [
+    { value: "", label: "MESMO DA TURMA A" },
+    ...props.componentes.map((c: any) => ({
+        value: String(c.id),
+        label: String(c.label_enriquecido || c.nome_componente || ""),
+    })),
+]);
 
 const docenteAutoNome = computed(() => {
     if (props.aulaData?.nome_docente && !props.aulaData?.is_docente_override) {
@@ -247,7 +70,10 @@ const docenteAutoNome = computed(() => {
     }
     if (!form.id_componente) return "";
     const atr = props.atribuicoes.find(
-        (a: any) => (a.id_componente === form.id_componente || a.id_modulo_componente === form.id_componente) && a.tipo === "titular",
+        (a: any) =>
+            (a.id_componente === form.id_componente ||
+                a.id_modulo_componente === form.id_componente) &&
+            a.tipo === "titular",
     );
     if (!atr) return "";
     const doc = props.docentes.find((d: any) => d.id === atr.id_docente);
@@ -256,30 +82,32 @@ const docenteAutoNome = computed(() => {
 
 const docentesSelectOptions = computed(() => {
     const titularNome = docenteAutoNome.value;
-
     const defaultLabel = titularNome
         ? `Prof. Titular: ${titularNome} (Automático)`
-        : "— Selecione um Professor —";
+        : "— SELECIONE UM PROFESSOR —";
 
-    const baseList: any[] = [{ value: null, label: defaultLabel }];
-
-    const substitutos: any[] = [];
-
-    props.docentes.forEach((d: any) => {
-        if (titularNome && d.nome === titularNome) return;
-
-        substitutos.push({
-            value: d.id,
-            label: `Substituto: ${d.nome}${d.email ? ' (' + d.email + ')' : ''}`,
-        });
-    });
+    const baseList = [{ value: "", label: defaultLabel }];
+    const substitutos = props.docentes
+        .filter((d: any) => !(titularNome && d.nome === titularNome))
+        .map((d: any) => ({
+            value: String(d.id),
+            label: `Substituto: ${d.nome}${d.email ? ` (${d.email})` : ""}`,
+        }));
 
     return [...baseList, ...substitutos];
 });
 
+const docentesDivisaoOptions = computed(() => [
+    { value: "", label: "MESMO DA TURMA A" },
+    ...props.docentes.map((d: any) => ({
+        value: String(d.id),
+        label: `${d.nome}${d.email ? ` (${d.email})` : ""}`,
+    })),
+]);
+
 watch(
     () => props.modelValue,
-    async (val) => {
+    (val) => {
         if (val && props.aulaData) {
             form.id_componente = props.aulaData.id_componente || null;
             form.id_docente_override = props.aulaData.is_docente_override
@@ -288,16 +116,21 @@ watch(
             form.observacao = props.aulaData.observacao || "";
             form.sub_turma = props.aulaData.sub_turma || null;
             showDivisao.value = false;
-
+            divisaoForm.id_componente_b = null;
+            divisaoForm.id_docente_b = null;
         }
     },
     { immediate: true },
 );
 
-function onComponenteChange() {
+function onComponenteSelect(val: string) {
+    form.id_componente = val || null;
     if (!form.id_docente_override && form.id_componente) {
         const atr = props.atribuicoes.find(
-            (a: any) => (a.id_componente === form.id_componente || a.id_modulo_componente === form.id_componente) && a.tipo === "titular",
+            (a: any) =>
+                (a.id_componente === form.id_componente ||
+                    a.id_modulo_componente === form.id_componente) &&
+                a.tipo === "titular",
         );
         if (atr) {
             form.id_docente_override = null;
@@ -306,7 +139,7 @@ function onComponenteChange() {
 }
 
 function formatDate(dateStr?: string) {
-    if (!dateStr) return "-";
+    if (!dateStr) return "—";
     return dateStr.split("-").reverse().join("/");
 }
 
@@ -333,8 +166,8 @@ async function handleSave() {
 
         const ok = await props.onSaveDetails(payload);
         if (ok) {
-                emit("saved");
-                emit("update:modelValue", false);
+            emit("saved");
+            emit("update:modelValue", false);
         }
     } catch (e: any) {
         toast.showToast(e.message || "Erro ao salvar aula", { type: "error" });
@@ -357,8 +190,8 @@ async function handleDividir() {
 
         const ok = await props.onDividirAula(payload);
         if (ok) {
-                emit("saved");
-                emit("update:modelValue", false);
+            emit("saved");
+            emit("update:modelValue", false);
         }
     } catch (e: any) {
         toast.showToast(e.message || "Erro ao dividir aula", { type: "error" });
@@ -368,7 +201,326 @@ async function handleDividir() {
 }
 </script>
 
+<template>
+    <EdModal
+        :modelValue="modelValue"
+        title="Detalhes da Aula"
+        eyebrow="GRADE DE HORÁRIOS • ENCONTRO"
+        :subtitle="modalSubtitle"
+        size="md"
+        closeButtonClass="ds-modal-close-btn"
+        @update:modelValue="emit('update:modelValue', $event)"
+    >
+        <template #eyebrow-extra>
+            <EdStatusPill
+                v-if="aulaData?.sub_turma"
+                :label="`Turma ${aulaData.sub_turma}`"
+                variant="neutral"
+                :dot="false"
+            />
+            <EdStatusPill
+                v-if="aulaData?.status === 'cancelada'"
+                label="Cancelada"
+                variant="danger"
+            />
+            <EdStatusPill
+                v-else-if="aulaData?.status === 'reagendada'"
+                label="Reposição"
+                variant="success"
+            />
+        </template>
+
+        <!-- 01 / Componente e Docente -->
+        <section class="flex flex-col gap-4">
+            <div class="ed-section-head">
+                <h3 class="ed-label-md uppercase">
+                    01 / COMPONENTE E DOCENTE
+                </h3>
+                <span
+                    v-if="loadingOpcoes"
+                    class="ed-label-sm uppercase"
+                    style="color: var(--ed-on-surface-variant)"
+                >
+                    CARREGANDO OPÇÕES...
+                </span>
+            </div>
+
+            <div class="ed-field-group">
+                <span class="ed-field-label ed-label-sm uppercase">
+                    COMPONENTE CURRICULAR (MÓDULO DO CICLO)
+                </span>
+                <EdDropdown
+                    :modelValue="form.id_componente || ''"
+                    :options="componentesSelectOptions"
+                    placeholder="— SELECIONE O COMPONENTE —"
+                    ariaLabel="Componente curricular"
+                    variant="outlined"
+                    :disabled="loadingOpcoes"
+                    @update:modelValue="onComponenteSelect"
+                />
+            </div>
+
+            <div class="ed-field-group">
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                    <span class="ed-field-label ed-label-sm uppercase">
+                        PROFESSOR RESPONSÁVEL
+                    </span>
+                    <EdStatusPill
+                        v-if="docenteAutoNome && !form.id_docente_override"
+                        label="Atribuído Automático"
+                        variant="success"
+                    />
+                    <EdStatusPill
+                        v-else-if="form.id_docente_override"
+                        label="Substituição Manual"
+                        variant="warning"
+                    />
+                </div>
+
+                <EdDropdown
+                    :modelValue="form.id_docente_override || ''"
+                    :options="docentesSelectOptions"
+                    placeholder="— SELECIONE O PROFESSOR —"
+                    ariaLabel="Professor responsável"
+                    variant="outlined"
+                    :disabled="loadingOpcoes"
+                    @update:modelValue="
+                        (v) => (form.id_docente_override = v || null)
+                    "
+                />
+            </div>
+        </section>
+
+        <!-- 02 / Aula Dividida (Turma A / B) -->
+        <section class="flex flex-col gap-3">
+            <div class="ed-section-head">
+                <h3 class="ed-label-md uppercase">
+                    02 / DIVISÃO DE TURMA (A / B)
+                </h3>
+            </div>
+
+            <div class="ed-subbox">
+                <div class="flex items-center justify-between gap-3">
+                    <div class="flex flex-col gap-0.5 min-w-0">
+                        <span class="text-xs font-semibold">
+                            Aula Dividida (Turma A e B)
+                        </span>
+                        <span
+                            class="text-[11px]"
+                            style="color: var(--ed-on-surface-variant)"
+                        >
+                            Divide os alunos matriculados em ordem alfabética entre duas salas/turmas.
+                        </span>
+                    </div>
+                    <button
+                        v-if="!aulaData?.sub_turma"
+                        type="button"
+                        class="ed-btn-secondary px-3 py-1.5 ed-label-sm uppercase shrink-0"
+                        @click="showDivisao = !showDivisao"
+                    >
+                        {{ showDivisao ? "Cancelar" : "Dividir Aula" }}
+                    </button>
+                    <EdStatusPill
+                        v-else
+                        :label="`Turma ${aulaData.sub_turma}`"
+                        variant="neutral"
+                    />
+                </div>
+
+                <div
+                    v-if="showDivisao"
+                    class="mt-3 pt-3 border-t flex flex-col gap-3"
+                    style="border-color: var(--ed-outline-variant)"
+                >
+                    <p
+                        class="text-xs font-medium"
+                        style="color: var(--ed-on-surface-variant)"
+                    >
+                        Configure o Componente e Docente para a
+                        <strong style="color: var(--ed-secondary)">Turma B</strong>:
+                    </p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div class="ed-field-group">
+                            <span class="ed-field-label ed-label-sm uppercase">
+                                COMPONENTE TURMA B
+                            </span>
+                            <EdDropdown
+                                :modelValue="divisaoForm.id_componente_b || ''"
+                                :options="componentesDivisaoOptions"
+                                placeholder="MESMO DA TURMA A"
+                                ariaLabel="Componente turma B"
+                                variant="outlined"
+                                :disabled="loadingOpcoes"
+                                @update:modelValue="
+                                    (v) =>
+                                        (divisaoForm.id_componente_b =
+                                            v || null)
+                                "
+                            />
+                        </div>
+                        <div class="ed-field-group">
+                            <span class="ed-field-label ed-label-sm uppercase">
+                                PROFESSOR TURMA B
+                            </span>
+                            <EdDropdown
+                                :modelValue="divisaoForm.id_docente_b || ''"
+                                :options="docentesDivisaoOptions"
+                                placeholder="MESMO DA TURMA A"
+                                ariaLabel="Professor turma B"
+                                variant="outlined"
+                                :disabled="loadingOpcoes"
+                                @update:modelValue="
+                                    (v) => (divisaoForm.id_docente_b = v || null)
+                                "
+                            />
+                        </div>
+                    </div>
+                    <button
+                        type="button"
+                        class="ed-btn-primary w-full py-2 px-4 inline-flex items-center justify-center gap-2"
+                        :disabled="loadingDividir"
+                        @click="handleDividir"
+                    >
+                        <span v-if="loadingDividir" class="ed-btn-spinner" />
+                        <Icon
+                            v-else
+                            name="ph:split-vertical-bold"
+                            class="w-4 h-4"
+                        />
+                        <span>
+                            {{
+                                loadingDividir
+                                    ? "Dividindo Turma..."
+                                    : "Confirmar Divisão A/B"
+                            }}
+                        </span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 03 / Observações / Plano da Aula -->
+        <section class="flex flex-col gap-3">
+            <div class="ed-section-head">
+                <h3 class="ed-label-md uppercase">
+                    03 / PLANO E OBSERVAÇÕES
+                </h3>
+            </div>
+
+            <label class="ed-field-group">
+                <span class="ed-field-label ed-label-sm uppercase">
+                    OBSERVAÇÕES / PLANO DA AULA
+                </span>
+                <textarea
+                    v-model="form.observacao"
+                    rows="3"
+                    placeholder="Ex: Aula de laboratório, entrega de trabalhos..."
+                    class="ed-input ed-textarea"
+                />
+            </label>
+        </section>
+
+        <template #footer>
+            <div class="flex items-center justify-between gap-2 w-full flex-wrap">
+                <div>
+                    <button
+                        v-if="aulaData?.status !== 'cancelada'"
+                        type="button"
+                        class="ed-btn-danger px-3.5 py-2 inline-flex items-center gap-1.5 text-xs sm:text-sm"
+                        @click="handleCancelar"
+                    >
+                        <Icon name="ph:prohibit-bold" class="w-4 h-4" />
+                        <span>Cancelar Aula</span>
+                    </button>
+                </div>
+                <div class="flex items-center gap-2.5 ml-auto">
+                    <button
+                        type="button"
+                        class="ed-btn-secondary px-4 py-2"
+                        :disabled="loading"
+                        @click="emit('update:modelValue', false)"
+                    >
+                        Fechar
+                    </button>
+                    <button
+                        type="button"
+                        class="ed-btn-primary px-5 py-2 inline-flex items-center gap-2"
+                        :disabled="loading"
+                        @click="handleSave"
+                    >
+                        <span v-if="loading" class="ed-btn-spinner" />
+                        <span>
+                            {{ loading ? "Salvando..." : "Salvar Alterações" }}
+                        </span>
+                    </button>
+                </div>
+            </div>
+        </template>
+    </EdModal>
+</template>
+
 <style scoped>
-.custom-scrollbar::-webkit-scrollbar { width: 4px; }
-.custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(139, 92, 246, 0.2); border-radius: 4px; }
+.ed-section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--ed-outline-variant);
+    color: var(--ed-secondary);
+}
+
+.ed-field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.ed-field-label {
+    color: var(--ed-on-surface-variant);
+}
+
+.ed-input {
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 4px;
+    border: 1px solid var(--ed-outline-variant) !important;
+    background-color: var(--ed-surface-lowest) !important;
+    color: var(--ed-on-surface) !important;
+    font-family: var(--ed-font-body);
+    font-size: 14px;
+    line-height: 20px;
+}
+
+.ed-textarea {
+    resize: none;
+    line-height: 1.5;
+}
+
+.ed-input:focus {
+    border-color: var(--ed-border-strong) !important;
+    outline: none !important;
+}
+
+.ed-subbox {
+    padding: 14px;
+    border-radius: 4px;
+    border: 1px solid var(--ed-outline-variant);
+    background-color: var(--ed-surface-low);
+}
+
+.ed-btn-spinner {
+    width: 14px;
+    height: 14px;
+    border-radius: 9999px;
+    border: 2px solid color-mix(in srgb, currentColor 30%, transparent);
+    border-top-color: currentColor;
+    animation: edAulaSpin 0.8s linear infinite;
+}
+
+@keyframes edAulaSpin {
+    to {
+        transform: rotate(360deg);
+    }
+}
 </style>

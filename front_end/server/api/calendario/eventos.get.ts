@@ -7,20 +7,14 @@ export default defineEventHandler(async (event) => {
     event,
     typeof query.id_entidade === 'string' ? query.id_entidade : null,
   )
-  const ano = typeof query.ano === 'string' ? query.ano : undefined
+  const anoRaw = typeof query.ano === 'string' ? Number(query.ano) : null
+  const ano = Number.isInteger(anoRaw) ? anoRaw : null
 
-  let dbQuery = client
-    .from('aca_evento')
-    .select('*')
-    .eq('id_entidade', idEntidade)
-    
-  if (ano) {
-    // Garante que o evento se sobreponha (ou caia dentro) do ano escolhido
-    dbQuery = dbQuery.lte('data_inicio', `${ano}-12-31`).gte('data_fim', `${ano}-01-01`)
-  }
-
-  const { data, error } = await dbQuery.order('data_inicio', { ascending: true })
+  const { data, error } = await client.rpc('aca_get_eventos_calendario', {
+    p_id_entidade: idEntidade,
+    p_ano: ano,
+  } as any)
 
   if (error) return { success: false, message: error.message }
-  return { success: true, itens: data || [] }
+  return data as { success: boolean; itens?: any[]; message?: string }
 })

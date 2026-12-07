@@ -1,21 +1,3 @@
-<template>
-    <button @click="$emit('select')" class="conteudo-linha" :class="{ 'linha--ativa': ativo, 'linha--off': !disponivel(item) }">
-        <span class="tipo" :class="'tipo--' + item.tipo">{{ tipoLabel[item.tipo] || item.tipo }}</span>
-        <span class="titulo">{{ item.titulo }}</span>
-
-        <!-- Badges de status -->
-        <div class="badges">
-            <span v-if="item.concluido" class="badge badge--ok" title="Concluído">✓</span>
-            <span v-if="item.status_visibilidade === 'agendado'" class="badge badge--agendado"
-                :title="'Disponível a partir de ' + formatData(item.data_disponivel)">⏰</span>
-            <span v-if="item.status_visibilidade === 'prazo_encerrado'" class="badge badge--prazo" title="Prazo encerrado">✕</span>
-            <span v-if="item.atividade_status === 'rascunho'" class="badge badge--rascunho" title="Rascunho salvo">R</span>
-            <span v-if="item.atividade_status === 'entregue' || item.avaliacao_status === 'entregue'" class="badge badge--entregue" title="Entregue">E</span>
-            <span v-if="temNota(item)" class="badge badge--nota" :title="tooltipNota(item)">{{ notaExibida(item) }}</span>
-        </div>
-    </button>
-</template>
-
 <script setup lang="ts">
 defineProps<{
     item: any;
@@ -37,8 +19,10 @@ function disponivel(item: any): boolean {
 }
 
 function temNota(item: any): boolean {
-    return (item.atividade_nota !== null && item.atividade_nota !== undefined)
-        || (item.avaliacao_nota !== null && item.avaliacao_nota !== undefined);
+    return (
+        (item.atividade_nota !== null && item.atividade_nota !== undefined) ||
+        (item.avaliacao_nota !== null && item.avaliacao_nota !== undefined)
+    );
 }
 
 function notaExibida(item: any): string {
@@ -48,45 +32,214 @@ function notaExibida(item: any): string {
 
 function formatData(d: string | null): string {
     if (!d) return "";
-    return new Date(d).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+    return new Date(d).toLocaleDateString("pt-BR", {
+        day: "2-digit",
+        month: "2-digit",
+    });
 }
 
 function tooltipNota(item: any): string {
     const n = item.atividade_nota ?? item.avaliacao_nota;
     const c = item.atividade_comentario ?? item.avaliacao_comentario;
-    const corrigidoEm = item.atividade_corrigido_em ?? item.avaliacao_corrigido_em;
-    const corrigidoPor = item.atividade_corrigido_por_nome ?? item.avaliacao_corrigido_por_nome;
+    const corrigidoEm =
+        item.atividade_corrigido_em ?? item.avaliacao_corrigido_em;
+    const corrigidoPor =
+        item.atividade_corrigido_por_nome ?? item.avaliacao_corrigido_por_nome;
     let t = "Nota: " + n;
     if (corrigidoPor || corrigidoEm) {
-        t += " · Corrigido" + (corrigidoPor ? " por " + corrigidoPor : "") + (corrigidoEm ? " em " + formatData(corrigidoEm) : "");
+        t +=
+            " · Corrigido" +
+            (corrigidoPor ? " por " + corrigidoPor : "") +
+            (corrigidoEm ? " em " + formatData(corrigidoEm) : "");
     }
     if (c) t += "\nComentário: " + c;
     return t;
 }
 </script>
 
+<template>
+    <button
+        type="button"
+        class="ed-conteudo-linha"
+        :class="{
+            'ed-conteudo-linha--ativa': ativo,
+            'ed-conteudo-linha--off': !disponivel(item),
+        }"
+        @click="$emit('select')"
+    >
+        <span
+            class="ed-tipo-chip ed-label-sm uppercase"
+            :class="`ed-tipo--${item.tipo}`"
+        >
+            {{ tipoLabel[item.tipo] || item.tipo }}
+        </span>
+        <span class="ed-linha-titulo">{{ item.titulo }}</span>
+
+        <!-- Badges de status -->
+        <div class="ed-badges">
+            <span
+                v-if="item.concluido"
+                class="ed-mini-badge ed-mini-badge--ok"
+                title="Concluído"
+            >
+                <Icon name="ph:check-bold" class="w-2.5 h-2.5" />
+            </span>
+            <span
+                v-if="item.status_visibilidade === 'agendado'"
+                class="ed-mini-badge ed-mini-badge--agendado"
+                :title="'Disponível a partir de ' + formatData(item.data_disponivel)"
+            >
+                <Icon name="ph:clock-bold" class="w-2.5 h-2.5" />
+            </span>
+            <span
+                v-if="item.status_visibilidade === 'prazo_encerrado'"
+                class="ed-mini-badge ed-mini-badge--prazo"
+                title="Prazo encerrado"
+            >
+                <Icon name="ph:x-bold" class="w-2.5 h-2.5" />
+            </span>
+            <span
+                v-if="item.atividade_status === 'rascunho'"
+                class="ed-mini-badge ed-mini-badge--rascunho"
+                title="Rascunho salvo"
+            >
+                R
+            </span>
+            <span
+                v-if="
+                    item.atividade_status === 'entregue' ||
+                    item.avaliacao_status === 'entregue'
+                "
+                class="ed-mini-badge ed-mini-badge--entregue"
+                title="Entregue"
+            >
+                E
+            </span>
+            <span
+                v-if="temNota(item)"
+                class="ed-mini-badge ed-mini-badge--nota tabular-nums"
+                :title="tooltipNota(item)"
+            >
+                {{ notaExibida(item) }}
+            </span>
+        </div>
+    </button>
+</template>
+
 <style scoped>
-.conteudo-linha {
-    display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 10px;
-    border-radius: 8px; border: 1px solid transparent; background: transparent; cursor: pointer; transition: all 0.15s ease; text-align: left;
+.ed-conteudo-linha {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 4px;
+    border: 1px solid transparent;
+    background: transparent;
+    cursor: pointer;
+    transition:
+        background-color 140ms ease-out,
+        border-color 140ms ease-out;
+    text-align: left;
 }
-.conteudo-linha:hover { background: var(--color-secondary-surface-hover); }
-.linha--ativa { background: rgba(139,92,246,0.12); border-color: rgba(139,92,246,0.25); }
-.linha--off { opacity: 0.5; }
 
-.tipo { font-size: 8px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.06em; padding: 2px 5px; border-radius: 4px; flex-shrink: 0; }
-.tipo--material { background: rgba(59, 130, 246, 0.12); color: #3b82f6; }
-.tipo--atividade { background: rgba(16, 185, 129, 0.12); color: #10b981; }
-.tipo--avaliacao { background: rgba(245, 158, 11, 0.12); color: #f59e0b; }
+.ed-conteudo-linha:hover {
+    background-color: var(--ed-surface-low);
+    border-color: var(--ed-outline-variant);
+}
 
-.titulo { font-size: 11px; font-weight: 700; color: var(--color-text); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ed-conteudo-linha--ativa {
+    background-color: var(--ed-secondary-container);
+    border-color: var(--ed-secondary);
+}
 
-.badges { display: flex; align-items: center; gap: 3px; flex-shrink: 0; }
-.badge { font-size: 8px; font-weight: 900; width: 16px; height: 16px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
-.badge--ok { background: rgba(16, 185, 129, 0.12); color: #10b981; }
-.badge--agendado { background: rgba(245, 158, 11, 0.12); color: #f59e0b; }
-.badge--prazo { background: rgba(239, 68, 68, 0.12); color: #ef4444; }
-.badge--rascunho { background: var(--color-secondary-surface-hover); color: var(--color-secondary); font-size: 7px; border: 1px solid var(--color-divider); }
-.badge--entregue { background: rgba(59, 130, 246, 0.12); color: #3b82f6; }
-.badge--nota { background: rgba(139, 92, 246, 0.15); color: var(--color-primary); width: auto; padding: 0 5px; border-radius: 6px; }
+.ed-conteudo-linha--off {
+    opacity: 0.55;
+}
+
+.ed-tipo-chip {
+    font-size: 9px;
+    line-height: 12px;
+    padding: 2px 6px;
+    border-radius: 2px;
+    flex-shrink: 0;
+}
+
+.ed-tipo--material {
+    background-color: var(--ed-secondary-container);
+    color: var(--ed-on-secondary-container);
+}
+
+.ed-tipo--atividade {
+    background-color: var(--ed-success-container);
+    color: var(--ed-on-success-container);
+}
+
+.ed-tipo--avaliacao {
+    background-color: var(--ed-warning-container);
+    color: var(--ed-on-warning-container);
+}
+
+.ed-linha-titulo {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ed-on-surface);
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ed-badges {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+}
+
+.ed-mini-badge {
+    font-family: var(--ed-font-mono);
+    font-size: 9px;
+    font-weight: 700;
+    min-width: 18px;
+    height: 18px;
+    border-radius: 2px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.ed-mini-badge--ok {
+    background-color: var(--ed-success-container);
+    color: var(--ed-on-success-container);
+}
+
+.ed-mini-badge--agendado {
+    background-color: var(--ed-warning-container);
+    color: var(--ed-on-warning-container);
+}
+
+.ed-mini-badge--prazo {
+    background-color: var(--ed-error-container);
+    color: var(--ed-on-error-container);
+}
+
+.ed-mini-badge--rascunho {
+    background-color: var(--ed-surface-container);
+    color: var(--ed-on-surface-variant);
+    border: 1px solid var(--ed-outline-variant);
+}
+
+.ed-mini-badge--entregue {
+    background-color: var(--ed-secondary-container);
+    color: var(--ed-on-secondary-container);
+}
+
+.ed-mini-badge--nota {
+    background-color: var(--ed-secondary-container);
+    color: var(--ed-on-secondary-container);
+    border: 1px solid var(--ed-secondary);
+    padding: 0 6px;
+}
 </style>

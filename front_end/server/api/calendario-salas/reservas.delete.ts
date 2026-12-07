@@ -1,7 +1,7 @@
-import { serverSupabaseClient } from '#supabase/server'
+import { requireAuthenticatedEntity } from '../../utils/authenticatedEntity'
 
 export default defineEventHandler(async (event) => {
-	const client = await serverSupabaseClient(event)
+	const { client } = await requireAuthenticatedEntity(event)
 	const query = getQuery(event)
 	const id = query.id as string
 

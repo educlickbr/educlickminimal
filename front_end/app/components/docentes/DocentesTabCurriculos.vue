@@ -6,17 +6,24 @@ const props = defineProps<{
 }>();
 
 const FILTROS = [
-    { id: "todas", label: "Todas" },
-    { id: "nao_vistas", label: "Não Vistas" },
-    { id: "vistas", label: "Vistas" },
-    { id: "consideradas", label: "Consideradas" },
+    { key: "todas", label: "TODAS" },
+    { key: "nao_vistas", label: "NÃO VISTAS" },
+    { key: "vistas", label: "VISTAS" },
+    { key: "consideradas", label: "CONSIDERADAS" },
 ];
 
-function getStatusInfo(proposta: any) {
-    if (!proposta.visto) return { label: "Novo", cls: "bg-sky-500/10 border-sky-500/20 text-sky-400" };
-    if (proposta.considerado === true) return { label: "Chamar", cls: "bg-emerald-500/10 border-emerald-500/20 text-emerald-400" };
-    if (proposta.considerado === false) return { label: "Dispensado", cls: "bg-div-15 border border-divider text-secondary" };
-    return { label: "Visto", cls: "bg-div-15 border border-divider text-secondary" };
+function getStatusInfo(proposta: any): {
+    label: string;
+    variant: "success" | "warning" | "danger" | "neutral";
+} {
+    if (!proposta.visto) return { label: "Novo", variant: "warning" };
+    if (proposta.considerado === true) {
+        return { label: "Chamar", variant: "success" };
+    }
+    if (proposta.considerado === false) {
+        return { label: "Dispensado", variant: "neutral" };
+    }
+    return { label: "Visto", variant: "neutral" };
 }
 
 function formatDate(d: string) {
@@ -24,280 +31,272 @@ function formatDate(d: string) {
     return new Date(d).toLocaleDateString("pt-BR");
 }
 
+function mudarPagina(p: number) {
+    props.ctx.irParaPagina(p);
+    void props.ctx.fetchPropostas();
+}
 </script>
 
 <template>
-    <div class="flex flex-col h-full">
-        <!-- Filtros -->
-        <div class="filter-bar">
-            <button
-                v-for="f in FILTROS"
-                :key="f.id"
-                @click="ctx.setFiltro(f.id)"
-                class="filter-tag"
-                :class="ctx.filtro.value === f.id ? 'filter-tag--active' : ''"
+    <div class="flex flex-col gap-5 flex-1">
+        <!-- Filter Bar -->
+        <section
+            aria-label="Filtros de currículos"
+            class="ed-filter-box flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0"
+        >
+            <EdTabs
+                :modelValue="ctx.filtro.value"
+                :options="FILTROS"
+                ariaLabel="Filtrar currículos"
+                compact
+                @update:modelValue="(k) => ctx.setFiltro(k)"
+            />
+            <span
+                class="ed-label-sm uppercase tabular-nums px-1"
+                style="color: var(--ed-on-surface-variant)"
             >
-                {{ f.label }}
-            </button>
-            <span class="filter-count">{{ ctx.total.value }} currículo(s)</span>
+                {{ ctx.total.value }} CURRÍCULO(S)
+            </span>
+        </section>
+
+        <!-- Loading -->
+        <div
+            v-if="ctx.loading.value"
+            class="py-16 flex flex-col items-center justify-center gap-3"
+        >
+            <div class="ed-spinner" />
+            <span
+                class="ed-label-sm uppercase"
+                style="color: var(--ed-on-surface-variant)"
+            >
+                Carregando currículos...
+            </span>
         </div>
 
-        <!-- Conteúdo scrollável -->
-        <div class="flex-1 overflow-y-auto custom-scrollbar -mx-1 px-1 space-y-3">
-
-            <!-- Loading -->
-            <div
-                v-if="ctx.loading.value"
-                class="flex items-center justify-center py-16"
+        <!-- Empty -->
+        <div
+            v-else-if="ctx.propostas.value.length === 0"
+            class="ed-empty-box"
+        >
+            <Icon
+                name="ph:file-text-bold"
+                class="w-9 h-9 mb-3"
+                style="color: var(--ed-outline)"
+            />
+            <p class="text-base font-semibold">Nenhum currículo recebido</p>
+            <p
+                class="ed-label-sm uppercase mt-1"
+                style="color: var(--ed-on-surface-variant)"
             >
-                <div class="w-8 h-8 border-2 border-secondary/10 border-t-primary rounded-full animate-spin" />
-            </div>
+                Os currículos enviados pela página pública aparecerão aqui
+            </p>
+        </div>
 
-            <!-- Empty -->
-            <div
-                v-else-if="ctx.propostas.value.length === 0"
-                class="empty-state"
+        <!-- Cards -->
+        <div v-else class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <article
+                v-for="p in ctx.propostas.value"
+                :key="p.id"
+                class="ed-card"
             >
-                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" class="mb-3 text-secondary/40">
-                    <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-                </svg>
-                <p class="text-sm font-bold text-secondary/60">Nenhum currículo recebido</p>
-                <p class="text-[10px] font-bold text-secondary/40 mt-1 uppercase tracking-widest">Os currículos enviados pela página pública aparecerão aqui</p>
-            </div>
-
-            <!-- Cards -->
-            <template v-else>
-                <div
-                    v-for="p in ctx.propostas.value"
-                    :key="p.id"
-                    class="card-item"
+                <header
+                    class="flex items-start justify-between gap-3 pb-3 border-b"
+                    style="border-color: var(--ed-outline-variant)"
                 >
-                    <div class="flex items-start justify-between gap-4">
-                        <div class="flex flex-col gap-1 flex-1 min-w-0">
-                            <div class="flex items-center gap-2">
-                                <h4 class="text-sm font-bold text-text truncate">
-                                    {{ p.nome || "—" }}
-                                </h4>
-                                <span
-                                    class="px-2 py-0.5 rounded text-[8px] font-black uppercase tracking-wider border"
-                                    :class="getStatusInfo(p).cls"
-                                >
-                                    {{ getStatusInfo(p).label }}
-                                </span>
-                            </div>
-
-                            <div class="flex items-center gap-3 text-[10px] text-secondary/60">
-                                <span class="flex items-center gap-1">
-                                    <Icon name="ph:envelope-light" class="w-3 h-3" />
-                                    {{ p.email || "—" }}
-                                </span>
-                                <span v-if="p.telefone" class="flex items-center gap-1">
-                                    <Icon name="ph:phone-light" class="w-3 h-3" />
-                                    {{ p.telefone }}
-                                </span>
-                            </div>
-
-                            <p v-if="p.minibio" class="text-xs text-secondary line-clamp-2 mt-1">
-                                {{ p.minibio }}
-                            </p>
-
-                            <div class="flex items-center gap-3 mt-1 text-[9px] text-secondary/50">
-                                <span>Enviado: {{ formatDate(p.criado_em) }}</span>
-                                <span v-if="p.edital_nome">Edital: {{ p.edital_nome }}</span>
-                            </div>
+                    <div class="flex flex-col gap-1.5 min-w-0 flex-1">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h3 class="text-base font-semibold truncate">
+                                {{ p.nome || "—" }}
+                            </h3>
+                            <EdStatusPill
+                                :label="getStatusInfo(p).label"
+                                :variant="getStatusInfo(p).variant"
+                            />
                         </div>
 
-                        <div class="flex items-center gap-2 shrink-0 flex-wrap justify-end">
-                            <a
-                                v-if="p.id_curriculo"
-                                :href="`/api/r2/sign?id=${p.id_curriculo}`"
-                                target="_blank"
-                                class="card-btn-icon"
-                                title="Visualizar currículo"
+                        <div
+                            class="flex items-center gap-3 flex-wrap text-xs"
+                            style="color: var(--ed-on-surface-variant)"
+                        >
+                            <span class="inline-flex items-center gap-1 min-w-0 truncate">
+                                <Icon
+                                    name="ph:envelope-bold"
+                                    class="w-3.5 h-3.5 shrink-0"
+                                />
+                                <span class="truncate">{{ p.email || "—" }}</span>
+                            </span>
+                            <span
+                                v-if="p.telefone"
+                                class="inline-flex items-center gap-1 tabular-nums"
                             >
-                                <Icon name="ph:file-light" class="w-4 h-4" />
-                            </a>
-
-                            <button
-                                v-if="!p.visto"
-                                @click="ctx.marcarVisto(p.id)"
-                                class="card-btn-icon"
-                                title="Marcar como visto"
-                            >
-                                <Icon name="ph:eye-light" class="w-4 h-4" />
-                            </button>
-
-                            <button
-                                v-if="p.visto && p.considerado !== true"
-                                @click="ctx.considerar(p.id, true)"
-                                class="card-btn-icon"
-                                title="Chamar"
-                            >
-                                <Icon name="ph:phone-call-light" class="w-4 h-4" />
-                            </button>
-
-                            <button
-                                v-if="p.visto && p.considerado !== false"
-                                @click="ctx.considerar(p.id, false)"
-                                class="card-btn-icon"
-                                title="Dispensar"
-                            >
-                                <Icon name="ph:x-light" class="w-4 h-4" />
-                            </button>
-
-                            <button
-                                @click="ctx.excluirProposta(p.id)"
-                                class="card-btn-icon"
-                                title="Excluir"
-                            >
-                                <Icon name="ph:trash-light" class="w-4 h-4" />
-                            </button>
+                                <Icon
+                                    name="ph:phone-bold"
+                                    class="w-3.5 h-3.5 shrink-0"
+                                />
+                                <span>{{ p.telefone }}</span>
+                            </span>
                         </div>
                     </div>
-                </div>
-            </template>
+
+                    <div class="flex items-center gap-1 shrink-0 flex-wrap justify-end">
+                        <a
+                            v-if="p.id_curriculo"
+                            :href="`/api/r2/sign?id=${p.id_curriculo}`"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="ed-mini-btn"
+                            title="Visualizar currículo"
+                            aria-label="Visualizar currículo"
+                        >
+                            <Icon name="ph:file-text-bold" class="w-3.5 h-3.5" />
+                        </a>
+
+                        <button
+                            v-if="!p.visto"
+                            type="button"
+                            class="ed-mini-btn"
+                            title="Marcar como visto"
+                            aria-label="Marcar como visto"
+                            @click="ctx.marcarVisto(p.id)"
+                        >
+                            <Icon name="ph:eye-bold" class="w-3.5 h-3.5" />
+                        </button>
+
+                        <button
+                            v-if="p.visto && p.considerado !== true"
+                            type="button"
+                            class="ed-mini-btn ed-mini-btn--success"
+                            title="Chamar"
+                            aria-label="Chamar candidato"
+                            @click="ctx.considerar(p.id, true)"
+                        >
+                            <Icon name="ph:phone-call-bold" class="w-3.5 h-3.5" />
+                        </button>
+
+                        <button
+                            v-if="p.visto && p.considerado !== false"
+                            type="button"
+                            class="ed-mini-btn"
+                            title="Dispensar"
+                            aria-label="Dispensar candidato"
+                            @click="ctx.considerar(p.id, false)"
+                        >
+                            <Icon name="ph:x-bold" class="w-3.5 h-3.5" />
+                        </button>
+
+                        <button
+                            type="button"
+                            class="ed-mini-btn ed-mini-btn--danger"
+                            title="Excluir"
+                            aria-label="Excluir proposta"
+                            @click="ctx.excluirProposta(p.id)"
+                        >
+                            <Icon name="ph:trash-bold" class="w-3.5 h-3.5" />
+                        </button>
+                    </div>
+                </header>
+
+                <p
+                    v-if="p.minibio"
+                    class="text-xs leading-relaxed line-clamp-2"
+                    style="color: var(--ed-on-surface-variant)"
+                >
+                    {{ p.minibio }}
+                </p>
+
+                <footer class="flex items-center justify-between gap-3 flex-wrap">
+                    <span
+                        class="ed-label-sm uppercase tabular-nums"
+                        style="color: var(--ed-on-surface-variant)"
+                    >
+                        Enviado: {{ formatDate(p.criado_em) }}
+                    </span>
+                    <span
+                        v-if="p.edital_nome"
+                        class="ed-label-sm uppercase truncate max-w-[260px]"
+                        style="color: var(--ed-secondary)"
+                    >
+                        Edital: {{ p.edital_nome }}
+                    </span>
+                </footer>
+            </article>
         </div>
 
         <!-- Paginação -->
-        <div
-            v-if="ctx.totalPaginas.value > 1"
-            class="flex items-center justify-center gap-2 shrink-0 pt-3 pb-1 border-t border-divider mt-3"
-        >
-            <button
-                :disabled="ctx.pagina.value <= 1"
-                @click="ctx.irParaPagina(ctx.pagina.value - 1); ctx.fetchPropostas()"
-                class="paginate-btn"
-            >
-                Anterior
-            </button>
-            <span class="text-[10px] text-secondary/50 font-bold px-2">
-                {{ ctx.pagina.value }} / {{ ctx.totalPaginas.value }}
-            </span>
-            <button
-                :disabled="ctx.pagina.value >= ctx.totalPaginas.value"
-                @click="ctx.irParaPagina(ctx.pagina.value + 1); ctx.fetchPropostas()"
-                class="paginate-btn"
-            >
-                Próximo
-            </button>
-        </div>
+        <EdPagination
+            v-if="ctx.totalPaginas.value > 1 && !ctx.loading.value"
+            :pagina="ctx.pagina.value"
+            :totalPaginas="ctx.totalPaginas.value"
+            @change="mudarPagina"
+        />
     </div>
 </template>
 
 <style scoped>
-/* ── Filter bar ───────────────────────────────────── */
-.filter-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 14px;
-    padding: 10px 14px;
-    background: var(--color-secondary-surface);
-    border: 1px solid var(--color-divider);
-    border-radius: 12px;
-    flex-shrink: 0;
-}
-.filter-tag {
-    font-size: 10px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    padding: 6px 14px;
-    border-radius: 8px;
-    border: none;
-    background: transparent;
-    color: var(--color-secondary);
-    cursor: pointer;
-    transition: all 0.15s;
-}
-.filter-tag:hover {
-    color: var(--color-text);
-}
-.filter-tag--active {
-    background: rgba(139,92,246,0.14);
-    color: var(--color-primary);
-    box-shadow: 0 1px 4px rgba(0,0,0,0.15);
-}
-.filter-count {
-    font-size: 9px;
-    font-weight: 900;
-    text-transform: uppercase;
-    letter-spacing: 0.12em;
-    color: var(--color-secondary);
-    opacity: 0.5;
-    white-space: nowrap;
-    margin-left: auto;
+.ed-filter-box {
+    border: 1px solid var(--ed-outline-variant);
+    border-radius: 4px;
+    background-color: var(--ed-card-bg);
+    padding: 8px 12px;
 }
 
-/* ── Empty state ──────────────────────────────────── */
-.empty-state {
+.ed-empty-box {
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: 5rem 2rem;
-    background: var(--color-secondary-surface);
-    border: 2px dashed var(--color-divider);
-    border-radius: 1rem;
+    padding: 56px 24px;
+    border: 1px dashed var(--ed-outline-variant);
+    border-radius: 4px;
+    background-color: var(--ed-card-bg);
     text-align: center;
 }
 
-/* ── Card ──────────────────────────────────────────── */
-.card-item {
-    background: var(--color-secondary-surface);
-    border: 1px solid var(--color-divider);
-    border-radius: 14px;
-    padding: 14px 16px;
-    transition: all 0.15s ease;
-}
-.card-item:hover {
-    border-color: rgba(139,92,246,0.3);
-    background: var(--color-secondary-surface-hover);
-    transform: translateX(2px);
-}
-.card-btn-icon {
-    width: 32px;
-    height: 32px;
-    border-radius: 8px;
-    border: none;
-    background: transparent;
-    color: var(--color-secondary);
+.ed-card {
+    background-color: var(--ed-card-bg);
+    border: 1px solid var(--ed-outline-variant);
+    border-radius: 4px;
+    padding: 18px 20px;
     display: flex;
+    flex-direction: column;
+    gap: 12px;
+    transition: border-color 100ms ease-out;
+}
+
+.ed-card:hover {
+    border-color: var(--ed-on-surface);
+}
+
+.ed-mini-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 2px;
+    border: 1px solid var(--ed-outline-variant);
+    background-color: var(--ed-surface-lowest);
+    color: var(--ed-on-surface-variant);
+    display: inline-flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    transition: all 0.15s;
-}
-.card-btn-icon:hover {
-    background: var(--color-secondary-surface-hover);
-    color: var(--color-text);
+    transition: border-color 100ms ease-out, color 100ms ease-out,
+        background-color 100ms ease-out;
 }
 
-/* ── Paginação ────────────────────────────────────── */
-.paginate-btn {
-    padding: 6px 14px;
-    border-radius: 8px;
-    font-size: 9px;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    background: transparent;
-    border: 1px solid var(--color-divider);
-    color: var(--color-secondary);
-    cursor: pointer;
-    transition: all 0.15s;
-}
-.paginate-btn:hover:not(:disabled) {
-    background: var(--color-secondary-surface-hover);
-    color: var(--color-text);
-}
-.paginate-btn:disabled {
-    opacity: 0.25;
-    cursor: not-allowed;
+.ed-mini-btn:hover {
+    border-color: var(--ed-on-surface);
+    color: var(--ed-on-surface);
+    background-color: var(--ed-surface-container);
 }
 
-/* ── Scrollbar ────────────────────────────────────── */
-.custom-scrollbar::-webkit-scrollbar { width: 4px; }
-.custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(139,92,246,0.12); border-radius: 4px; }
+.ed-mini-btn--success:hover {
+    border-color: var(--ed-success);
+    color: var(--ed-success);
+    background-color: var(--ed-success-container);
+}
+
+.ed-mini-btn--danger:hover {
+    border-color: var(--ed-error);
+    color: var(--ed-error);
+    background-color: var(--ed-error-container);
+}
 </style>

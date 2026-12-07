@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import { useDocentesCadastroApi } from "~/composables/docentes/useDocentesCadastroApi";
 
 const props = defineProps<{
@@ -82,11 +82,23 @@ function mascaraCep(v: string) {
     return v.replace(/\D/g, "").replace(/(\d{5})(\d)/, "$1-$2");
 }
 
+function onCpfInput(e: Event) {
+    const val = (e.target as HTMLInputElement).value;
+    form.value.cpf = mascaraCpf(val);
+}
+
+function onCepInput(e: Event) {
+    const val = (e.target as HTMLInputElement).value;
+    form.value.cep = mascaraCep(val);
+    if (form.value.cep.length === 9) {
+        void buscarCep();
+    }
+}
+
 async function handleSave() {
     error.value = "";
     successMsg.value = "";
 
-    // Validação
     if (!form.value.nome.trim()) {
         error.value = "Nome completo é obrigatório.";
         return;
@@ -99,27 +111,36 @@ async function handleSave() {
     saving.value = true;
 
     try {
-        const valorCentavos = Math.round(parseFloat((form.value.valor_hora_aula || "0").replace(",", ".")) * 100);
+        const valorCentavos = Math.round(
+            parseFloat((form.value.valor_hora_aula || "0").replace(",", ".")) *
+                100,
+        );
 
         const respostas: Record<string, string> = {};
         if (form.value.cpf) respostas[PERGUNTAS.cpf] = form.value.cpf;
-        if (form.value.data_nascimento) respostas[PERGUNTAS.data_nascimento] = form.value.data_nascimento;
+        if (form.value.data_nascimento) {
+            respostas[PERGUNTAS.data_nascimento] = form.value.data_nascimento;
+        }
         if (form.value.cep) respostas[PERGUNTAS.cep] = form.value.cep;
-        if (form.value.endereco) respostas[PERGUNTAS.endereco] = form.value.endereco;
+        if (form.value.endereco) {
+            respostas[PERGUNTAS.endereco] = form.value.endereco;
+        }
         if (form.value.numero) respostas[PERGUNTAS.numero] = form.value.numero;
-        if (form.value.complemento) respostas[PERGUNTAS.complemento] = form.value.complemento;
+        if (form.value.complemento) {
+            respostas[PERGUNTAS.complemento] = form.value.complemento;
+        }
         if (form.value.bairro) respostas[PERGUNTAS.bairro] = form.value.bairro;
         if (form.value.cidade) respostas[PERGUNTAS.cidade] = form.value.cidade;
         if (form.value.estado) respostas[PERGUNTAS.estado] = form.value.estado;
 
         if (editando.value) {
             const res = (await api.atualizarDados({
-                    id_docente: props.editDocenteId,
-                    id_user_expandido: form.value.id_user_expandido,
-                    id_entidade: props.idEntidade,
-                    valor_hora_aula: valorCentavos > 0 ? valorCentavos : null,
-                    respostas,
-                })) as any;
+                id_docente: props.editDocenteId,
+                id_user_expandido: form.value.id_user_expandido,
+                id_entidade: props.idEntidade,
+                valor_hora_aula: valorCentavos > 0 ? valorCentavos : null,
+                respostas,
+            })) as any;
 
             if (res?.success) {
                 successMsg.value = "Dados atualizados com sucesso!";
@@ -130,12 +151,12 @@ async function handleSave() {
             }
         } else {
             const res = (await api.cadastrarCompleto({
-                    id_entidade: props.idEntidade,
-                    nome: form.value.nome.trim(),
-                    email: form.value.email.trim(),
-                    valor_hora_aula: valorCentavos > 0 ? valorCentavos : null,
-                    respostas,
-                })) as any;
+                id_entidade: props.idEntidade,
+                nome: form.value.nome.trim(),
+                email: form.value.email.trim(),
+                valor_hora_aula: valorCentavos > 0 ? valorCentavos : null,
+                respostas,
+            })) as any;
 
             if (res?.success) {
                 const idUserExpandido = res.id_user_expandido;
@@ -165,10 +186,11 @@ watch(
             successMsg.value = "";
 
             if (props.editDocenteId) {
-                // Modo edição: carrega dados
                 loadingDados.value = true;
                 try {
-                    const res = (await api.buscarDetalhes(props.editDocenteId)) as any;
+                    const res = (await api.buscarDetalhes(
+                        props.editDocenteId,
+                    )) as any;
                     if (res?.success) {
                         const d = res.docente;
                         const r = d.respostas || {};
@@ -176,17 +198,37 @@ watch(
                             nome: d.nome_completo || "",
                             email: d.email || "",
                             valor_hora_aula: d.valor_hora_aula
-                                ? (d.valor_hora_aula / 100).toFixed(2).replace(".", ",")
+                                ? (d.valor_hora_aula / 100)
+                                      .toFixed(2)
+                                      .replace(".", ",")
                                 : "",
-                            cpf: r["05c0186e-af01-4220-8031-383c8611c4fa"]?.resposta || "",
-                            data_nascimento: r["ebf7837b-545e-45a7-ac0d-55d7b235a2c2"]?.resposta || "",
-                            cep: r["a918d49a-8ac2-4796-a656-4181897a00d1"]?.resposta || "",
-                            endereco: r["745b61c2-161d-4cbb-af1c-e9065d3362f2"]?.resposta || "",
-                            numero: r["1eebb87e-ec33-4155-be21-cc50f85d7fc5"]?.resposta || "",
-                            complemento: r["23a6698e-8e01-4d58-965e-f927b2fb3d31"]?.resposta || "",
-                            bairro: r["b30fee6d-29b4-4bf9-8569-2a141150d10e"]?.resposta || "",
-                            cidade: r["9b638554-16c5-4a1a-aed8-755d85849c6c"]?.resposta || "",
-                            estado: r["44b8bfef-6ad1-4a18-8f5c-83949895f44f"]?.resposta || "",
+                            cpf:
+                                r["05c0186e-af01-4220-8031-383c8611c4fa"]
+                                    ?.resposta || "",
+                            data_nascimento:
+                                r["ebf7837b-545e-45a7-ac0d-55d7b235a2c2"]
+                                    ?.resposta || "",
+                            cep:
+                                r["a918d49a-8ac2-4796-a656-4181897a00d1"]
+                                    ?.resposta || "",
+                            endereco:
+                                r["745b61c2-161d-4cbb-af1c-e9065d3362f2"]
+                                    ?.resposta || "",
+                            numero:
+                                r["1eebb87e-ec33-4155-be21-cc50f85d7fc5"]
+                                    ?.resposta || "",
+                            complemento:
+                                r["23a6698e-8e01-4d58-965e-f927b2fb3d31"]
+                                    ?.resposta || "",
+                            bairro:
+                                r["b30fee6d-29b4-4bf9-8569-2a141150d10e"]
+                                    ?.resposta || "",
+                            cidade:
+                                r["9b638554-16c5-4a1a-aed8-755d85849c6c"]
+                                    ?.resposta || "",
+                            estado:
+                                r["44b8bfef-6ad1-4a18-8f5c-83949895f44f"]
+                                    ?.resposta || "",
                             id_docente: d.id || "",
                             id_user_expandido: d.id_user_expandido || "",
                         };
@@ -197,206 +239,402 @@ watch(
                     loadingDados.value = false;
                 }
             } else {
-                // Modo criação: zera tudo
                 form.value = {
-                    nome: "", email: "", valor_hora_aula: "", cpf: "", data_nascimento: "",
-                    cep: "", endereco: "", numero: "", complemento: "",
-                    bairro: "", cidade: "", estado: "",
-                    id_docente: "", id_user_expandido: "",
+                    nome: "",
+                    email: "",
+                    valor_hora_aula: "",
+                    cpf: "",
+                    data_nascimento: "",
+                    cep: "",
+                    endereco: "",
+                    numero: "",
+                    complemento: "",
+                    bairro: "",
+                    cidade: "",
+                    estado: "",
+                    id_docente: "",
+                    id_user_expandido: "",
                 };
             }
         }
     },
+    { immediate: true },
 );
 </script>
 
 <template>
-    <div
-        v-if="modelValue"
-        class="ds-modal-overlay"
-        @click.self="emit('update:modelValue', false)"
+    <EdModal
+        :modelValue="modelValue"
+        :title="editando ? 'Editar Docente' : 'Cadastrar Docente'"
+        eyebrow="CADASTRO DOCENTE"
+        :subtitle="
+            editando
+                ? 'Altere os dados cadastrais'
+                : 'Preencha os dados do novo docente'
+        "
+        size="lg"
+        closeButtonClass="ds-modal-close-btn"
+        @update:modelValue="emit('update:modelValue', $event)"
     >
-        <div class="ds-modal-panel max-w-2xl">
-            <div class="ds-modal-accent-bar" />
+        <!-- Loading dados no edit -->
+        <div
+            v-if="loadingDados"
+            class="py-12 flex flex-col items-center justify-center gap-3"
+        >
+            <div class="ed-spinner" />
+            <span
+                class="ed-label-sm uppercase"
+                style="color: var(--ed-on-surface-variant)"
+            >
+                Carregando dados...
+            </span>
+        </div>
 
-            <div class="ds-modal-header">
-                <div class="ds-modal-header-icon">
-                    <Icon name="ph:user-plus-light" class="w-5 h-5" />
-                </div>
-                <div class="flex flex-col gap-0.5 flex-1">
-                    <h3 class="ds-modal-title">{{ editando ? 'Editar Docente' : 'Cadastrar Docente' }}</h3>
-                    <p class="ds-modal-subtitle">{{ editando ? 'Altere os dados cadastrais' : 'Preencha os dados do novo docente' }}</p>
-                </div>
-                <button @click="emit('update:modelValue', false)" class="ds-modal-close-btn">
-                    &times;
-                </button>
-            </div>
-
-            <div class="p-6 flex flex-col gap-4 max-h-[65vh] overflow-y-auto custom-scrollbar">
-                <!-- Loading dados no edit -->
-                <div v-if="loadingDados" class="py-12 flex flex-col items-center gap-3">
-                    <div class="w-6 h-6 border-2 border-secondary/10 border-t-primary rounded-full animate-spin" />
-                    <span class="text-[10px] font-black text-secondary/50 uppercase tracking-widest">Carregando dados...</span>
+        <template v-else>
+            <!-- 01 / Dados Pessoais e Remuneração -->
+            <section class="flex flex-col gap-4">
+                <div class="ed-section-head">
+                    <h3 class="ed-label-md uppercase">
+                        01 / DADOS PESSOAIS E REMUNERAÇÃO
+                    </h3>
                 </div>
 
-                <template v-else>
-                    <!-- Nome + Email -->
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <BaseField
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <label class="ed-field-group">
+                        <span class="ed-field-label ed-label-sm uppercase">
+                            NOME COMPLETO *
+                        </span>
+                        <input
                             v-model="form.nome"
-                            label="Nome completo"
-                            required
+                            type="text"
                             placeholder="Nome do docente"
+                            class="ed-input"
                         />
-                        <BaseField
+                    </label>
+
+                    <label class="ed-field-group">
+                        <span class="ed-field-label ed-label-sm uppercase">
+                            EMAIL *
+                        </span>
+                        <input
                             v-model="form.email"
-                            label="Email"
                             type="email"
-                            required
                             placeholder="docente@email.com"
+                            class="ed-input"
                         />
-                    </div>
+                    </label>
+                </div>
 
-                    <!-- Valor Hora/Aula -->
-                    <BaseField
-                        v-model="form.valor_hora_aula"
-                        label="Valor Hora/Aula (R$)"
-                        optional
-                        placeholder="Ex: 50,00"
-                    />
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <label class="ed-field-group">
+                        <div class="flex items-center gap-2">
+                            <span class="ed-field-label ed-label-sm uppercase">
+                                VALOR HORA/AULA (R$)
+                            </span>
+                            <span class="ed-opt-tag ed-label-sm uppercase">
+                                OPCIONAL
+                            </span>
+                        </div>
+                        <input
+                            v-model="form.valor_hora_aula"
+                            type="text"
+                            placeholder="Ex: 50,00"
+                            class="ed-input tabular-nums"
+                        />
+                    </label>
 
-                    <!-- CPF + Data Nascimento -->
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <BaseField
-                            :modelValue="mascaraCpf(form.cpf)"
-                            @update:modelValue="(v) => form.cpf = mascaraCpf(v)"
-                            label="CPF"
-                            optional
+                    <label class="ed-field-group">
+                        <div class="flex items-center gap-2">
+                            <span class="ed-field-label ed-label-sm uppercase">
+                                CPF
+                            </span>
+                            <span class="ed-opt-tag ed-label-sm uppercase">
+                                OPCIONAL
+                            </span>
+                        </div>
+                        <input
+                            :value="mascaraCpf(form.cpf)"
+                            type="text"
                             placeholder="000.000.000-00"
+                            class="ed-input tabular-nums"
+                            @input="onCpfInput"
                         />
-                        <BaseField
+                    </label>
+
+                    <label class="ed-field-group">
+                        <div class="flex items-center gap-2">
+                            <span class="ed-field-label ed-label-sm uppercase">
+                                DATA DE NASCIMENTO
+                            </span>
+                            <span class="ed-opt-tag ed-label-sm uppercase">
+                                OPCIONAL
+                            </span>
+                        </div>
+                        <input
                             v-model="form.data_nascimento"
-                            label="Data de Nascimento"
                             type="date"
-                            optional
+                            class="ed-input tabular-nums"
                         />
-                    </div>
+                    </label>
+                </div>
+            </section>
 
-                    <!-- CEP + buscar -->
-                    <div class="flex flex-col gap-1.5">
-                        <div class="flex items-end gap-2">
-                            <div class="flex-1">
-                                <BaseField
-                                    :modelValue="mascaraCep(form.cep)"
-                                    @update:modelValue="(v) => { form.cep = mascaraCep(v); if (form.cep.length === 9) buscarCep(); }"
-                                    label="CEP"
-                                    optional
-                                    placeholder="00000-000"
-                                />
-                            </div>
-                            <button
-                                @click="buscarCep"
-                                type="button"
-                                class="px-4 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest bg-primary/10 border border-primary/20 text-primary hover:bg-primary/20 transition-all h-[42px]"
-                            >
-                                Buscar
-                            </button>
-                        </div>
-                    </div>
+            <!-- 02 / Endereço -->
+            <section class="flex flex-col gap-4">
+                <div class="ed-section-head">
+                    <h3 class="ed-label-md uppercase">02 / ENDEREÇO</h3>
+                </div>
 
-                    <!-- Endereço + Número -->
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        <div class="md:col-span-2">
-                            <BaseField
-                                v-model="form.endereco"
-                                label="Endereço"
-                                optional
-                                placeholder="Rua / Avenida..."
-                            />
+                <div class="flex flex-col sm:flex-row sm:items-end gap-2.5">
+                    <label class="ed-field-group flex-1">
+                        <div class="flex items-center gap-2">
+                            <span class="ed-field-label ed-label-sm uppercase">
+                                CEP
+                            </span>
+                            <span class="ed-opt-tag ed-label-sm uppercase">
+                                OPCIONAL
+                            </span>
                         </div>
-                        <BaseField
+                        <input
+                            :value="mascaraCep(form.cep)"
+                            type="text"
+                            placeholder="00000-000"
+                            class="ed-input tabular-nums"
+                            @input="onCepInput"
+                        />
+                    </label>
+
+                    <button
+                        type="button"
+                        class="ed-btn-secondary px-4 py-2 ed-label-sm uppercase h-[40px] shrink-0"
+                        @click="buscarCep"
+                    >
+                        Buscar
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <label class="ed-field-group md:col-span-2">
+                        <div class="flex items-center gap-2">
+                            <span class="ed-field-label ed-label-sm uppercase">
+                                ENDEREÇO
+                            </span>
+                            <span class="ed-opt-tag ed-label-sm uppercase">
+                                OPCIONAL
+                            </span>
+                        </div>
+                        <input
+                            v-model="form.endereco"
+                            type="text"
+                            placeholder="Rua / Avenida..."
+                            class="ed-input"
+                        />
+                    </label>
+
+                    <label class="ed-field-group">
+                        <div class="flex items-center gap-2">
+                            <span class="ed-field-label ed-label-sm uppercase">
+                                NÚMERO
+                            </span>
+                            <span class="ed-opt-tag ed-label-sm uppercase">
+                                OPCIONAL
+                            </span>
+                        </div>
+                        <input
                             v-model="form.numero"
-                            label="Número"
-                            optional
+                            type="text"
                             placeholder="Ex: 123"
+                            class="ed-input tabular-nums"
                         />
-                    </div>
+                    </label>
+                </div>
 
-                    <!-- Complemento + Bairro -->
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <BaseField
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <label class="ed-field-group">
+                        <div class="flex items-center gap-2">
+                            <span class="ed-field-label ed-label-sm uppercase">
+                                COMPLEMENTO
+                            </span>
+                            <span class="ed-opt-tag ed-label-sm uppercase">
+                                OPCIONAL
+                            </span>
+                        </div>
+                        <input
                             v-model="form.complemento"
-                            label="Complemento"
-                            optional
+                            type="text"
                             placeholder="Apto, Bloco, Casa..."
+                            class="ed-input"
                         />
-                        <BaseField
+                    </label>
+
+                    <label class="ed-field-group">
+                        <div class="flex items-center gap-2">
+                            <span class="ed-field-label ed-label-sm uppercase">
+                                BAIRRO
+                            </span>
+                            <span class="ed-opt-tag ed-label-sm uppercase">
+                                OPCIONAL
+                            </span>
+                        </div>
+                        <input
                             v-model="form.bairro"
-                            label="Bairro"
-                            optional
+                            type="text"
                             placeholder="Nome do bairro"
+                            class="ed-input"
                         />
-                    </div>
+                    </label>
+                </div>
 
-                    <!-- Cidade + Estado -->
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <BaseField
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <label class="ed-field-group">
+                        <div class="flex items-center gap-2">
+                            <span class="ed-field-label ed-label-sm uppercase">
+                                CIDADE
+                            </span>
+                            <span class="ed-opt-tag ed-label-sm uppercase">
+                                OPCIONAL
+                            </span>
+                        </div>
+                        <input
                             v-model="form.cidade"
-                            label="Cidade"
-                            optional
+                            type="text"
                             placeholder="Nome da cidade"
+                            class="ed-input"
                         />
-                        <BaseField
+                    </label>
+
+                    <label class="ed-field-group">
+                        <div class="flex items-center gap-2">
+                            <span class="ed-field-label ed-label-sm uppercase">
+                                ESTADO (UF)
+                            </span>
+                            <span class="ed-opt-tag ed-label-sm uppercase">
+                                OPCIONAL
+                            </span>
+                        </div>
+                        <input
                             v-model="form.estado"
-                            label="Estado (UF)"
-                            optional
+                            type="text"
                             placeholder="Ex: SP"
+                            class="ed-input"
                         />
-                    </div>
+                    </label>
+                </div>
+            </section>
 
-                    <!-- Erro -->
-                    <div
-                        v-if="error"
-                        class="text-[10px] font-bold text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-4 py-2"
-                    >
-                        {{ error }}
-                    </div>
-
-                    <!-- Sucesso -->
-                    <div
-                        v-if="successMsg"
-                        class="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 rounded-lg px-4 py-2 text-center"
-                    >
-                        {{ successMsg }}
-                    </div>
-                </template>
+            <div v-if="error" class="ed-alert-error ed-label-sm">
+                {{ error }}
             </div>
 
-            <div class="ds-modal-footer">
+            <div
+                v-if="successMsg"
+                class="ed-alert-success ed-label-sm text-center"
+            >
+                {{ successMsg }}
+            </div>
+        </template>
+
+        <template #footer>
+            <div class="flex items-center justify-end gap-2.5 w-full">
                 <button
-                    @click="emit('update:modelValue', false)"
-                    class="ds-btn-cancel"
+                    type="button"
+                    class="ed-btn-secondary px-4 py-2"
                     :disabled="saving"
+                    @click="emit('update:modelValue', false)"
                 >
                     Cancelar
                 </button>
                 <button
+                    type="button"
+                    class="ed-btn-primary px-5 py-2 inline-flex items-center gap-2"
+                    :disabled="saving || loadingDados"
                     @click="handleSave"
-                    :disabled="saving"
-                    class="ds-btn-save"
                 >
-                    <div
-                        v-if="saving"
-                        class="w-3 h-3 border-2 border-white/30 border-t-white rounded-full animate-spin"
-                    />
-                    <span>{{ editando ? 'Salvar Docente' : 'Cadastrar Docente' }}</span>
+                    <div v-if="saving" class="ed-btn-spinner" />
+                    <span>
+                        {{ editando ? "Salvar Docente" : "Cadastrar Docente" }}
+                    </span>
                 </button>
             </div>
-        </div>
-    </div>
+        </template>
+    </EdModal>
 </template>
 
 <style scoped>
-.custom-scrollbar::-webkit-scrollbar { width: 4px; }
-.custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(139, 92, 246, 0.12); border-radius: 4px; }
+.ed-section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--ed-outline-variant);
+    color: var(--ed-secondary);
+}
+
+.ed-field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.ed-field-label {
+    color: var(--ed-on-surface-variant);
+}
+
+.ed-opt-tag {
+    padding: 1px 6px;
+    border-radius: 2px;
+    border: 1px solid var(--ed-outline-variant);
+    background-color: var(--ed-surface-low);
+    color: var(--ed-on-surface-variant);
+    font-size: 10px;
+}
+
+.ed-input {
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 4px;
+    border: 1px solid var(--ed-outline-variant) !important;
+    background-color: var(--ed-surface-lowest) !important;
+    color: var(--ed-on-surface) !important;
+    font-family: var(--ed-font-body);
+    font-size: 14px;
+    line-height: 20px;
+}
+
+.ed-input:focus {
+    border-color: var(--ed-border-strong) !important;
+    outline: none !important;
+}
+
+.ed-alert-error {
+    padding: 10px 12px;
+    border-radius: 4px;
+    border: 1px solid var(--ed-error);
+    background-color: var(--ed-error-container);
+    color: var(--ed-on-error-container);
+}
+
+.ed-alert-success {
+    padding: 10px 12px;
+    border-radius: 4px;
+    border: 1px solid var(--ed-success);
+    background-color: var(--ed-success-container);
+    color: var(--ed-on-success-container);
+}
+
+.ed-btn-spinner {
+    width: 14px;
+    height: 14px;
+    border-radius: 9999px;
+    border: 2px solid var(--ed-outline-variant);
+    border-top-color: var(--ed-on-primary);
+    animation: edSpin 0.8s linear infinite;
+}
+
+@keyframes edSpin {
+    to {
+        transform: rotate(360deg);
+    }
+}
 </style>

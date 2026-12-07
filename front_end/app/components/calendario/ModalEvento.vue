@@ -1,134 +1,6 @@
-<template>
-    <div
-        v-if="modelValue"
-        class="ds-modal-overlay"
-        @click.self="$emit('update:modelValue', false)"
-    >
-        <div class="ds-modal-panel max-w-md">
-            <!-- Accent top bar -->
-            <div class="ds-modal-accent-bar" />
-
-            <!-- Header -->
-            <div class="ds-modal-header">
-                <div class="ds-modal-header-icon text-primary">
-                    <Icon name="ph:calendar-bold" class="w-5 h-5" />
-                </div>
-                <div class="flex flex-col gap-0.5 flex-1">
-                    <h3 class="ds-modal-title">
-                        {{ isEdit ? "Editar" : "Novo" }} Evento Acadêmico
-                    </h3>
-                    <p class="ds-modal-subtitle">Cronograma e Marcos Escolares</p>
-                </div>
-                <button
-                    @click="$emit('update:modelValue', false)"
-                    class="ds-modal-close-btn"
-                >
-                    &times;
-                </button>
-            </div>
-
-            <!-- Content -->
-            <div class="p-6 flex flex-col gap-5">
-                <!-- Event Name -->
-                <BaseField
-                    v-model="formEvento.nome_evento"
-                    label="Nome do Evento"
-                    required
-                    placeholder="Ex: Reunião de Pais, Workshop de Tecnologia..."
-                />
-
-                <!-- Dates and Scale -->
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <BaseField
-                        v-model="formEvento.data_inicio"
-                        label="Data de Início"
-                        type="date"
-                        required
-                    />
-                    <BaseField
-                        v-model="formEvento.duracao"
-                        label="Duração (Dias)"
-                        type="number"
-                        required
-                        :min="1"
-                    />
-                </div>
-
-                <!-- Previsto / Outcome -->
-                <div
-                    class="p-3 bg-div-15 rounded-xl border border-divider flex justify-between items-center"
-                >
-                    <span
-                        class="text-[9px] font-black text-secondary/60 uppercase tracking-widest"
-                        >Término Previsto</span
-                    >
-                    <span class="text-xs font-mono font-bold text-primary">{{
-                        formatDataFim
-                    }}</span>
-                </div>
-
-                <!-- Flags -->
-                <div
-                    class="flex flex-col gap-3 p-4 bg-div-15 rounded-xl border border-divider"
-                >
-                    <div class="flex items-center justify-between">
-                        <div class="flex flex-col gap-0.5">
-                            <span class="text-xs font-bold text-text"
-                                >Sobrepor Calendário?</span
-                            >
-                            <span
-                                class="text-[9px] text-secondary/60 font-medium tracking-tight"
-                                >Cancela as aulas normais nestes dias</span
-                            >
-                        </div>
-                        <label
-                            class="relative inline-flex items-center cursor-pointer"
-                        >
-                            <input
-                                type="checkbox"
-                                v-model="formEvento.sobrescrever_calendario"
-                                class="accent-primary"
-                            />
-                        </label>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Footer -->
-            <div class="ds-modal-footer">
-                <button
-                    @click="$emit('update:modelValue', false)"
-                    class="ds-btn-cancel"
-                >
-                    Cancelar
-                </button>
-                <button
-                    @click="handleSave"
-                    :disabled="
-                        loading ||
-                        !formEvento.nome_evento.trim() ||
-                        !formEvento.data_inicio
-                    "
-                    class="ds-btn-save"
-                >
-                    <div
-                        v-if="loading"
-                        class="w-3 h-3 border-2 border-white/30 border-t-white rounded-full animate-spin"
-                    ></div>
-                    <span>{{
-                        loading
-                            ? "Salvando..."
-                            : isEdit
-                              ? "Atualizar Evento"
-                              : "Criar Evento"
-                    }}</span>
-                </button>
-            </div>
-        </div>
-    </div>
-</template>
-
 <script setup lang="ts">
+import { computed, reactive, ref, watch } from "vue";
+
 const props = defineProps<{
     modelValue: boolean;
     isEdit?: boolean;
@@ -164,7 +36,7 @@ const calculatedDataFim = computed(() => {
 });
 
 const formatDataFim = computed(() => {
-    if (!calculatedDataFim.value) return "-";
+    if (!calculatedDataFim.value) return "—";
     return calculatedDataFim.value.split("-").reverse().join("/");
 });
 
@@ -173,7 +45,8 @@ watch(
     (val) => {
         if (val) {
             if (props.initialData) {
-                formEvento.id = props.eventoId || props.initialData.id;
+                formEvento.id =
+                    props.eventoId || props.initialData.id || null;
                 formEvento.nome_evento = props.initialData.nome_evento || "";
                 formEvento.data_inicio =
                     props.initialData.data_inicio?.slice(0, 10) || "";
@@ -235,9 +108,227 @@ async function handleSave() {
 }
 </script>
 
+<template>
+    <EdModal
+        :modelValue="modelValue"
+        :title="isEdit ? 'Editar Evento Acadêmico' : 'Novo Evento Acadêmico'"
+        eyebrow="CALENDÁRIO ACADÊMICO • EVENTOS"
+        subtitle="Cronograma e marcos escolares"
+        size="md"
+        closeButtonClass="ds-modal-close-btn"
+        @update:modelValue="emit('update:modelValue', $event)"
+    >
+        <!-- 01 / Identificação e Período -->
+        <section class="flex flex-col gap-4">
+            <div class="ed-section-head">
+                <h3 class="ed-label-md uppercase">
+                    01 / IDENTIFICAÇÃO E PERÍODO
+                </h3>
+            </div>
+
+            <label class="ed-field-group">
+                <span class="ed-field-label ed-label-sm uppercase">
+                    NOME DO EVENTO *
+                </span>
+                <input
+                    v-model="formEvento.nome_evento"
+                    type="text"
+                    placeholder="Ex: Reunião de Pais, Workshop de Tecnologia..."
+                    class="ed-input"
+                />
+            </label>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <label class="ed-field-group">
+                    <span class="ed-field-label ed-label-sm uppercase">
+                        DATA DE INÍCIO *
+                    </span>
+                    <input
+                        v-model="formEvento.data_inicio"
+                        type="date"
+                        class="ed-input tabular-nums"
+                    />
+                </label>
+                <label class="ed-field-group">
+                    <span class="ed-field-label ed-label-sm uppercase">
+                        DURAÇÃO (DIAS) *
+                    </span>
+                    <input
+                        v-model="formEvento.duracao"
+                        type="number"
+                        min="1"
+                        class="ed-input tabular-nums"
+                    />
+                </label>
+            </div>
+
+            <div class="ed-preview-box">
+                <span
+                    class="ed-label-sm uppercase"
+                    style="color: var(--ed-on-surface-variant)"
+                >
+                    TÉRMINO PREVISTO
+                </span>
+                <span
+                    class="ed-label-md uppercase tabular-nums font-semibold"
+                    style="color: var(--ed-secondary)"
+                >
+                    {{ formatDataFim }}
+                </span>
+            </div>
+        </section>
+
+        <!-- 02 / Comportamento no Calendário -->
+        <section class="flex flex-col gap-3">
+            <div class="ed-section-head">
+                <h3 class="ed-label-md uppercase">
+                    02 / IMPACTO NA GRADE DE AULAS
+                </h3>
+            </div>
+
+            <label class="ed-check-row">
+                <div class="flex flex-col gap-0.5 min-w-0">
+                    <span class="text-xs font-semibold">
+                        Sobrepor Calendário?
+                    </span>
+                    <span
+                        class="text-[11px]"
+                        style="color: var(--ed-on-surface-variant)"
+                    >
+                        Cancela as aulas normais nestes dias
+                    </span>
+                </div>
+                <input
+                    v-model="formEvento.sobrescrever_calendario"
+                    type="checkbox"
+                    class="ed-checkbox-native"
+                />
+            </label>
+        </section>
+
+        <template #footer>
+            <div class="flex items-center justify-end gap-2.5 w-full">
+                <button
+                    type="button"
+                    class="ed-btn-secondary px-4 py-2"
+                    :disabled="loading"
+                    @click="emit('update:modelValue', false)"
+                >
+                    Cancelar
+                </button>
+                <button
+                    type="button"
+                    class="ed-btn-primary px-5 py-2 inline-flex items-center gap-2"
+                    :disabled="
+                        loading ||
+                        !formEvento.nome_evento.trim() ||
+                        !formEvento.data_inicio
+                    "
+                    @click="handleSave"
+                >
+                    <span v-if="loading" class="ed-btn-spinner" />
+                    <span>
+                        {{
+                            loading
+                                ? "Salvando..."
+                                : isEdit
+                                  ? "Atualizar Evento"
+                                  : "Criar Evento"
+                        }}
+                    </span>
+                </button>
+            </div>
+        </template>
+    </EdModal>
+</template>
+
 <style scoped>
-.ds-modal-panel {
+.ed-section-head {
     display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--ed-outline-variant);
+    color: var(--ed-secondary);
+}
+
+.ed-field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.ed-field-label {
+    color: var(--ed-on-surface-variant);
+}
+
+.ed-input {
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 4px;
+    border: 1px solid var(--ed-outline-variant) !important;
+    background-color: var(--ed-surface-lowest) !important;
+    color: var(--ed-on-surface) !important;
+    font-family: var(--ed-font-body);
+    font-size: 14px;
+    line-height: 20px;
+}
+
+.ed-input:focus {
+    border-color: var(--ed-border-strong) !important;
+    outline: none !important;
+}
+
+.ed-preview-box {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 14px;
+    border-radius: 4px;
+    border: 1px solid var(--ed-outline-variant);
+    background-color: var(--ed-surface-low);
+}
+
+.ed-check-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 4px;
+    border: 1px solid var(--ed-outline-variant);
+    background-color: var(--ed-surface-low);
+    color: var(--ed-on-surface);
+    cursor: pointer;
+    transition: border-color 100ms ease-out;
+}
+
+.ed-check-row:hover {
+    border-color: var(--ed-on-surface);
+}
+
+.ed-checkbox-native {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--ed-secondary);
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.ed-btn-spinner {
+    width: 14px;
+    height: 14px;
+    border-radius: 9999px;
+    border: 2px solid color-mix(in srgb, currentColor 30%, transparent);
+    border-top-color: currentColor;
+    animation: edEventoSpin 0.8s linear infinite;
+}
+
+@keyframes edEventoSpin {
+    to {
+        transform: rotate(360deg);
+    }
 }
 </style>
-

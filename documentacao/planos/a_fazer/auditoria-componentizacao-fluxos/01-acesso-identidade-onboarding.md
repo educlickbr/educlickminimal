@@ -2,14 +2,14 @@
 
 ## Acesso, identidade e onboarding
 
-**Data da auditoria:** 2026-11-30  
-**Status:** inventário e análise concluídos; nenhuma implementação autorizada  
+**Data da auditoria:** 2026-11-30; atualização local em 2026-12-04
+**Status:** inventário concluído; primeiro bloco de autenticação pública implementado localmente; aplicação remota e validação real pendentes
 **Escopo:** páginas de acesso, identidade, recuperação, onboarding público, entrada da aplicação e página de mensagem  
 **Contrato usado:** páginas orquestram; componentes renderizam; composables concentram estado, dados, validações e regras; BFFs mediam; RPCs persistem.
 
 ## 1. Limites desta rodada
 
-Esta rodada foi somente de leitura e análise. Não houve alteração de código-fonte, migration, execução contra o banco, commit ou push.
+O inventário original foi somente de leitura e análise. A atualização de 2026-12-04 implementa localmente o primeiro bloco (`cadastro`, `recuperar_senha` e `trocar_senha`), cria uma migration local e adiciona smoke E2E; não houve execução SQL remota de escrita, commit ou push.
 
 O lote inclui:
 
@@ -144,7 +144,7 @@ Pontos de atenção:
 | `auth/cadastro.vue` | `useSupabaseClient().auth.signUp`; `$fetch('/api/auth/cadastro')`; `useTemaEntidade` | manter signup, metadados `nome/sobrenome`, entidade por domínio/URL, `id_user`, `id_entidade`, mensagem e retorno ao login |
 | `auth/recuperar_senha.vue` | `useSupabaseClient().auth.resetPasswordForEmail` | manter `redirectTo = origin + /auth/trocar_senha` e mensagem de confirmação |
 | `auth/trocar_senha.vue` | `getSession`, `exchangeCodeForSession`, `onAuthStateChange`, `updateUser` | manter fluxo PKCE, código de uso único, evento `PASSWORD_RECOVERY`, bloqueio sem sessão e retorno via `/mensagem` |
-| `cadastro-docente/[token].vue` | `$fetch` para ViaCEP e `/api/public/completar-cadastro-docente`; `auth.signUp` | manter token, respostas, signup e valor enviado no campo `id_user_expandido` até reconciliação formal do contrato |
+| `cadastro-docente/[token].vue` | `useDocenteOnboarding`; a página apenas orquestra o formulário | manter token, respostas e signup; o BFF deriva a identidade da sessão e a RPC valida `auth.uid()` |
 | `index.vue` | indiretamente `GET /api/entidade/dominio` via tema e `GET /api/me` via `store.initSession()`; `store.logout()` em caso de gate | preservar resolução do host, gate, `rota_inicial`, landing pública e fallback de tema |
 | `mensagem.vue` | sem chamada de dados; lê estado transitório do Pinia | preservar mensagens escritas por recuperação/troca de senha e suas ações |
 
@@ -166,14 +166,14 @@ Os fluxos dependem dos seguintes contratos existentes:
 | enviar código | `/api/auth/enviar-codigo` | `aca_gerar_codigo_verificacao` |
 | validar código | `/api/auth/criar-conta` | `aca_verificar_codigo` |
 | vincular conta | `/api/auth/vincular-conta` | `aca_find_or_create_user_expandido`, `aca_vincular_auth_user`, `aca_atribuir_papel_auth` e leituras auxiliares atuais |
-| cadastro público | `/api/auth/cadastro` | `nxt_upsert_user_expandido` |
+| cadastro público | `/api/auth/cadastro` | `auth_onboard_self_identity` (INVOKER) + `auth_onboard_self_entity(text)` (exceção DEFINER estreita) |
 | cadastro docente por convite | `/api/public/completar-cadastro-docente` | `aca_completar_cadastro_docente` |
 | branding público | `/api/entidade/dominio` | resolvers públicos ou autenticados de entidade por domínio/ID |
 | sessão/gate | `/api/me` via `useAppStore.initSession()` | `nxt_get_user_session_v2`, `app_resolver_entidade_por_dominio_auth`, `app_get_minha_sessao` e `hash_app` |
 
 O BFF `auth/vincular-conta.post.ts` ainda faz leituras diretas em `user_papeis`, `user_expandido`, `aca_docente` e `aca_matricula`. O guia de BFF admite uma exceção para onboarding público, mas essa exceção torna a extração sensível: o composable não deve absorver esse acesso nem duplicar essa lógica no navegador.
 
-Há um ponto de reconciliação obrigatório antes de qualquer refatoração de onboarding: `cadastro-docente/[token].vue` envia o `authData.user.id` no campo `id_user_expandido`, enquanto o BFF repassa esse campo como `p_id_user_expandido`. O nome do campo e seu valor precisam ser confirmados contra o contrato remoto antes de renomear, tipar ou mover a chamada. Não foi feita nenhuma alteração neste lote.
+Na revisão de 2026-12-07, o ponto foi resolvido localmente sem quebrar a assinatura remota: o navegador não envia mais `id_user_expandido`; o BFF exige sessão e repassa apenas `auth.uid()` como argumento legado. A RPC valida o convite, o email da sessão e deriva o vínculo no servidor. A migration local ainda precisa ser aplicada e validada no remoto.
 
 ## 6. Lógica de negócio e estado acoplados à UI
 
@@ -196,22 +196,38 @@ O fluxo de onboarding inline é uma máquina de estados própria (`onboarding`, 
 
 ### 6.2 `auth/cadastro.vue` — P0
 
+Atualização de 2026-12-04: a página deixou de provisionar identidade/entidade
+e agora chama `usePublicSignup`. O Auth cria a conta; após existir sessão, o
+BFF deriva o usuário autenticado, resolve o domínio e chama as duas RPCs novas.
+O fluxo de confirmação de e-mail conclui o onboarding no primeiro login.
+
 Além da UI, a página decide:
 
 - regras de preenchimento e senha;
 - signup Auth;
-- entidade final por branding ou query string;
-- payload do BFF de cadastro;
+- branding público e tema;
+- mensagens de sucesso/erro;
+- timing do redirecionamento;
 - mensagens de sucesso/erro;
 - timing do redirecionamento.
 
-O ponto mais sensível é que a página recebe a entidade do resolver público e a repassa para provisionamento. Essa relação não pode ser escondida ou alterada durante a extração.
+O ID de entidade e o payload de provisionamento não são mais autoridade da
+página. O ponto sensível restante é a exceção autenticada de vínculo inicial,
+registrada na migration `20261204100000_auth_self_onboarding.sql`.
 
 ### 6.3 `auth/recuperar_senha.vue` — P1
+
+Atualização de 2026-12-04: a chamada Auth e a montagem do `redirectTo` foram
+movidas para `usePasswordRecovery`; a página permanece responsável pela
+mensagem transitória e pela navegação.
 
 É um fluxo menor, mas possui uma integração crítica: monta o `redirectTo` usado pelo Supabase Auth. A página também decide a mensagem transitória e a rota de retorno. O candidato natural é um composable de recuperação, desde que preserve a URL absoluta, o caminho de troca e os estados de erro.
 
 ### 6.4 `auth/trocar_senha.vue` — P0
+
+Atualização de 2026-12-04: `usePasswordRecovery` agora concentra validação,
+troca PKCE, listener de sessão e `updateUser`; a página apenas orquestra os
+estados visuais e o retorno para `/mensagem`.
 
 O estado de sessão de recuperação já foi explicitado na página:
 
@@ -316,7 +332,8 @@ A prioridade abaixo indica ordem de extração e risco de regressão, não autor
 
 ## 9. Fronteiras de extração propostas
 
-As propostas abaixo são fronteiras de implementação, não mudanças autorizadas nesta rodada.
+As propostas abaixo são fronteiras de implementação. O estado de cada item é
+indicado na atualização de 2026-12-04; o restante continua pendente.
 
 ### 9.1 Núcleo de identidade e senha
 
@@ -326,6 +343,10 @@ Evoluir `useAuth.ts` ou criar composables de domínio sob `composables/auth/`, m
 - `useAuthSession`: login por senha, signup Auth, sessão e destino pós-login;
 - `usePasswordRecovery`: solicitar link, trocar código por sessão, escutar recuperação e atualizar senha;
 - `useAccountOnboarding`: verificar e-mail, enviar código, validar código, signup do pré-cadastrado e vincular conta.
+
+Implementado parcialmente: `usePublicSignup` concentra o cadastro público e
+`usePasswordRecovery` concentra recuperação/troca de senha. Login normal,
+onboarding pré-cadastrado e onboarding docente continuam pendentes.
 
 Esses composables podem chamar BFFs e Auth, mas não devem conhecer elementos HTML, classes CSS ou componentes. Devem devolver estado reativo, erros normalizados e ações.
 
@@ -462,6 +483,12 @@ Essa ordem reduz o risco de misturar uma refatoração visual com mudanças de i
 
 ## 12. Decisão do lote
 
-O Lote 1 está **inventariado e analisado**, mas **não está pronto para implementação automática**. A próxima aprovação deve escolher a primeira fronteira de extração — recomendação: `usePasswordRecovery` e login normal, mantendo onboarding pré-cadastrado separado — e confirmar os contratos de identidade antes de mover qualquer chamada.
+O inventário do Lote 1 está concluído. O primeiro bloco de autenticação pública
+(`/auth/cadastro`, `/auth/recuperar_senha` e `/auth/trocar_senha`) tem
+implementação local, migration local e smoke E2E aprovados; ainda depende de
+aplicação/conferência remota e validação manual com link/conta de teste.
+
+Login normal, onboarding pré-cadastrado, cadastro docente, entrada pública e
+componentes visuais compartilhados permanecem pendentes deste plano.
 
 Não há proposta de remoção destrutiva. Nenhum endpoint, componente, composable, RPC ou fluxo deve ser apagado como resultado desta auditoria.

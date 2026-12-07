@@ -1,24 +1,18 @@
-import { serverSupabaseClient } from '#supabase/server'
+import { requireAuthenticatedEntity } from '../../utils/authenticatedEntity'
 
 export default defineEventHandler(async (event) => {
-  const client = await serverSupabaseClient(event)
   const query = getQuery(event)
+  const requestedId = typeof query.id_entidade === 'string' ? query.id_entidade : null
+  const { client, idEntidade } = await requireAuthenticatedEntity(event, requestedId)
 
-  const id_entidade = typeof query.id_entidade === 'string' ? query.id_entidade : undefined
+  const { data, error } = await (client.rpc as any)(
+    'com_get_config_gateway_admin',
+    { p_id_entidade: idEntidade },
+  )
 
-  if (!id_entidade) {
-    throw createError({ statusCode: 400, message: 'id_entidade é obrigatório' })
-  }
-
-  const { data, error } = await client
-    .from('com_config_gateway')
-    .select('*')
-    .eq('id_entidade', id_entidade)
-    .single() as any
-
-  if (error && error.code !== 'PGRST116') { // PGRST116 = not found (ok, ainda não configurado)
+  if (error) {
     throw createError({ statusCode: 500, message: error.message })
   }
 
-  return { success: true, data: data || null }
+  return data || { success: true, data: null }
 })

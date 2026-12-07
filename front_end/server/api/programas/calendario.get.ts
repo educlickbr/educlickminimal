@@ -15,7 +15,7 @@ export default defineEventHandler(async (event) => {
   }
 
   try {
-    const { data, error } = await client.rpc('aca_get_calendario_programa', {
+    const { data, error } = await client.rpc('aca_get_calendario_programa_auth', {
       p_id_programa: id_programa,
       p_id_entidade: idEntidade
     }as any)

@@ -1,26 +1,3 @@
-<template>
-    <div class="flex items-center gap-1">
-        <button
-            class="visao-btn"
-            :class="{ 'visao-btn--on': ctx.visaoCentral.value === 'menu' }"
-            @click="ctx.visaoCentral.value = 'menu'"
-            title="Ver como árvore por escopo"
-        >
-            <Icon name="ph:tree-structure-bold" class="w-3 h-3" />
-            Menu
-        </button>
-        <button
-            class="visao-btn"
-            :class="{ 'visao-btn--on': ctx.visaoCentral.value === 'resumo' }"
-            @click="ctx.visaoCentral.value = 'resumo'"
-            title="Ver como lista de conteúdos"
-        >
-            <Icon name="ph:squares-four-bold" class="w-3 h-3" />
-            Resumo
-        </button>
-    </div>
-</template>
-
 <script setup lang="ts">
 import { useMinhasAtividades } from "~/composables/programacao_atividades/useMinhasAtividades";
 
@@ -29,12 +6,67 @@ defineProps<{
 }>();
 </script>
 
+<template>
+    <div class="ed-visao-group" role="group" aria-label="Modo de visualização">
+        <button
+            type="button"
+            class="ed-visao-btn ed-label-sm uppercase"
+            :class="{ 'ed-visao-btn--on': ctx.visaoCentral.value === 'menu' }"
+            title="Ver como árvore por escopo"
+            @click="ctx.visaoCentral.value = 'menu'"
+        >
+            <Icon name="ph:tree-structure-bold" class="w-3.5 h-3.5" />
+            <span>Menu</span>
+        </button>
+        <button
+            type="button"
+            class="ed-visao-btn ed-label-sm uppercase"
+            :class="{ 'ed-visao-btn--on': ctx.visaoCentral.value === 'resumo' }"
+            title="Ver como lista de conteúdos"
+            @click="ctx.visaoCentral.value = 'resumo'"
+        >
+            <Icon name="ph:squares-four-bold" class="w-3.5 h-3.5" />
+            <span>Resumo</span>
+        </button>
+    </div>
+</template>
+
 <style scoped>
-.visao-btn {
-    display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px;
-    border-radius: 6px; border: 1px solid var(--color-divider); background: var(--color-secondary-surface);
-    color: var(--color-secondary); font-size: 9px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.05em; cursor: pointer; transition: all 0.15s; white-space: nowrap;
+.ed-visao-group {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px;
+    border-radius: 4px;
+    border: 1px solid var(--ed-outline-variant);
+    background-color: var(--ed-surface-low);
+    gap: 2px;
 }
-.visao-btn:hover { color: var(--color-primary); border-color: rgba(139,92,246,0.35); background: var(--color-secondary-surface-hover); }
-.visao-btn--on { background: rgba(139,92,246,0.12); color: var(--color-primary); border-color: rgba(139,92,246,0.25); }
+
+.ed-visao-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 2px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--ed-on-surface-variant);
+    cursor: pointer;
+    transition:
+        color 120ms ease-out,
+        background-color 120ms ease-out,
+        border-color 120ms ease-out;
+    white-space: nowrap;
+}
+
+.ed-visao-btn:hover {
+    color: var(--ed-on-surface);
+    background-color: var(--ed-surface-container);
+}
+
+.ed-visao-btn--on {
+    background-color: var(--ed-secondary-container);
+    color: var(--ed-on-secondary-container);
+    border-color: var(--ed-secondary);
+}
 </style>

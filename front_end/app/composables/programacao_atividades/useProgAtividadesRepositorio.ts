@@ -50,6 +50,12 @@ export function useProgAtividadesRepositorio(deps: {
   };
 }) {
   const store = useAppStore();
+
+  async function carregarAvaliacao(idConteudo: string, idEntidade?: string | null) {
+    return (await $fetch("/api/programacao_atividades/avaliacao", {
+      params: { id_conteudo: idConteudo, id_entidade: idEntidade || undefined },
+    })) as any;
+  }
   const visao = ref<"conteudos" | "blocos">("conteudos");
 
   // ── Conteúdos ──────────────────────────────────────
@@ -200,7 +206,7 @@ export function useProgAtividadesRepositorio(deps: {
     try {
       const id_entidade = await deps.garantirEntidade();
       const res = (await $fetch("/api/programacao_atividades/conteudos", {
-        method: "POST", body: { ...formData, id_entidade, usuario_id: store.user_expandido_id },
+        method: "POST", body: { ...formData, id_entidade },
       })) as any;
 
       if (res?.success) {
@@ -217,7 +223,6 @@ export function useProgAtividadesRepositorio(deps: {
               descricao: formData.descricao || null,
               ordem_perguntas: formData.ordem_perguntas || "fixa",
               perguntas: formData.perguntas,
-              usuario_id: store.user_expandido_id,
             },
           }).catch((e: any) => {
             deps.toast.showToast("Conteúdo salvo, mas erro ao salvar perguntas: " + (e?.message || ""), { type: "error" });
@@ -263,7 +268,7 @@ export function useProgAtividadesRepositorio(deps: {
     if (!formData.titulo.trim()) return false;
     try {
       const id_entidade = await deps.garantirEntidade();
-      const res = (await $fetch("/api/programacao_atividades/blocos", { method: "POST", body: { ...formData, id_entidade, usuario_id: store.user_expandido_id } })) as any;
+      const res = (await $fetch("/api/programacao_atividades/blocos", { method: "POST", body: { ...formData, id_entidade } })) as any;
       if (res?.success) {
         deps.toast.showToast(formData.id ? "Bloco atualizado!" : "Bloco criado!", { type: "success" });
         showModalBloco.value = false;
@@ -304,6 +309,7 @@ export function useProgAtividadesRepositorio(deps: {
   }
 
   return {
+    getEntidadeAtivaId: deps.getEntidadeAtivaId,
     visao, alternarVisao,
     conteudos, loadingConteudos,
     busca, filtroTipo, filtroMeus,
@@ -314,7 +320,7 @@ export function useProgAtividadesRepositorio(deps: {
     showModalBloco, isEditBloco, editBlocoData,
     showConfirmDelete, deleteTargetId, deleteTargetType, isDeleting,
     blocosDisponiveis, blocosSelecionados, modalAbaAtiva,
-    fetchConteudos, fetchBlocos, fetchBlocosDisponiveis,
+    fetchConteudos, fetchBlocos, fetchBlocosDisponiveis, carregarAvaliacao,
     openNovoConteudo, openEditarConteudo, handleSaveConteudo,
     openNovoBloco, openEditarBloco, handleSaveBloco,
     confirmDelete, handleDelete,

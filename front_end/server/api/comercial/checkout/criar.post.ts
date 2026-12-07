@@ -1,4 +1,5 @@
 import { serverSupabaseClient, serverSupabaseUser } from "#supabase/server"
+import { resolvePublicCatalogEntity } from "../../../utils/publicCatalogEntity"
 
 export default defineEventHandler(async (event) => {
   const client = await serverSupabaseClient(event)
@@ -15,48 +16,50 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 401, message: "Usuário não autenticado" })
   }
 
-  const { data: ofertaRow, error: errOferta } = await client
-    .from("com_oferta")
-    .select("id, slug, nome_curto, valor_centavos, tipo_pagamento, disponivel_ate, com_produto!inner(nome_produto, id_programa, aca_programa!inner(descricao, id_entidade))")
-    .eq("id", id_oferta)
-    .single() as any
+  const id_entidade = await resolvePublicCatalogEntity(event)
 
-  if (errOferta || !ofertaRow) {
+  const { data: ofertaData, error: ofertaError } = await (client.rpc as any)(
+    "com_get_oferta_publica_por_id",
+    { p_id_oferta: id_oferta, p_id_entidade: id_entidade },
+  )
+  const ofertaRow = (ofertaData as any)?.oferta
+  if (ofertaError || !(ofertaData as any)?.success || !ofertaRow) {
     throw createError({ statusCode: 404, message: "Oferta não encontrada" })
   }
 
-  const id_entidade = ofertaRow.com_produto?.aca_programa?.id_entidade
-  if (!id_entidade) {
-    throw createError({ statusCode: 400, message: "Entidade não encontrada" })
+  const { data: sessionData, error: sessionError } = await (client.rpc as any)(
+    "nxt_get_user_session_v2",
+    { p_auth_id: user.id },
+  )
+  const userExpandidoId = String((sessionData as any)?.usuario?.id || "").trim()
+  const userExpandidoEmail = String((sessionData as any)?.usuario?.email || "").trim()
+  if (sessionError || !userExpandidoId) {
+    throw createError({ statusCode: 403, message: "Identidade user_expandido não encontrada para esta sessão" })
   }
 
-  const { data: userEx, error: errUser } = await client
-    .from("user_expandido")
-    .select("id, nome_completo, email")
-    .eq("id_user", user.id)
-    .maybeSingle() as any
-
-  if (errUser) throw createError({ statusCode: 500, message: errUser.message })
-  if (!userEx) throw createError({ statusCode: 404, message: "Usuário não encontrado" })
+  const { data: rpcData, error: rpcErr } = await (client.rpc as any)("com_checkout_criar_pedido", {
+      p_id_entidade: id_entidade, p_id_oferta: id_oferta,
+      p_id_usuario: userExpandidoId, p_id_inscricao: null,
+  } as any)
+  if (rpcErr || !(rpcData as any)?.success) {
+    throw createError({ statusCode: 500, message: rpcErr?.message || (rpcData as any)?.message || "Erro ao criar pedido" })
+  }
 
   if (ofertaRow.valor_centavos <= 0) {
-    const { data: rpcData, error: rpcErr } = await client.rpc("com_criar_pedido", {
-      p_id_entidade: id_entidade, p_id_oferta: id_oferta,
-      p_id_usuario: userEx.id, p_id_inscricao: null, p_usuario_id: userEx.id,
-    } as any)
-    if (rpcErr) throw createError({ statusCode: 500, message: rpcErr.message })
-
     // Criar matrícula acadêmica (fluxo grátis)
-    const id_programa = (ofertaRow.com_produto as any)?.id_programa
+    const id_programa = ofertaRow.programa_id
     if (id_programa) {
       const pedidoId = (rpcData as any)?.id
-      await client.rpc("aca_criar_matricula", {
+      const { error: matriculaErr } = await client.rpc("aca_criar_matricula", {
         p_id_entidade: id_entidade,
         p_id_programa: id_programa,
-        p_id_usuario: userEx.id,
+        p_id_usuario: userExpandidoId,
         p_id_pedido: pedidoId || null,
-        p_usuario_id: userEx.id,
+        p_usuario_id: userExpandidoId,
       } as any)
+      if (matriculaErr) {
+        throw createError({ statusCode: 500, message: matriculaErr.message })
+      }
     }
 
     return { ...((rpcData as any) || {}), redirect: null }
@@ -66,27 +69,20 @@ export default defineEventHandler(async (event) => {
   const proto = getRequestProtocol(event)
   const host = getRequestHost(event)
 
-  const { data: configRow } = await client
-    .from("com_config_gateway")
-    .select("stripe_account_id")
-    .eq("id_entidade", id_entidade)
-    .maybeSingle() as any
-
-  const { data: pedidoRow, error: pedidoErr } = await client
-    .from("com_pedido")
-    .insert({
-      id_entidade, id_oferta, id_usuario: userEx.id,
-      status: "pendente", valor_pago_centavos: ofertaRow.valor_centavos,
-      criado_por: userEx.id, modificado_por: userEx.id,
-    } as any)
-    .select().single() as any
-
-  if (pedidoErr) throw createError({ statusCode: 500, message: pedidoErr.message })
+  const { data: configData, error: configError } = await (client.rpc as any)(
+    "com_checkout_obter_gateway",
+    { p_id_entidade: id_entidade, p_id_oferta: id_oferta },
+  )
+  if (configError) {
+    throw createError({ statusCode: 500, message: configError.message })
+  }
+  const stripeAccountId = (configData as any)?.stripe_account_id || null
+  const pedidoRow = rpcData as any
 
   try {
     const stripeOpts: any = {}
-    if (configRow?.stripe_account_id) {
-      stripeOpts.stripeAccount = configRow.stripe_account_id
+    if (stripeAccountId) {
+      stripeOpts.stripeAccount = stripeAccountId
     }
 
     const session = await stripe.checkout.sessions.create({
@@ -95,15 +91,16 @@ export default defineEventHandler(async (event) => {
         price_data: { currency: "brl", unit_amount: ofertaRow.valor_centavos, product_data: { name: ofertaRow.nome_curto || "Curso" } },
         quantity: 1,
       }],
-      metadata: { pedido_id: pedidoRow.id, id_oferta, id_programa: ofertaRow.com_produto?.id_programa, id_entidade, id_usuario: userEx.id },
+      metadata: { pedido_id: pedidoRow.id, id_oferta, id_programa: ofertaRow.programa_id, id_entidade, id_usuario: userExpandidoId },
       success_url: `${proto}://${host}/checkout/sucesso`,
       cancel_url: `${proto}://${host}/checkout/${ofertaRow.slug}`,
-      customer_email: userEx.email,
+      customer_email: userExpandidoEmail || user.email,
     }, stripeOpts)
 
-    const { error: updateErr } = await (client.from("com_pedido") as any)
-      .update({ stripe_checkout_id: session.id })
-      .eq("id", pedidoRow.id)
+    const { error: updateErr } = await (client.rpc as any)(
+      "com_checkout_registrar_stripe_checkout",
+      { p_id_pedido: pedidoRow.id, p_stripe_checkout_id: session.id },
+    )
 
     if (updateErr) {
       throw createError({ statusCode: 500, message: `Erro ao salvar stripe_checkout_id: ${updateErr.message}` })

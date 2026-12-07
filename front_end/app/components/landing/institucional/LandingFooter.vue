@@ -1,43 +1,74 @@
 <template>
-    <footer class="py-12 border-t border-white/5 text-center">
-        <div class="flex flex-col items-center gap-4">
-            <!-- Logo -->
-            <img
-                src="/educlick_logo.png"
-                alt="Educlick"
-                class="h-7 w-auto opacity-60 hover:opacity-100 transition-opacity"
-            />
+    <footer class="ed-landing-footer">
+        <div
+            class="max-w-7xl mx-auto px-4 sm:px-8 py-8 sm:py-10 flex flex-col sm:flex-row items-center justify-between gap-6"
+        >
+            <!-- Logo & Desenvolvido por -->
+            <div class="flex flex-col sm:flex-row items-center gap-4">
+                <img
+                    src="/educlick_logo.png"
+                    alt="EduClick"
+                    class="ed-logo-img h-6 w-auto"
+                />
+                <span
+                    class="hidden sm:inline-block h-4 w-px"
+                    style="background-color: var(--ed-outline-variant)"
+                />
+                <p
+                    class="text-xs"
+                    style="color: var(--ed-on-surface-variant)"
+                >
+                    Desenvolvido por
+                    <a
+                        href="https://zerotropical.com.br"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="ed-footer-link font-semibold ml-1"
+                    >
+                        0/tropical
+                    </a>
+                </p>
+            </div>
 
-            <!-- Zero Tropical -->
-            <p class="text-xs text-secondary/60">
-                Desenvolvido por
+            <!-- Links & Copyright -->
+            <div class="flex flex-wrap items-center justify-center gap-4">
                 <a
                     href="https://zerotropical.com.br"
                     target="_blank"
                     rel="noopener noreferrer"
-                    class="font-bold text-secondary hover:text-primary transition-colors"
+                    class="ed-footer-link ed-label-sm uppercase inline-flex items-center gap-1"
                 >
-                    0/tropical
+                    <span>Conheça a 0/tropical</span>
+                    <span>→</span>
                 </a>
-            </p>
-
-            <a
-                href="https://zerotropical.com.br"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="text-[10px] font-bold uppercase tracking-wider text-white/20 hover:text-primary transition-colors"
-            >
-                Conheça a 0/tropical
-                <span class="ml-0.5">→</span>
-            </a>
+                <span
+                    class="ed-label-sm uppercase tabular-nums"
+                    style="color: var(--ed-outline)"
+                >
+                    © {{ new Date().getFullYear() }} EduClick
+                </span>
+            </div>
         </div>
-
-        <p class="text-[10px] uppercase tracking-widest text-white/15 font-bold mt-8">
-            © {{ new Date().getFullYear() }} Educlick
-        </p>
     </footer>
 </template>
 
 <style scoped>
-/* SFC Style */
+.ed-landing-footer {
+    background-color: var(--ed-header-bg);
+    border-top: 1px solid var(--ed-header-border);
+}
+
+.ed-shell[data-ed-theme="light"] .ed-logo-img {
+    filter: brightness(0.14);
+}
+
+.ed-footer-link {
+    color: var(--ed-on-surface);
+    text-decoration: none;
+    transition: color 140ms ease-out;
+}
+
+.ed-footer-link:hover {
+    color: var(--ed-secondary);
+}
 </style>

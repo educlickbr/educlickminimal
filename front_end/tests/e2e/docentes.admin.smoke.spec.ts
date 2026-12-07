@@ -4,6 +4,29 @@ test('admin percorre as abas principais de Docentes', async ({ page }) => {
   await page.route('**/api/docentes/**', async (route) => {
     const url = new URL(route.request().url())
 
+    if (url.pathname.endsWith('/dashboard')) {
+      await route.fulfill({
+        contentType: 'application/json',
+        body: JSON.stringify({
+          success: true,
+          resumo: {
+            total_docentes: 0,
+            ativos: 0,
+            inativos: 0,
+            com_conta: 0,
+            aguardando_conta: 0,
+            media_hora_aula_centavos: 0,
+            editais_ativos: 0,
+            inscricoes_aguardando: 0,
+            propostas_nao_vistas: 0,
+          },
+          por_componente: [],
+          lista_docentes: [],
+        }),
+      })
+      return
+    }
+
     if (url.pathname.endsWith('/editais')) {
       await route.fulfill({
         contentType: 'application/json',

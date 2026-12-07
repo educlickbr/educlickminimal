@@ -17,17 +17,17 @@ test('admin abre as abas do calendário com BFFs reais', async ({ page }) => {
     waitUntil: 'domcontentloaded',
   })
   await expect(page).not.toHaveURL(/\/auth\/login/)
-  await expect(page.getByRole('button', { name: 'Feriados' })).toBeVisible()
+  await expect(page.getByRole('tab', { name: 'Feriados' })).toBeVisible()
 
   await page.goto('/academico_calendario?tab=eventos', {
     waitUntil: 'domcontentloaded',
   })
-  await expect(page.getByRole('button', { name: 'Eventos' })).toBeVisible()
+  await expect(page.getByRole('tab', { name: 'Eventos' })).toBeVisible()
 
   await page.goto('/academico_calendario?tab=calendario', {
     waitUntil: 'domcontentloaded',
   })
-  await expect(page.getByRole('button', { name: 'Calendário' })).toBeVisible()
+  await expect(page.getByRole('tab', { name: 'Calendário' })).toBeVisible()
 
   expect(serverErrors, serverErrors.join('\n')).toEqual([])
 })

@@ -7,8 +7,7 @@
  *   Direita:  conteúdo selecionado (material / atividade / avaliação)
  */
 
-import { ref, reactive, computed, watch } from "vue";
-import { useAppStore } from "~~/stores/app";
+import { ref, reactive, computed, watch, onUnmounted } from "vue";
 
 export interface ProgramaAluno {
   id_matricula: string;
@@ -65,8 +64,12 @@ export interface Resposta {
   id_arquivo_envio?: string | null;
 }
 
+export interface ArquivoAcessoContexto {
+  recurso: "conteudo" | "atividade" | "avaliacao" | "pergunta" | "alternativa";
+  recursoId: string;
+}
+
 export function useMinhasAtividades(deps: {
-  getEntidadeAtivaId: () => string | null;
   garantirEntidade: () => Promise<string>;
   toast: {
     showToast: (
@@ -75,8 +78,6 @@ export function useMinhasAtividades(deps: {
     ) => void;
   };
 }) {
-  const store = useAppStore();
-
   // ── Programas do aluno ─────────────────────────────
   const programas = ref<ProgramaAluno[]>([]);
   const loadingProgramas = ref(false);
@@ -95,6 +96,7 @@ export function useMinhasAtividades(deps: {
 
   // ── Conteúdo ativo (coluna direita) ────────────────
   const conteudoAtivo = ref<ConteudoAluno | null>(null);
+  const escopoArquivoAtivo = ref<{ escopo_tipo: string; escopo_id: string } | null>(null);
 
   // ── Avaliação em andamento ─────────────────────────
   const submissaoAvaliacao = ref<{ id: string; tentativa: number; duracao_minutos: number | null; data_entrega_limite: string | null } | null>(null);
@@ -359,7 +361,7 @@ export function useMinhasAtividades(deps: {
     try {
       const id_entidade = await deps.garantirEntidade();
       const res = (await $fetch("/api/minhas_atividades/programas", {
-        params: { id_entidade, id_usuario: store.user_expandido_id },
+        params: { id_entidade },
       })) as any;
       programas.value = Array.isArray(res?.itens) ? res.itens : [];
     } catch (e: any) {
@@ -376,6 +378,7 @@ export function useMinhasAtividades(deps: {
     conteudosMap.value = new Map();
     expandedSections.value = new Set();
     conteudoAtivo.value = null;
+    escopoArquivoAtivo.value = null;
     submissaoAvaliacao.value = null;
     perguntasAvaliacao.value = [];
     respostasAvaliacao.value = [];
@@ -409,6 +412,7 @@ export function useMinhasAtividades(deps: {
     estrutura.value = null;
     conteudosMap.value = new Map();
     conteudoAtivo.value = null;
+    escopoArquivoAtivo.value = null;
     submissaoAvaliacao.value = null;
     perguntasAvaliacao.value = [];
     respostasAvaliacao.value = [];
@@ -425,6 +429,13 @@ export function useMinhasAtividades(deps: {
   // ── Selecionar conteúdo (coluna direita) ───────────
   function selecionarConteudo(item: ConteudoAluno) {
     conteudoAtivo.value = item;
+    escopoArquivoAtivo.value = null;
+    for (const [key, itens] of conteudosMap.value.entries()) {
+      if (itens.some((conteudo) => conteudo.id_conteudo === item.id_conteudo)) {
+        escopoArquivoAtivo.value = escopoKeyToParams(key);
+        break;
+      }
+    }
     visaoLista.value = false;
     // Pré-preenche o rascunho salvo da atividade (texto + arquivo vêm da RPC)
     if (item.tipo === "atividade" && item.atividade_status === "rascunho") {
@@ -438,9 +449,27 @@ export function useMinhasAtividades(deps: {
   }
 
   // ── Material: abrir arquivo ─────────────────────────
-  async function abrirArquivo(id: string) {
+  async function abrirArquivo(id: string, recurso: ArquivoAcessoContexto = {
+    recurso: "conteudo",
+    recursoId: conteudoAtivo.value?.id_conteudo || "",
+  }) {
     try {
-      const res = (await $fetch("/api/r2/sign", { params: { id } })) as any;
+      if (!programaSelecionado.value || !escopoArquivoAtivo.value || !recurso.recursoId) {
+        throw new Error("Contexto do conteúdo ausente para abrir o arquivo");
+      }
+      const id_entidade = await deps.garantirEntidade();
+      const res = (await $fetch("/api/minhas_atividades/arquivos/sign", {
+        params: {
+          id,
+          id_entidade,
+          id_programa: programaSelecionado.value.id_programa,
+          id_matricula: programaSelecionado.value.id_matricula,
+          escopo_tipo: escopoArquivoAtivo.value.escopo_tipo,
+          escopo_id: escopoArquivoAtivo.value.escopo_id,
+          recurso: recurso.recurso,
+          recurso_id: recurso.recursoId,
+        },
+      })) as any;
       if (res?.signedUrl) window.open(res.signedUrl, "_blank");
     } catch (e) {
       deps.toast.showToast("Erro ao abrir arquivo", { type: "error" });
@@ -733,6 +762,8 @@ export function useMinhasAtividades(deps: {
     }
     timerAtivo.value = false;
   }
+
+  onUnmounted(() => pararTimer());
 
   function tempoFormatado(): string {
     const s = tempoRestanteSeg.value;

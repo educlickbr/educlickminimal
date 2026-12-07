@@ -1,71 +1,141 @@
 <template>
-    <section id="dor" class="relative px-6 md:px-16 py-24 md:py-32">
-        <!-- Background accent -->
-        <div class="absolute inset-0 bg-gradient-to-b from-transparent via-primary/[0.03] to-transparent -z-10" />
+    <section
+        id="dor"
+        class="px-4 sm:px-8 py-16 sm:py-24 border-b"
+        style="
+            background-color: var(--ed-surface-low);
+            border-color: var(--ed-outline-variant);
+        "
+    >
+        <div class="max-w-7xl mx-auto">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch">
+                <!-- Coluna Esquerda: O Problema -->
+                <div class="lg:col-span-6 flex flex-col justify-between gap-6">
+                    <div>
+                        <span
+                            class="ed-label-sm uppercase inline-block mb-3"
+                            style="color: var(--ed-secondary)"
+                        >
+                            01 / O PROBLEMA
+                        </span>
+                        <h2
+                            class="ed-font-headline text-2xl sm:text-4xl leading-[1.12]"
+                            style="color: var(--ed-on-surface)"
+                        >
+                            Por que os sistemas prontos deixam sua equipe na mão?
+                        </h2>
+                    </div>
 
-        <div class="max-w-6xl mx-auto">
-            <div class="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-12 items-center">
-                <!-- Texto -->
-                <div class="md:col-span-6 relative z-10">
-                    <span
-                        class="text-[10px] font-black uppercase tracking-[0.2em] text-primary mb-4 inline-block">
-                        O problema
-                    </span>
-                    <h2 class="text-3xl md:text-4xl lg:text-5xl font-black tracking-tight leading-[1.1] mb-8">
-                        Por que os sistemas prontos deixam sua equipe na mão?
-                    </h2>
-
-                    <div
-                        class="bg-white/[0.04] border border-white/5 rounded-xl p-6 md:p-8 -rotate-1 hover:rotate-0 transition-transform duration-300"
-                        style="box-shadow: 4px 4px 0 rgba(139, 92, 246, 0.25);">
-                        <p class="text-secondary leading-relaxed mb-4">
-                            A maioria dos sistemas educacionais força sua escola a se encaixar em
-                            um <strong class="text-text font-bold">modelo fechado</strong>.
-                            Seu modelo pedagógico muda, o sistema não acompanha.
+                    <div class="ed-dor-card">
+                        <p
+                            class="text-sm sm:text-base leading-relaxed mb-4"
+                            style="color: var(--ed-on-surface-variant)"
+                        >
+                            A maioria dos sistemas educacionais força sua escola
+                            a se encaixar em um
+                            <strong
+                                class="font-semibold"
+                                style="color: var(--ed-on-surface)"
+                            >
+                                modelo fechado
+                            </strong>
+                            . Seu modelo pedagógico muda, o sistema não acompanha.
                         </p>
-                        <p class="text-secondary leading-relaxed">
-                            Resultado? Sua equipe cria planilhas paralelas, retrabalho e ruído
-                            entre dois registros da mesma informação.
+                        <p
+                            class="text-sm sm:text-base leading-relaxed"
+                            style="color: var(--ed-on-surface-variant)"
+                        >
+                            Resultado? Sua equipe cria planilhas paralelas,
+                            retrabalho e ruído entre dois registros da mesma
+                            informação.
                         </p>
 
                         <div class="mt-6 flex flex-wrap gap-2">
-                            <span
-                                class="text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded border border-danger/30 text-danger bg-danger/5">
-                                Planilhas paralelas
-                            </span>
-                            <span
-                                class="text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded border border-warning/40 text-warning bg-warning/5">
-                                Retrabalho
-                            </span>
-                            <span
-                                class="text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded border border-secondary/30 text-secondary bg-white/[0.02]">
-                                Dupla informação
-                            </span>
+                            <EdStatusPill
+                                label="Planilhas paralelas"
+                                variant="danger"
+                            />
+                            <EdStatusPill label="Retrabalho" variant="warning" />
+                            <EdStatusPill
+                                label="Dupla informação"
+                                variant="neutral"
+                            />
                         </div>
                     </div>
                 </div>
 
-                <!-- Virada de chave -->
-                <div class="md:col-span-6 mt-8 md:mt-0">
-                    <div
-                        class="bg-gradient-to-br from-primary-dark/30 to-primary/10 border border-primary/20 rounded-2xl p-8 relative overflow-hidden"
-                        style="box-shadow: 4px 4px 0 rgba(139, 92, 246, 0.35);">
-                        <!-- Glow interno -->
-                        <div
-                            class="absolute -top-20 -right-20 w-40 h-40 bg-primary/20 rounded-full blur-2xl" />
+                <!-- Coluna Direita: A Virada de Chave -->
+                <div class="lg:col-span-6 flex">
+                    <div class="ed-virada-card flex-1">
+                        <div class="ed-virada-topbar" aria-hidden="true" />
 
-                        <Icon name="ph:lightbulb-filament-bold"
-                            class="w-10 h-10 text-primary mb-4 relative z-10" />
+                        <div class="flex items-center justify-between gap-3 mb-5">
+                            <div class="ed-virada-icon">
+                                <Icon
+                                    name="ph:lightbulb-filament-bold"
+                                    class="w-5 h-5"
+                                    style="color: var(--ed-secondary)"
+                                />
+                            </div>
+                            <span
+                                class="ed-label-sm uppercase"
+                                style="color: var(--ed-secondary)"
+                            >
+                                A VIRADA EDUCLICK
+                            </span>
+                        </div>
 
-                        <h3 class="text-xl font-black mb-4 relative z-10">
-                            O Educlick resolve o que é comum a toda escola,
-                            mas foi feito para ser <span class="text-primary">adaptado</span>
+                        <h3
+                            class="ed-font-headline text-xl sm:text-2xl leading-snug mb-3"
+                            style="color: var(--ed-on-surface)"
+                        >
+                            O Educlick resolve o que é comum a toda escola, mas
+                            foi feito para ser
+                            <span style="color: var(--ed-secondary)">
+                                adaptado
+                            </span>
                             exatamente onde sua operação é única.
                         </h3>
 
-                        <p class="text-secondary text-sm leading-relaxed relative z-10">
-                            Não é só mais um sistema. É uma base sólida que cresce com você.
+                        <p
+                            class="text-sm leading-relaxed mb-6"
+                            style="color: var(--ed-on-surface-variant)"
+                        >
+                            Não é só mais um sistema. É uma base sólida que
+                            cresce com você.
                         </p>
+
+                        <!-- Tabela comparativa sintética -->
+                        <div class="ed-compare-grid mt-auto">
+                            <div class="ed-compare-row">
+                                <span
+                                    class="ed-label-sm uppercase"
+                                    style="color: var(--ed-on-surface-variant)"
+                                >
+                                    FLUXO PEDAGÓGICO
+                                </span>
+                                <span
+                                    class="text-xs font-semibold"
+                                    style="color: var(--ed-on-surface)"
+                                >
+                                    Regras próprias sem gambiarra
+                                </span>
+                            </div>
+                            <div class="ed-compare-row">
+                                <span
+                                    class="ed-label-sm uppercase"
+                                    style="color: var(--ed-on-surface-variant)"
+                                >
+                                    DADOS CENTRALIZADOS
+                                </span>
+                                <span
+                                    class="text-xs font-semibold"
+                                    style="color: var(--ed-on-surface)"
+                                >
+                                    Zero planilha paralela
+                                </span>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -74,5 +144,63 @@
 </template>
 
 <style scoped>
-/* SFC Style */
+.ed-dor-card {
+    padding: 24px;
+    border-radius: 4px;
+    border: 1px solid var(--ed-outline-variant);
+    border-left: 3px solid var(--ed-error);
+    background-color: var(--ed-card-bg);
+}
+
+.ed-virada-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    padding: 28px 24px 24px;
+    border-radius: 4px;
+    border: 1px solid var(--ed-aside-border);
+    background-color: var(--ed-card-bg);
+    overflow: hidden;
+}
+
+.ed-virada-topbar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background-color: var(--ed-secondary);
+}
+
+.ed-virada-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 4px;
+    border: 1px solid var(--ed-secondary);
+    background-color: var(--ed-secondary-container);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.ed-compare-grid {
+    border: 1px solid var(--ed-outline-variant);
+    border-radius: 4px;
+    background-color: var(--ed-surface-low);
+    overflow: hidden;
+}
+
+.ed-compare-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--ed-outline-variant);
+}
+
+.ed-compare-row:last-child {
+    border-bottom: none;
+}
 </style>

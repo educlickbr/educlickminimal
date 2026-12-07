@@ -1,11 +1,17 @@
 <script setup lang="ts">
+import { onMounted, ref, watch } from "vue";
 import { useProgAtividadesCore } from "~/composables/programacao_atividades/useProgAtividadesCore";
 import { useProgAtividadesCurriculo } from "~/composables/programacao_atividades/useProgAtividadesCurriculo";
+import { useProgAtividadesRepositorio } from "~/composables/programacao_atividades/useProgAtividadesRepositorio";
+import { useProgAtividadesDistribuicao } from "~/composables/programacao_atividades/useProgAtividadesDistribuicao";
+import { useProgramacaoDashboard } from "~/composables/programacao_atividades/useProgramacaoDashboard";
 import { useToast } from "~/composables/useToast";
 import ProgAtividadesTabRepositorio from "~/components/programacao_atividades/ProgAtividadesTabRepositorio.vue";
 import ProgAtividadesTabDistribuicao from "~/components/programacao_atividades/ProgAtividadesTabDistribuicao.vue";
 import ProgAtividadesTabCurriculo from "~/components/programacao_atividades/ProgAtividadesTabCurriculo.vue";
-import ProgAtividadesCurriculoSidebar from "~/components/programacao_atividades/ProgAtividadesCurriculoSidebar.vue";
+import ProgAtividadesDashboardSidebar from "~/components/programacao_atividades/ProgAtividadesDashboardSidebar.vue";
+
+definePageMeta({ layout: false });
 
 const tabs = [
     { key: "repositorio", label: "Repositório" },
@@ -30,77 +36,110 @@ function setActiveTab(k: string) {
 const core = useProgAtividadesCore();
 const toast = useToast();
 
-const ctxCurriculo = useProgAtividadesCurriculo({
+const deps = {
     getEntidadeAtivaId: () => core.getEntidadeAtivaId(),
     garantirEntidade: () => core.garantirEntidade(),
     toast,
+};
+
+const ctxRepositorio = useProgAtividadesRepositorio(deps);
+const ctxDistribuicao = useProgAtividadesDistribuicao(deps);
+const ctxCurriculo = useProgAtividadesCurriculo(deps);
+const dashboard = useProgramacaoDashboard(() => core.getEntidadeAtivaId());
+
+function refreshDashboard() {
+    void dashboard.fetchDashboard({
+        idPrograma:
+            activeTab.value === "curriculo"
+                ? ctxCurriculo.programaSelecionado.value?.id || null
+                : null,
+    });
+}
+
+onMounted(async () => {
+    const q = typeof route.query.tab === "string" ? route.query.tab : null;
+    if (q && tabs.some((t) => t.key === q)) {
+        activeTab.value = q;
+    }
+    try {
+        await core.garantirEntidade();
+    } catch {
+        // Fallback: sessão inicializada pelo composable do dashboard
+    }
+    refreshDashboard();
 });
+
+watch(
+    () => route.query.tab,
+    (q) => {
+        if (typeof q === "string" && tabs.some((t) => t.key === q)) {
+            activeTab.value = q;
+        }
+    },
+);
+
+watch(
+    () => [activeTab.value, ctxCurriculo.programaSelecionado.value?.id],
+    () => {
+        refreshDashboard();
+    },
+);
 </script>
 
 <template>
-    <NuxtLayout name="base">
-        <!-- Quadrante direito reservado no layout base -->
-        <template #sidebar>
-            <ProgAtividadesCurriculoSidebar v-if="activeTab === 'curriculo'" :ctx="ctxCurriculo" />
-            <div v-else class="flex flex-col gap-3">
-                <div class="dash-card">
-                    <span class="dash-title">💡 Programação de Atividades</span>
-                    <p class="dash-text">
-                        <b>Repositório</b> — cadastre conteúdos e blocos.<br />
-                        <b>Distribuição</b> — associe a áreas, cursos, módulos e componentes (blueprint).<br />
-                        <b>Currículo</b> — monte o programa com visibilidade, prazos e destaques.
-                    </p>
-                </div>
+    <NuxtLayout name="base-02">
+        <template #header-tabs>
+            <EdTabs
+                :modelValue="activeTab"
+                :options="tabs"
+                ariaLabel="Seções de programação de atividades"
+                @update:modelValue="setActiveTab"
+            />
+        </template>
+
+        <template #default>
+            <div class="ed-prog-workspace ed-scrollbar">
+                <ProgAtividadesTabRepositorio
+                    v-if="activeTab === 'repositorio'"
+                    :ctx="ctxRepositorio"
+                    @mutated="refreshDashboard"
+                />
+                <ProgAtividadesTabDistribuicao
+                    v-if="activeTab === 'distribuicao'"
+                    :ctx="ctxDistribuicao"
+                    @mutated="refreshDashboard"
+                />
+                <ProgAtividadesTabCurriculo
+                    v-if="activeTab === 'curriculo'"
+                    :ctx="ctxCurriculo"
+                    @mutated="refreshDashboard"
+                />
             </div>
         </template>
 
-        <div class="page-wrap">
-            <!-- Tabs -->
-            <div class="page-top-row">
-                <nav class="ds-tabs-nav">
-                    <button
-                        v-for="tab in tabs"
-                        :key="tab.key"
-                        @click="setActiveTab(tab.key)"
-                        class="ds-tab-btn"
-                        :class="{ 'ds-tab-btn--active': activeTab === tab.key }"
-                    >
-                        {{ tab.label }}
-                    </button>
-                </nav>
-            </div>
-
-            <div>
-                <ProgAtividadesTabRepositorio v-if="activeTab === 'repositorio'" />
-                <ProgAtividadesTabDistribuicao v-if="activeTab === 'distribuicao'" />
-                <ProgAtividadesTabCurriculo v-if="activeTab === 'curriculo'" :ctx="ctxCurriculo" />
-            </div>
-        </div>
+        <template #sidebar>
+            <ProgAtividadesDashboardSidebar
+                :dashboard="dashboard"
+                :activeTab="activeTab"
+                :ctxCurriculo="ctxCurriculo"
+            />
+        </template>
     </NuxtLayout>
 </template>
 
 <style scoped>
-.page-wrap {
-    padding: 0.25rem 1.5rem 1rem;
-}
-
-.page-top-row {
+.ed-prog-workspace {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 1rem;
-    flex-wrap: wrap;
-    gap: 1rem;
+    flex-direction: column;
+    flex: 1 1 0%;
+    min-width: 0;
+    min-height: 0;
 }
 
-/* Sidebar placeholder */
-.dash-card {
-    background: var(--color-secondary-surface);
-    border: 1px solid var(--color-divider);
-    border-radius: 14px;
-    padding: 14px 16px;
+@media (min-width: 1024px) {
+    .ed-prog-workspace {
+        overflow-y: auto;
+        padding-right: 2px;
+    }
 }
-.dash-title { font-size: 9px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.1em; color: var(--color-secondary); opacity: 0.8; display: block; margin-bottom: 8px; }
-.dash-text { font-size: 10.5px; font-weight: 600; color: var(--color-secondary); opacity: 0.7; line-height: 1.55; }
-.dash-text b { color: var(--color-text); }
 </style>

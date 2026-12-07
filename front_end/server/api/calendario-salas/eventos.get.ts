@@ -1,16 +1,12 @@
-import { serverSupabaseClient } from '#supabase/server'
+import { requireAuthenticatedEntity } from '../../utils/authenticatedEntity'
 
 export default defineEventHandler(async (event) => {
-	const client = await serverSupabaseClient(event)
 	const query = getQuery(event)
 
-	const idEntidade = query.id_entidade as string
+	const requestedId = typeof query.id_entidade === 'string' ? query.id_entidade : null
 	const start = query.start as string
 	const end = query.end as string
-
-	if (!idEntidade) {
-		throw createError({ statusCode: 400, statusMessage: 'id_entidade é obrigatório' })
-	}
+	const { client, idEntidade } = await requireAuthenticatedEntity(event, requestedId)
 	if (!start || !end) {
 		throw createError({ statusCode: 400, statusMessage: 'start e end são obrigatórios' })
 	}

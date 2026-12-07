@@ -1,147 +1,23 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from "vue";
-
-const user = useSupabaseUser();
+import { useTrabalheConosco } from "~/composables/public/useTrabalheConosco";
 
 definePageMeta({ layout: false });
 
-const loading = ref(true);
-const enviando = ref(false);
-const enviado = ref(false);
-const errorMsg = ref("");
-const editais = ref<any[]>([]);
-const inscricoes = ref<Set<string>>(new Set());
+const {
+    loading,
+    enviando,
+    enviado,
+    errorMsg,
+    editais,
+    inscricoes,
+    form,
+    arquivoCurriculo,
+    load,
+    handleFileChange,
+    handleSubmit,
+} = useTrabalheConosco();
 
-const BRAZIL_TIME_ZONE = "America/Sao_Paulo";
-const fallbackId = "00ca60ea-6667-482d-8a96-09b877707b08";
-const idEntidade = computed(
-    () => (useRoute().query.id_entidade as string) || fallbackId,
-);
-
-// ── Formulário ────────────────────────────────────────────
-const form = ref({
-    nome: "",
-    email: "",
-    telefone: "",
-    minibio: "",
-    id_edital: "",
-});
-
-const arquivoCurriculo = ref<File | null>(null);
-
-async function fetchEditais() {
-    try {
-        const res = (await $fetch("/api/public/editais-docentes", {
-            params: { id_entidade: idEntidade.value },
-        })) as any;
-        if (res?.success) editais.value = res.itens || [];
-    } catch (e) {
-        console.error("Erro ao carregar editais:", e);
-    }
-}
-
-async function fetchInscricoes() {
-    if (!user.value?.email) {
-        loading.value = false;
-        return;
-    }
-    try {
-        const res = (await $fetch("/api/public/verificar-inscricoes", {
-            params: { email: user.value.email },
-        })) as any;
-        if (res?.success && res.ids) {
-            inscricoes.value = new Set(res.ids);
-        }
-    } catch (e) {
-        console.error("Erro ao carregar inscrições:", e);
-    } finally {
-        loading.value = false;
-    }
-}
-
-onMounted(async () => {
-    await Promise.all([fetchEditais(), fetchInscricoes()]);
-});
-
-async function handleUpload(): Promise<string | null> {
-    if (!arquivoCurriculo.value) return null;
-
-    const formData = new FormData();
-    formData.append("file", arquivoCurriculo.value);
-    formData.append("id_entidade", idEntidade.value);
-
-    try {
-        const res = (await $fetch("/api/r2/upload", {
-            method: "POST",
-            body: formData,
-        })) as any;
-        return res?.id || null;
-    } catch {
-        errorMsg.value = "Erro ao fazer upload do currículo.";
-        return null;
-    }
-}
-
-async function handleSubmit() {
-    errorMsg.value = "";
-    enviando.value = true;
-
-    // Validação
-    if (!form.value.nome.trim()) {
-        errorMsg.value = "Nome é obrigatório.";
-        enviando.value = false;
-        return;
-    }
-    if (!form.value.email.trim()) {
-        errorMsg.value = "Email é obrigatório.";
-        enviando.value = false;
-        return;
-    }
-
-    // Upload do currículo
-    const idCurriculo = await handleUpload();
-    if (arquivoCurriculo.value && !idCurriculo) {
-        enviando.value = false;
-        return;
-    }
-
-    // Envio dos dados (via endpoint público)
-    try {
-        const res = (await $fetch("/api/public/enviar-curriculo", {
-            method: "POST",
-            body: {
-                id_entidade: idEntidade.value,
-                nome: form.value.nome.trim(),
-                email: form.value.email.trim(),
-                telefone: form.value.telefone.trim() || null,
-                minibio: form.value.minibio.trim() || null,
-                id_curriculo: idCurriculo,
-                id_edital: form.value.id_edital || null,
-            },
-        })) as any;
-
-        if (res?.success) {
-            enviado.value = true;
-        } else {
-            errorMsg.value = "Erro ao enviar currículo. Tente novamente.";
-        }
-    } catch {
-        errorMsg.value = "Erro ao enviar currículo. Tente novamente.";
-    } finally {
-        enviando.value = false;
-    }
-}
-
-function handleFileChange(e: Event) {
-    const target = e.target as HTMLInputElement;
-    if (target.files?.length && target.files[0]) {
-        arquivoCurriculo.value = target.files[0];
-    }
-}
-
-onMounted(() => {
-    fetchEditais();
-});
+onMounted(load);
 </script>
 
 <template>

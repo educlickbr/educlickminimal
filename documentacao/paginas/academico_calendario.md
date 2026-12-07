@@ -108,13 +108,26 @@ A aba **Calendário** possui um dropdown que carrega a lista de `aca_programa` d
 - O alternador entre modos é controlado por `viewMode` (`'mensal'` | `'semanal'`).
 - Cada célula recebe os eventos do dia via o computed `eventsMap` (um `Record<YYYY-MM-DD, item[]>`).
 
-### RPC `aca_get_calendario_programa` (v1 → v2)
+### RPCs de calendário (contrato autenticado)
 
-A lógica de busca de dados do calendário está centralizada numa única RPC que
-retorna um array `itens` unificado com o campo `_tipo` discriminando cada
-registro. No remoto, essa RPC permanece como exceção legada `SECURITY DEFINER`,
-com `search_path = public, pg_temp` e callers `anon`/`authenticated`/`service_role`;
-ela não foi convertida mecanicamente nesta rodada.
+A lógica de busca do calendário de programa está centralizada em
+`aca_get_calendario_programa_auth(uuid, uuid)`, que retorna um array `itens`
+unificado com o campo `_tipo` discriminando cada registro. Ela é
+`SECURITY INVOKER`, usa `search_path = public, pg_temp` e só é executável por
+`authenticated`. A assinatura pública legada
+`aca_get_calendario_programa(uuid, uuid)` deixou de ser usada pelo BFF e possui
+migration local específica para remoção.
+
+As abas de gestão usam ainda:
+
+- `aca_get_feriados_calendario(uuid, integer)`;
+- `aca_get_eventos_calendario(uuid, integer)`;
+- `aca_get_opcoes_aula(uuid, uuid)`;
+- `aca_upsert_feriado_calendario` / `aca_delete_feriado_calendario`;
+- `aca_upsert_evento_calendario` / `aca_delete_evento_calendario`.
+
+Todas são invoker, autenticadas e dependem das RLS das tabelas. As mutações
+derivam a auditoria de `auth.uid()` para `user_expandido.id`.
 
 | `_tipo` | Fonte | Campos-chave |
 |---|---|---|

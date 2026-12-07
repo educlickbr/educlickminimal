@@ -1,8 +1,9 @@
 import { serverSupabaseClient } from "#supabase/server";
+import { resolvePublicCatalogEntity } from "../../utils/publicCatalogEntity";
 
 /**
  * POST /api/public/enviar-curriculo
- * Body: { id_entidade, nome, email, telefone?, minibio?, id_curriculo?, id_edital? }
+ * Body: { nome, email, telefone?, minibio?, id_curriculo?, id_edital? }
  *
  * Endpoint público para envio de currículo (Trabalhe Conosco).
  * Não exige autenticação.
@@ -10,6 +11,7 @@ import { serverSupabaseClient } from "#supabase/server";
 export default defineEventHandler(async (event) => {
     const client = await serverSupabaseClient(event);
     const body = await readBody(event);
+    const id_entidade = await resolvePublicCatalogEntity(event, { publicOnly: true });
 
     if (!body.nome || !body.email) {
         throw createError({
@@ -19,7 +21,7 @@ export default defineEventHandler(async (event) => {
     }
 
     const { data, error } = await client.rpc("aca_inserir_proposta_publica", {
-        p_id_entidade: body.id_entidade,
+        p_id_entidade: id_entidade,
         p_nome: body.nome,
         p_email: body.email,
         p_telefone: body.telefone || null,

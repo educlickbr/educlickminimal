@@ -1,9 +1,7 @@
 import { ref, computed } from "vue";
 import { useRoute } from "vue-router";
-import { useAppStore } from "~~/stores/app";
 
 export function useCheckout(slug: string) {
-  const store = useAppStore();
   const user = useSupabaseUser();
   const route = useRoute();
   const oferta = ref<any>(null);
@@ -29,18 +27,8 @@ export function useCheckout(slug: string) {
           params: { id_oferta },
         });
       } else {
-        // Fallback: busca por slug + entidade
-        const id_entidade =
-          store.entidades?.find(
-            (e: any) =>
-              Array.isArray(e.produtos) &&
-              e.produtos.some((p: any) => p.slug === "academico"),
-          )?.id ||
-          store.entidades?.[0]?.id ||
-          (store as any).company?.id;
-
-        const params = id_entidade ? { id_entidade } : {};
-        res = await $fetch(`/api/public/ofertas/${slug}`, { params });
+        // O BFF resolve o tenant pelo host atual. O cliente não escolhe a entidade.
+        res = await $fetch(`/api/public/ofertas/${encodeURIComponent(slug)}`);
       }
 
       if (res?.success && res.oferta) {
@@ -56,7 +44,16 @@ export function useCheckout(slug: string) {
   }
 
   async function confirmarMatricula() {
-    if (!oferta.value || !user.value) return;
+    if (!oferta.value) return;
+
+    if (!user.value) {
+      await navigateTo({
+        path: "/auth/login",
+        query: { redirectTo: route.fullPath },
+      });
+      return;
+    }
+
     processando.value = true;
     erro.value = null;
     try {

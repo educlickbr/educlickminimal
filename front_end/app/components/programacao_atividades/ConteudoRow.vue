@@ -1,79 +1,251 @@
 <template>
-    <div class="conteudo-row" :class="{ 'row--off': !item.ativo, 'row--destaque': item.destaque }">
-        
-        <button v-if="item.id_arquivo" @click="abrirArquivo(item.id_arquivo)" class="file-btn" title="Abrir arquivo">
+    <div
+        class="conteudo-row"
+        :class="{ 'row--off': !item.ativo, 'row--destaque': item.destaque }"
+    >
+        <button
+            v-if="item.id_arquivo"
+            type="button"
+            @click="props.onOpenFile?.(item.id_arquivo)"
+            class="file-btn"
+            title="Abrir arquivo"
+        >
             <Icon name="ph:file-arrow-down-bold" class="w-3.5 h-3.5" />
         </button>
         <div v-else class="file-placeholder" />
 
         <div class="info-container">
-            <span class="titulo" :class="{ 'destaque': item.destaque }">{{ item.titulo || item.conteudo_titulo }}</span>
+            <span class="titulo" :class="{ destaque: item.destaque }">
+                {{ item.titulo || item.conteudo_titulo }}
+            </span>
             <div class="tags-container">
-                <span class="tipo" :class="'tipo--' + item.tipo">{{ item.tipo }}</span>
+                <span class="tipo" :class="'tipo--' + item.tipo">
+                    {{ item.tipo === "avaliacao" ? "questionário" : item.tipo }}
+                </span>
                 <span v-if="item.herdado" class="badge">Distribuição</span>
             </div>
         </div>
 
-        <button @click="$emit('toggle')" class="toggle-switch-btn" :class="item.ativo ? 'on' : 'off'">
-            <span class="toggle-label">{{ item.ativo ? 'Ativo' : 'Desativado' }}</span>
+        <button
+            type="button"
+            @click="$emit('toggle')"
+            class="toggle-switch-btn"
+            :class="item.ativo ? 'on' : 'off'"
+        >
+            <span class="toggle-label">{{ item.ativo ? "Ativo" : "Oculto" }}</span>
             <div class="toggle-track">
                 <div class="toggle-thumb" />
             </div>
         </button>
 
-        <button @click="$emit('destaque')" class="star-btn" :title="item.destaque ? 'Remover destaque' : 'Destacar'">
-            <Icon v-if="item.destaque" name="ph:star-fill" class="w-3.5 h-3.5 text-amber-500" />
-            <Icon v-else name="ph:star-bold" class="w-3.5 h-3.5" />
+        <button
+            type="button"
+            @click="$emit('destaque')"
+            class="star-btn"
+            :class="{ 'star-btn--on': item.destaque }"
+            :title="item.destaque ? 'Remover destaque' : 'Destacar'"
+        >
+            <Icon
+                :name="item.destaque ? 'ph:star-fill' : 'ph:star-bold'"
+                class="w-3.5 h-3.5"
+            />
         </button>
     </div>
 </template>
 
 <script setup lang="ts">
-defineProps<{
+const props = defineProps<{
     item: any;
+    onOpenFile?: (id: string) => void | Promise<void>;
 }>();
 
 defineEmits<{
     toggle: [];
     destaque: [];
 }>();
-
-async function abrirArquivo(id: string) {
-    try {
-        const res = (await $fetch("/api/r2/sign", { params: { id } })) as any;
-        if (res?.signedUrl) window.open(res.signedUrl, "_blank");
-    } catch (e) {
-        console.error("Erro ao abrir arquivo", e);
-    }
-}
 </script>
 
 <style scoped>
-.conteudo-row { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 8px; transition: all 0.2s ease; border: 1px solid var(--color-divider); background: var(--color-secondary-surface); margin: 2px 0; }
-.conteudo-row:hover { background: var(--color-secondary-surface-hover); border-color: rgba(139,92,246,0.2); }
-.row--off { opacity: 0.5; filter: grayscale(40%); }
-.row--destaque { background: rgba(245,158,11,0.06); border-color: rgba(245,158,11,0.25); }
+.conteudo-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 10px;
+    border-radius: 4px;
+    transition: all 0.2s ease;
+    border: 1px solid var(--ed-outline-variant);
+    background-color: var(--ed-card-bg);
+    margin: 2px 0;
+}
+.conteudo-row:hover {
+    background-color: var(--ed-surface-container);
+    border-color: var(--ed-secondary);
+}
+.row--off {
+    opacity: 0.55;
+    filter: grayscale(35%);
+}
+.row--destaque {
+    background-color: color-mix(in srgb, var(--ed-warning-container) 35%, var(--ed-card-bg));
+    border-color: var(--ed-warning);
+}
 
-.info-container { display: flex; flex-direction: column; flex: 1; overflow: hidden; gap: 3px; justify-content: center; }
-.tags-container { display: flex; align-items: center; gap: 6px; }
-.file-placeholder { width: 22px; height: 22px; flex-shrink: 0; }
+.info-container {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    gap: 3px;
+    justify-content: center;
+}
+.tags-container {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+.file-placeholder {
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+}
 
-.toggle-switch-btn { display: flex; align-items: center; gap: 6px; border: none; background: transparent; cursor: pointer; padding: 0; margin-left: auto; margin-right: 4px; }
-.toggle-label { font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-secondary); opacity: 0.6; transition: color 0.15s; }
-.toggle-switch-btn.on .toggle-label { color: var(--color-primary); opacity: 1; }
-.toggle-track { width: 24px; height: 14px; border-radius: 7px; background: var(--color-divider); position: relative; transition: all 0.2s; }
-.toggle-switch-btn.on .toggle-track { background: #8b5cf6; }
-.toggle-thumb { width: 10px; height: 10px; border-radius: 5px; background: white; position: absolute; top: 2px; left: 2px; transition: transform 0.2s; }
-.toggle-switch-btn.on .toggle-thumb { transform: translateX(10px); }
-.tipo { font-size: 8px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.08em; padding: 2px 5px; border-radius: 4px; flex-shrink: 0; }
-.tipo--material { background: rgba(59,130,246,0.12); color: #3b82f6; }
-.tipo--atividade { background: rgba(245,158,11,0.12); color: #f59e0b; }
-.tipo--avaliacao { background: rgba(139,92,246,0.12); color: var(--color-primary); }
-.titulo { font-size: 11px; font-weight: 700; color: var(--color-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.titulo.destaque { color: #f59e0b; font-weight: 800; }
-.file-btn { width: 22px; height: 22px; flex-shrink: 0; border: none; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; border-radius: 6px; color: var(--color-secondary); transition: all 0.15s; }
-.file-btn:hover { color: #3b82f6; background: rgba(59,130,246,0.1); }
-.star-btn { width: 22px; height: 22px; flex-shrink: 0; border: none; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; border-radius: 6px; color: var(--color-secondary); transition: all 0.15s; }
-.star-btn:hover { color: #f59e0b; background: rgba(245,158,11,0.1); }
-.badge { font-size: 8px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; padding: 2px 7px; border-radius: 4px; background: rgba(59,130,246,0.08); color: #3b82f6; flex-shrink: 0; }
+.toggle-switch-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    padding: 0;
+    margin-left: auto;
+    margin-right: 2px;
+    flex-shrink: 0;
+}
+.toggle-label {
+    font-family: var(--ed-font-mono);
+    font-size: 9px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--ed-on-surface-variant);
+    transition: color 0.15s ease;
+}
+.toggle-switch-btn.on .toggle-label {
+    color: var(--ed-secondary);
+}
+.toggle-track {
+    width: 24px;
+    height: 14px;
+    border-radius: 7px;
+    background-color: var(--ed-outline-variant);
+    position: relative;
+    transition: background-color 0.2s ease;
+}
+.toggle-switch-btn.on .toggle-track {
+    background-color: var(--ed-secondary);
+}
+.toggle-thumb {
+    width: 10px;
+    height: 10px;
+    border-radius: 5px;
+    background-color: var(--ed-on-primary);
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    transition: transform 0.2s ease;
+}
+.toggle-switch-btn.on .toggle-thumb {
+    transform: translateX(10px);
+}
+
+.tipo {
+    font-family: var(--ed-font-mono);
+    font-size: 9px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 1px 6px;
+    border-radius: 2px;
+    flex-shrink: 0;
+}
+.tipo--material {
+    background-color: var(--ed-secondary-container);
+    color: var(--ed-on-secondary-container);
+}
+.tipo--atividade {
+    background-color: var(--ed-warning-container);
+    color: var(--ed-warning);
+}
+.tipo--avaliacao {
+    background-color: var(--ed-success-container);
+    color: var(--ed-success);
+}
+
+.titulo {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--ed-on-surface);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.titulo.destaque {
+    color: var(--ed-warning);
+    font-weight: 700;
+}
+
+.file-btn {
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    color: var(--ed-on-surface-variant);
+    transition: all 0.15s ease;
+}
+.file-btn:hover {
+    color: var(--ed-secondary);
+    background-color: var(--ed-secondary-container);
+}
+
+.star-btn {
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    color: var(--ed-on-surface-variant);
+    transition: all 0.15s ease;
+}
+.star-btn:hover,
+.star-btn--on {
+    color: var(--ed-warning);
+    background-color: var(--ed-warning-container);
+}
+
+.badge {
+    font-family: var(--ed-font-mono);
+    font-size: 9px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 1px 6px;
+    border-radius: 2px;
+    background-color: var(--ed-surface-low);
+    border: 1px solid var(--ed-outline-variant);
+    color: var(--ed-on-surface-variant);
+    flex-shrink: 0;
+}
 </style>

@@ -1,0 +1,459 @@
+/* ==========================================================================
+   EDUCLICK — DESIGN SYSTEM EDITORIAL (base-02)
+   Light Mode: Off-white editorial (#FAF9F5 / #FFFFFF / #1B1C1A / #4E45D5)
+   Dark Mode:  Base azulada EduClick (#13131a / #181822 / #E8E6F0 / #A5A1FF)
+   Escopado em .ed-shell para coexistir sem conflito com o layout legado base.vue
+   ========================================================================== */
+
+.ed-shell {
+    /* Fonts */
+    --ed-font-display: "Raleway", system-ui, sans-serif;
+    --ed-font-body: "Geist", "Inter", system-ui, sans-serif;
+    --ed-font-mono: "Geist Mono", ui-monospace, SFMono-Regular, monospace;
+
+    /* Light Mode */
+    --ed-surface: #faf9f5;
+    --ed-surface-lowest: #ffffff;
+    --ed-surface-low: #f5f4f0;
+    --ed-surface-container: #efeeea;
+    --ed-surface-high: #e9e8e4;
+
+    --ed-on-surface: #1b1c1a;
+    --ed-on-surface-variant: #444748;
+    --ed-outline: #747878;
+    --ed-outline-variant: #c4c7c7;
+    --ed-border-strong: #1b1c1a;
+
+    --ed-primary: #1b1c1a;
+    --ed-on-primary: #ffffff;
+
+    /* Acento cromático dinâmico — herda a cor da entidade (--color-primary) */
+    --ed-brand: var(--color-primary, #4e45d5);
+    --ed-secondary: var(--ed-brand);
+    --ed-on-secondary: #ffffff;
+    --ed-secondary-container: color-mix(
+        in srgb,
+        var(--ed-brand) 14%,
+        var(--ed-surface-lowest)
+    );
+    --ed-on-secondary-container: color-mix(
+        in srgb,
+        var(--ed-brand) 85%,
+        #000000
+    );
+
+    --ed-success: #14532d;
+    --ed-success-container: #dcfce7;
+    --ed-on-success-container: #14532d;
+
+    --ed-warning: #78350f;
+    --ed-warning-container: #fef3c7;
+    --ed-on-warning-container: #78350f;
+
+    --ed-error: #ba1a1a;
+    --ed-error-solid: #ba1a1a;
+    --ed-error-container: #ffdad6;
+    --ed-on-error-container: #93000a;
+
+    --ed-overlay: rgba(27, 28, 26, 0.45);
+    --ed-card-bg: #ffffff;
+    --ed-header-bg: #ffffff;
+    --ed-header-border: #1b1c1a;
+    --ed-aside-border: #1b1c1a;
+    --ed-tablist-bg: #ffffff;
+    --ed-tablist-border: #1b1c1a;
+
+    /* Overrides das variáveis globais de form do style.css */
+    --field-bg: #ffffff;
+    --field-bg-select: #ffffff;
+    --field-bg-option: #ffffff;
+    --field-bg-hover: #f5f4f0;
+    --field-bg-select-hover: #f5f4f0;
+    --field-border: #c4c7c7;
+    --field-border-focus: #1b1c1a;
+    --field-text: #1b1c1a;
+    --field-placeholder: #747878;
+    --field-shadow-focus: 0 0 0 2px
+        color-mix(in srgb, var(--ed-brand) 22%, transparent);
+
+    background-color: var(--ed-surface);
+    color: var(--ed-on-surface);
+    font-family: var(--ed-font-body);
+    -webkit-font-smoothing: antialiased;
+    transition: background-color 150ms ease-out, color 150ms ease-out;
+}
+
+.ed-shell[data-ed-theme="dark"] {
+    /* Dark Mode (Fundo azulado EduClick #13131a + índigo/lilás #A5A1FF) */
+    --ed-surface: #13131a;
+    --ed-surface-lowest: #0e0e14;
+    --ed-surface-low: #181822;
+    --ed-surface-container: #1f1f2d;
+    --ed-surface-high: #28283a;
+
+    --ed-on-surface: #e8e6f0;
+    --ed-on-surface-variant: #a8a6bc;
+    --ed-outline: #74728a;
+    --ed-outline-variant: #2c2c40;
+    --ed-border-strong: #464666;
+
+    --ed-primary: #e8e6f0;
+    --ed-on-primary: #13131a;
+
+    /* Acento cromático dinâmico — adapta a cor da entidade para alto contraste no dark */
+    --ed-brand: var(--color-primary, #8b5cf6);
+    --ed-secondary: color-mix(in srgb, var(--ed-brand) 72%, #ffffff);
+    --ed-on-secondary: #13131a;
+    --ed-secondary-container: color-mix(
+        in srgb,
+        var(--ed-brand) 26%,
+        var(--ed-surface-low)
+    );
+    --ed-on-secondary-container: color-mix(
+        in srgb,
+        var(--ed-brand) 28%,
+        #ffffff
+    );
+
+    --ed-success: #86efac;
+    --ed-success-container: #133929;
+    --ed-on-success-container: #dcfce7;
+
+    --ed-warning: #fde68a;
+    --ed-warning-container: #3d2712;
+    --ed-on-warning-container: #fef3c7;
+
+    --ed-error: #fca5a5;
+    --ed-error-solid: #c81e1e;
+    --ed-error-container: #45161b;
+    --ed-on-error-container: #fecaca;
+
+    --ed-overlay: rgba(8, 8, 14, 0.72);
+    --ed-card-bg: #181822;
+    --ed-header-bg: #181822;
+    --ed-header-border: #2c2c40;
+    --ed-aside-border: #2c2c40;
+    --ed-tablist-bg: #0e0e14;
+    --ed-tablist-border: #2c2c40;
+
+    --field-bg: #181822;
+    --field-bg-select: #181822;
+    --field-bg-option: #181822;
+    --field-bg-hover: #1f1f2d;
+    --field-bg-select-hover: #1f1f2d;
+    --field-border: #2c2c40;
+    --field-border-focus: var(--ed-secondary);
+    --field-text: #e8e6f0;
+    --field-placeholder: #74728a;
+    --field-shadow-focus: 0 0 0 2px
+        color-mix(in srgb, var(--ed-brand) 25%, transparent);
+}
+
+/* Impede color-scheme: dark global do style.css de afetar o tema claro no base-02 */
+.ed-shell[data-ed-theme="light"] input,
+.ed-shell[data-ed-theme="light"] select,
+.ed-shell[data-ed-theme="light"] textarea {
+    color-scheme: light !important;
+}
+
+.ed-shell[data-ed-theme="dark"] input,
+.ed-shell[data-ed-theme="dark"] select,
+.ed-shell[data-ed-theme="dark"] textarea {
+    color-scheme: dark !important;
+}
+
+/* ── Tipografia Utilitária ─────────────────────────────────────────────── */
+.ed-font-headline {
+    font-family: var(--ed-font-display);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+.ed-label-md {
+    font-family: var(--ed-font-mono);
+    font-size: 12px;
+    line-height: 16px;
+    letter-spacing: 0.05em;
+    font-weight: 500;
+}
+
+.ed-label-sm {
+    font-family: var(--ed-font-mono);
+    font-size: 11px;
+    line-height: 14px;
+    letter-spacing: 0.07em;
+    font-weight: 500;
+}
+
+.ed-focus-ring:focus-visible {
+    outline: 2px solid var(--ed-secondary);
+    outline-offset: 2px;
+}
+
+/* ── Shell (Header, Grid, Footer, Mobile Drawer) ───────────────────────── */
+.ed-header {
+    background-color: var(--ed-header-bg);
+    border-bottom: 1px solid var(--ed-header-border);
+}
+
+.ed-brand-mark {
+    width: 36px;
+    height: 36px;
+    border-radius: 2px;
+    background-color: var(--ed-primary);
+    color: var(--ed-on-primary);
+    font-family: var(--ed-font-display);
+    font-weight: 800;
+    font-size: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.ed-header-tabs-wrap {
+    border-left: 1px solid var(--ed-outline-variant);
+    padding-left: 24px;
+}
+
+.ed-workspace-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 1024px) {
+    .ed-workspace-grid {
+        grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+    }
+}
+
+.ed-footer {
+    border-top: 1px solid var(--ed-outline-variant);
+    background-color: var(--ed-header-bg);
+    color: var(--ed-on-surface-variant);
+    flex-shrink: 0;
+}
+
+.ed-gate-card {
+    background-color: var(--ed-card-bg);
+    border: 1px solid var(--ed-border-strong);
+    border-radius: 4px;
+}
+
+/* Mobile Edge Pull-Tab & Drawer */
+.ed-kpi-edge-handle {
+    position: fixed;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 12px 5px;
+    border-radius: 4px 0 0 4px;
+    border: 1px solid var(--ed-outline-variant);
+    border-right: none;
+    background-color: color-mix(in srgb, var(--ed-card-bg) 82%, transparent);
+    color: var(--ed-on-surface);
+    backdrop-filter: blur(6px);
+    cursor: pointer;
+    transition: border-color 100ms ease-out, background-color 100ms ease-out;
+}
+
+.ed-kpi-edge-handle:hover {
+    border-color: var(--ed-on-surface);
+    background-color: var(--ed-card-bg);
+}
+
+.ed-kpi-edge-label {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    color: var(--ed-on-surface-variant);
+    font-size: 10px;
+}
+
+.ed-mobile-drawer {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 320px;
+    max-width: 86vw;
+    z-index: 50;
+    background-color: var(--ed-surface);
+    border-left: 1px solid var(--ed-border-strong);
+    display: flex;
+    flex-direction: column;
+    transform: translateX(100%);
+    transition: transform 180ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.ed-mobile-drawer--open {
+    transform: translateX(0);
+}
+
+.ed-mobile-drawer-head {
+    height: 56px;
+    padding: 0 16px;
+    border-bottom: 1px solid var(--ed-border-strong);
+    background-color: var(--ed-header-bg);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+@media (min-width: 1024px) {
+    .ed-kpi-edge-handle,
+    .ed-mobile-drawer {
+        display: none;
+    }
+}
+
+/* ── Botões Base ───────────────────────────────────────────────────────── */
+.ed-icon-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--ed-surface-lowest);
+    color: var(--ed-on-surface);
+    border: 1px solid var(--ed-outline-variant);
+    cursor: pointer;
+    transition: border-color 100ms ease-out, background-color 100ms ease-out,
+        color 100ms ease-out;
+}
+
+.ed-icon-btn:hover:not(:disabled) {
+    border-color: var(--ed-on-surface);
+    background-color: var(--ed-surface-container);
+}
+
+.ed-icon-btn:focus-visible {
+    outline: 2px solid var(--ed-secondary);
+    outline-offset: 2px;
+}
+
+.ed-icon-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.ed-btn-primary {
+    border-radius: 4px;
+    background-color: var(--ed-primary);
+    color: var(--ed-on-primary);
+    border: 1px solid var(--ed-primary);
+    font-family: var(--ed-font-body);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 100ms ease-out, border-color 100ms ease-out,
+        color 100ms ease-out;
+}
+
+.ed-btn-primary:hover:not(:disabled) {
+    background-color: var(--ed-secondary);
+    border-color: var(--ed-secondary);
+    color: var(--ed-on-secondary);
+}
+
+.ed-btn-primary:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.ed-btn-secondary {
+    border-radius: 4px;
+    background-color: var(--ed-surface-lowest);
+    color: var(--ed-on-surface);
+    border: 1px solid var(--ed-border-strong);
+    font-family: var(--ed-font-body);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 100ms ease-out, border-color 100ms ease-out,
+        color 100ms ease-out;
+}
+
+.ed-btn-secondary:hover:not(:disabled) {
+    background-color: var(--ed-surface-container);
+}
+
+.ed-btn-secondary:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.ed-btn-danger {
+    border-radius: 4px;
+    background-color: var(--ed-error-solid);
+    color: #ffffff;
+    border: 1px solid var(--ed-error-solid);
+    font-family: var(--ed-font-body);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 100ms ease-out;
+}
+
+.ed-btn-danger:hover:not(:disabled) {
+    opacity: 0.9;
+}
+
+.ed-btn-danger:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+/* ── Scrollbar, Skeleton & Spinner ─────────────────────────────────────── */
+.ed-scrollbar::-webkit-scrollbar {
+    width: 5px;
+    height: 5px;
+}
+
+.ed-scrollbar::-webkit-scrollbar-thumb {
+    background-color: var(--ed-outline-variant);
+    border-radius: 2px;
+}
+
+.ed-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.ed-skeleton {
+    border-radius: 2px;
+    background-color: var(--ed-surface-container);
+    animation: edPulse 1.4s ease-in-out infinite;
+}
+
+@keyframes edPulse {
+    0%,
+    100% {
+        opacity: 0.45;
+    }
+    50% {
+        opacity: 0.9;
+    }
+}
+
+.ed-spinner {
+    width: 24px;
+    height: 24px;
+    border-radius: 9999px;
+    border: 2px solid var(--ed-outline-variant);
+    border-top-color: var(--ed-secondary);
+    animation: edSpin 0.8s linear infinite;
+}
+
+@keyframes edSpin {
+    to {
+        transform: rotate(360deg);
+    }
+}

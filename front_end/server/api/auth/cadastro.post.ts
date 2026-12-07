@@ -1,40 +1,79 @@
-import { serverSupabaseClient } from '#supabase/server'
+import { getRequestHost, getRequestURL } from 'h3'
+import { serverSupabaseClient, serverSupabaseUser } from '#supabase/server'
+import { normalizeRequestHost } from '../../utils/productGate'
 
 /**
  * POST /api/auth/cadastro
- * Body: { id_user, nome, sobrenome?, email, id_entidade?, papel? }
+ * Body: { nome?, sobrenome? }
  *
- * BFF do fluxo de autocadastro público.
- * Chama a RPC SECURITY DEFINER `nxt_upsert_user_expandido` que cria/atualiza
- * user_expandido e provisiona os vínculos de `user_papeis_auth` e `user_entidade_user`
- * para emissão correta dos claims pelo hook jwt_custom_claims.
+ * Finaliza o autocadastro depois que o Supabase Auth já criou uma sessão.
+ * O BFF deriva o auth.uid() no banco e resolve a entidade pelo host da
+ * requisição; IDs, papel e e-mail enviados pelo navegador não são aceitos.
  */
 export default defineEventHandler(async (event) => {
-    const client = await serverSupabaseClient(event)
-    const body = await readBody(event)
+    const user = await serverSupabaseUser(event)
 
-    if (!body?.id_user || !body?.email || !body?.nome) {
+    if (!user) {
+        throw createError({
+            statusCode: 401,
+            message: 'Sessão autenticada obrigatória para concluir o cadastro.',
+        })
+    }
+
+    const client = await serverSupabaseClient(event)
+    const body = await readBody<{ nome?: string; sobrenome?: string }>(event)
+    const requestUrl = getRequestURL(event)
+    const host = normalizeRequestHost(getRequestHost(event) || requestUrl.hostname)
+
+    if (!host) {
         throw createError({
             statusCode: 400,
-            message: 'Dados incompletos para cadastro (id_user, email e nome são obrigatórios).',
+            message: 'Domínio da entidade não identificado.',
         })
     }
 
-    const { data, error } = await (client as any).rpc('nxt_upsert_user_expandido', {
-        p_user_id: body.id_user,
-        p_nome: body.nome,
-        p_sobrenome: body.sobrenome || '',
-        p_email: body.email,
-        p_id_entidade: body.id_entidade || null,
-        p_papel: body.papel || 'aca_candidato',
-    })
+    // Resolver público: retorna apenas branding/produto mínimo e funciona
+    // para uma sessão recém-criada que ainda não possui vínculo de entidade.
+    const { data: entidade, error: entidadeError } = await (client as any).rpc(
+        'app_resolver_entidade_por_dominio',
+        { p_dominio: host },
+    )
 
-    if (error || !data?.success) {
+    if (entidadeError || !entidade?.id) {
         throw createError({
-            statusCode: 500,
-            message: error?.message || data?.message || 'Erro ao processar cadastro.',
+            statusCode: 403,
+            message: 'Não foi possível resolver a entidade para este domínio.',
         })
     }
 
-    return data
+    const { data: identidade, error: identidadeError } = await (client as any).rpc(
+        'auth_onboard_self_identity',
+        {
+            p_nome: body?.nome || user.user_metadata?.nome || null,
+            p_sobrenome: body?.sobrenome || user.user_metadata?.sobrenome || null,
+        },
+    )
+
+    if (identidadeError || !identidade?.success) {
+        throw createError({
+            statusCode: 422,
+            message: identidadeError?.message || identidade?.message || 'Não foi possível criar a identidade do usuário.',
+        })
+    }
+
+    const { data: vinculo, error: vinculoError } = await (client as any).rpc(
+        'auth_onboard_self_entity',
+        {
+            p_dominio: host,
+        },
+    )
+
+    if (vinculoError || !vinculo?.success) {
+        throw createError({
+            statusCode: 422,
+            message: vinculoError?.message || vinculo?.message || 'Não foi possível vincular o usuário à entidade.',
+        })
+    }
+
+    return { success: true }
 })

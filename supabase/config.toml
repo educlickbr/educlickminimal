@@ -72,6 +72,11 @@ api_url = "http://127.0.0.1"
 # OpenAI API Key to use for Supabase AI in the Supabase Studio.
 openai_api_key = "env(OPENAI_API_KEY)"
 
+[functions.stripe-webhook]
+# O Stripe não envia JWT Supabase; a Edge Function valida o
+# Stripe-Signature antes de acessar o canal técnico do banco.
+verify_jwt = false
+
 # Email testing server. Emails sent with the local dev setup are not actually sent - rather, they
 # are monitored, and you can view the emails that would have been sent from the web interface.
 [local_smtp]

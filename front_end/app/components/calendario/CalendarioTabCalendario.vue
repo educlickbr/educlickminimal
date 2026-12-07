@@ -1,523 +1,846 @@
+<script setup lang="ts">
+import { computed, ref } from "vue";
+
+const props = defineProps<{ ctx: any; idEntidade?: any }>();
+const emit = defineEmits<{
+    (e: "mutated"): void;
+}>();
+
+const confirmLoading = ref(false);
+
+const viewModeOptions = [
+    { key: "mensal", label: "MENSAL" },
+    { key: "semanal", label: "SEMANAL" },
+];
+
+const programasSelectOptions = computed(() =>
+    (props.ctx.programas.value || []).map((p: any) => ({
+        value: String(p.id),
+        label: p.ano_semestre
+            ? `${p.descricao} (${p.ano_semestre})`
+            : String(p.descricao || ""),
+    })),
+);
+
+function handleProgramaSelect(val: string) {
+    props.ctx.selectedProgramaId.value = val || null;
+    props.ctx.onProgramaChange();
+}
+
+function hasFeriado(dateStr: string): boolean {
+    return (props.ctx.eventsMap.value[dateStr] || []).some(
+        (e: any) => e._tipo === "feriado",
+    );
+}
+
+function isDropTarget(dateStr: string): boolean {
+    return (
+        props.ctx.dragTargetDate.value === dateStr &&
+        Boolean(props.ctx.draggingItem.value)
+    );
+}
+
+async function handleDrop(dateStr: string) {
+    const dragging = props.ctx.draggingItem.value;
+    const willMutate = Boolean(
+        dragging && dragging.data !== dateStr && !hasFeriado(dateStr),
+    );
+    await props.ctx.onDrop(dateStr);
+    if (willMutate) {
+        emit("mutated");
+    }
+}
+
+async function handleAulaSaved() {
+    await props.ctx.fetchCalendarEvents();
+    emit("mutated");
+}
+
+async function handleConfirmAction() {
+    confirmLoading.value = true;
+    try {
+        await props.ctx.confirmConfig.value.onConfirm?.();
+        props.ctx.showConfirm.value = false;
+        emit("mutated");
+    } finally {
+        confirmLoading.value = false;
+    }
+}
+
+function popoverHorizontalClass(colIdx: number): string {
+    if (colIdx === 0) return "left-0";
+    if (colIdx === 6) return "right-0";
+    return "left-1/2 -translate-x-1/2";
+}
+
+function aulaCardClass(status?: string): string {
+    if (status === "cancelada") return "ed-aula-card--cancelada";
+    if (status === "reagendada") return "ed-aula-card--reagendada";
+    return "ed-aula-card--normal";
+}
+</script>
+
 <template>
-    <div class="flex flex-col gap-6">
-        <!-- Program selector -->
-        <div class="flex flex-col md:flex-row md:items-center gap-4">
-            <div class="flex-1 flex flex-col gap-1.5">
+    <div class="flex flex-col gap-5 pb-4">
+        <!-- Program Selector + Controls -->
+        <div
+            class="ed-filter-bar flex flex-col md:flex-row md:items-end justify-between gap-4 shrink-0"
+        >
+            <div class="flex-1 min-w-0 flex flex-col gap-1.5">
                 <label
-                    class="text-[10px] font-black text-secondary/60 uppercase tracking-[0.18em]"
-                    >Oferta / Programa</label
+                    class="ed-label-sm uppercase"
+                    style="color: var(--ed-on-surface-variant)"
                 >
-                <BaseSelect
-                    v-model="ctx.selectedProgramaId.value"
+                    OFERTA / PROGRAMA
+                </label>
+                <EdDropdown
+                    :modelValue="ctx.selectedProgramaId.value || ''"
                     :options="programasSelectOptions"
-                    labelKey="label"
-                    valueKey="value"
-                    :searchable="true"
-                    searchPlaceholder="Pesquisar programa ou oferta..."
-                    placeholder="— Selecione um Programa / Oferta —"
-                    @update:modelValue="ctx.onProgramaChange"
+                    placeholder="— SELECIONE UM PROGRAMA / OFERTA —"
+                    ariaLabel="Oferta / Programa"
+                    variant="outlined"
+                    @update:modelValue="handleProgramaSelect"
                 />
             </div>
+
             <div
                 v-if="ctx.selectedProgramaId.value"
-                class="flex items-center gap-3 shrink-0"
+                class="flex items-center gap-2.5 shrink-0 flex-wrap"
             >
                 <button
+                    type="button"
+                    class="ed-btn-secondary px-3.5 py-2 ed-label-sm uppercase"
                     @click="ctx.goToToday"
-                    class="px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest bg-div-15 border border-divider text-secondary hover:text-text hover:bg-div-30 transition-all"
                 >
                     Hoje
                 </button>
-                <div
-                    class="flex items-center p-1 bg-div-15 rounded-lg border border-divider"
-                >
-                    <button
-                        @click="ctx.viewMode.value = 'mensal'"
-                        class="px-3 py-1.5 rounded-md text-[10px] font-black uppercase tracking-widest transition-all"
-                        :class="
-                            ctx.viewMode.value === 'mensal'
-                                ? 'bg-primary text-white shadow-lg shadow-primary/20'
-                                : 'text-secondary/60 hover:text-text'
-                        "
-                    >
-                        Mensal
-                    </button>
-                    <button
-                        @click="ctx.viewMode.value = 'semanal'"
-                        class="px-3 py-1.5 rounded-md text-[10px] font-black uppercase tracking-widest transition-all"
-                        :class="
-                            ctx.viewMode.value === 'semanal'
-                                ? 'bg-primary text-white shadow-lg shadow-primary/20'
-                                : 'text-secondary/60 hover:text-text'
-                        "
-                    >
-                        Semanal
-                    </button>
-                </div>
+                <EdTabs
+                    :modelValue="ctx.viewMode.value"
+                    :options="viewModeOptions"
+                    compact
+                    ariaLabel="Modo de visualização do calendário"
+                    @update:modelValue="
+                        (v) => (ctx.viewMode.value = v as 'mensal' | 'semanal')
+                    "
+                />
             </div>
         </div>
 
-        <!-- Loading -->
+        <!-- Loading Programas -->
         <div
             v-if="ctx.loadingProgramas.value"
-            class="py-12 flex flex-col items-center justify-center gap-3"
+            class="py-16 flex flex-col items-center justify-center gap-3"
         >
-            <div
-                class="w-6 h-6 border-2 border-secondary/10 border-t-primary rounded-full animate-spin"
-            />
+            <div class="ed-spinner" />
             <span
-                class="text-[10px] font-black text-secondary/50 uppercase tracking-widest"
-                >Carregando programas...</span
+                class="ed-label-sm uppercase"
+                style="color: var(--ed-on-surface-variant)"
             >
+                Carregando programas...
+            </span>
         </div>
+
+        <!-- Empty Programas -->
         <div
             v-else-if="ctx.programas.value.length === 0"
-            class="empty-state mt-4"
+            class="ed-empty-box mt-2"
         >
             <Icon
                 name="ph:folder-simple-dashed-duotone"
-                class="w-10 h-10 text-secondary/30"
+                class="w-10 h-10 mb-3"
+                style="color: var(--ed-outline)"
             />
-            <p class="text-sm font-bold text-secondary/60 mt-2">
-                Nenhum programa encontrado
-            </p>
-            <p class="text-xs text-secondary/40">
+            <p class="text-base font-semibold">Nenhum programa encontrado</p>
+            <p
+                class="ed-label-sm uppercase mt-1"
+                style="color: var(--ed-on-surface-variant)"
+            >
                 Vá para a aba de Ofertas para criar seu primeiro programa.
             </p>
         </div>
-        <div v-else-if="!ctx.selectedProgramaId.value" class="empty-state mt-4">
+
+        <!-- Nenhum Programa Selecionado -->
+        <div
+            v-else-if="!ctx.selectedProgramaId.value"
+            class="ed-empty-box mt-2"
+        >
             <Icon
                 name="ph:calendar-dots-duotone"
-                class="w-10 h-10 text-primary/50"
+                class="w-10 h-10 mb-3"
+                style="color: var(--ed-secondary)"
             />
-            <p class="text-sm font-bold text-secondary/60 mt-2">
-                Selecione um programa acima
-            </p>
-            <p class="text-xs text-secondary/40">
+            <p class="text-base font-semibold">Selecione um programa acima</p>
+            <p
+                class="ed-label-sm uppercase mt-1"
+                style="color: var(--ed-on-surface-variant)"
+            >
                 O calendário consolidado de aulas será exibido aqui.
             </p>
         </div>
+
+        <!-- Loading Calendário -->
         <div
             v-else-if="ctx.loading.value"
-            class="py-12 flex flex-col items-center justify-center gap-3"
+            class="py-16 flex flex-col items-center justify-center gap-3"
         >
-            <div
-                class="w-6 h-6 border-2 border-secondary/10 border-t-primary rounded-full animate-spin"
-            />
+            <div class="ed-spinner" />
             <span
-                class="text-[10px] font-black text-secondary/50 uppercase tracking-widest"
-                >Carregando calendário...</span
+                class="ed-label-sm uppercase"
+                style="color: var(--ed-on-surface-variant)"
             >
+                Carregando calendário...
+            </span>
         </div>
+
+        <!-- Empty Encontros -->
         <div
             v-else-if="ctx.calendarEvents.value.length === 0"
-            class="empty-state mt-4"
+            class="ed-empty-box mt-2"
         >
             <Icon
                 name="ph:calendar-blank-duotone"
-                class="w-10 h-10 text-secondary/30"
+                class="w-10 h-10 mb-3"
+                style="color: var(--ed-outline)"
             />
-            <p class="text-sm font-bold text-secondary/60 mt-2">
-                Nenhum encontro agendado
-            </p>
-            <p class="text-xs text-secondary/40">
+            <p class="text-base font-semibold">Nenhum encontro agendado</p>
+            <p
+                class="ed-label-sm uppercase mt-1"
+                style="color: var(--ed-on-surface-variant)"
+            >
                 Este programa ainda não tem ciclos com calendário gerado.
             </p>
         </div>
 
         <!-- MENSAL -->
-        <div v-else-if="ctx.viewMode.value === 'mensal'" class="w-full">
-            <div class="flex items-center justify-between mb-4">
+        <div v-else-if="ctx.viewMode.value === 'mensal'" class="w-full min-w-0">
+            <div class="flex items-center justify-between mb-4 gap-3">
                 <button
+                    type="button"
+                    aria-label="Mês anterior"
+                    class="ed-icon-btn"
                     @click="ctx.prevMonth()"
-                    class="w-8 h-8 flex items-center justify-center rounded-lg bg-div-15 border border-divider hover:bg-div-30 text-secondary hover:text-text transition-all"
                 >
                     <Icon name="ph:caret-left-bold" class="w-4 h-4" />
                 </button>
-                <h3
-                    class="text-sm font-black text-text uppercase tracking-widest"
-                >
+                <h3 class="ed-font-headline text-base sm:text-lg uppercase tracking-wide">
                     {{ ctx.calMonthLabel.value }}
                 </h3>
                 <button
+                    type="button"
+                    aria-label="Próximo mês"
+                    class="ed-icon-btn"
                     @click="ctx.nextMonth()"
-                    class="w-8 h-8 flex items-center justify-center rounded-lg bg-div-15 border border-divider hover:bg-div-30 text-secondary hover:text-text transition-all"
                 >
                     <Icon name="ph:caret-right-bold" class="w-4 h-4" />
                 </button>
             </div>
-            <div class="rounded-xl border border-divider">
-                <div
-                    class="grid grid-cols-7 bg-div-15 border-b border-divider rounded-t-xl overflow-hidden"
-                >
-                    <div
-                        v-for="d in ctx.CAL_DAYS"
-                        :key="d"
-                        class="py-2 text-center"
-                    >
-                        <span
-                            class="text-[9px] font-black text-secondary/60 uppercase tracking-[0.18em]"
-                            >{{ d }}</span
-                        >
-                    </div>
-                </div>
-                <div
-                    v-for="(week, wi) in ctx.calMonthGrid.value"
-                    :key="wi"
-                    class="grid grid-cols-7 relative hover:z-30"
-                    :class="
-                        Number(wi) < ctx.calMonthGrid.value.length - 1
-                            ? 'border-b border-divider'
-                            : ''
-                    "
-                >
-                    <div
-                        v-for="cell in week"
-                        :key="cell.dateStr"
-                        class="min-h-[110px] p-2 border-r border-divider last:border-r-0 flex flex-col gap-1 transition-colors relative hover:z-40"
-                        :class="[
-                            !cell.isCurrentMonth ? 'opacity-40' : '',
-                            cell.isToday ? 'bg-primary/5' : '',
-                            ctx.dragTargetDate.value === cell.dateStr &&
-                            ctx.draggingItem.value
-                                ? (
-                                      ctx.eventsMap.value[cell.dateStr] || []
-                                  ).some((e: any) => e._tipo === 'feriado')
-                                    ? 'ring-2 ring-inset ring-red-500/30 bg-red-500/5'
-                                    : 'ring-2 ring-inset ring-primary/30 bg-primary/8'
-                                : '',
-                        ]"
-                        @dragover.prevent="
-                            ctx.dragTargetDate.value = cell.dateStr
-                        "
-                        @dragleave="ctx.dragTargetDate.value = null"
-                        @drop.prevent="ctx.onDrop(cell.dateStr)"
-                    >
-                        <div class="flex justify-end mb-1">
-                            <span
-                                class="w-6 h-6 flex items-center justify-center rounded text-xs font-bold leading-none"
-                                :class="
-                                    cell.isToday
-                                        ? 'bg-primary text-white'
-                                        : 'text-text'
-                                "
-                                >{{ cell.day }}</span
-                            >
-                        </div>
-                        <template v-for="item in cell.events" :key="item.id">
-                            <div
-                                v-if="item._tipo === 'aula'"
-                                draggable="true"
-                                @dragstart="ctx.onDragStart(item)"
-                                @dragend="ctx.onDragEnd"
-                                @click="ctx.openAulaModal(item)"
-                                class="group relative rounded-lg flex flex-col cursor-pointer select-none transition-all duration-150 hover:shadow-md hover:scale-[1.015] hover:z-50"
-                                :class="[
-                                    ctx.draggingItem.value?.id === item.id ? 'opacity-40 scale-95' : '',
-                                    item.status === 'cancelada'
-                                        ? 'bg-secondary/8 border border-dashed border-divider hover:ring-1 hover:ring-secondary/20'
-                                        : item.status === 'reagendada'
-                                          ? 'bg-emerald-500/10 border border-emerald-500/20 hover:ring-1 hover:ring-emerald-500/40'
-                                          : 'bg-primary/10 border border-primary/20 hover:ring-1 hover:ring-primary/40',
-                                ]"
-                            >
-                                <!-- Barra lateral de status -->
-                                <div class="absolute left-0 top-0 bottom-0 w-[3px] rounded-l-lg"
-                                    :class="item.status === 'cancelada' ? 'bg-secondary/30' : item.status === 'reagendada' ? 'bg-emerald-500' : 'bg-primary'"
-                                ></div>
 
-                                <div class="pl-3 pr-2 pt-1.5 pb-1.5 flex flex-col gap-0.5 overflow-hidden">
-                                    <!-- Horário + badges -->
-                                    <div class="flex items-center justify-between gap-1">
-                                        <div class="flex items-center gap-1">
-                                            <svg class="w-2.5 h-2.5 flex-shrink-0" :class="item.status === 'cancelada' ? 'text-secondary/40' : item.status === 'reagendada' ? 'text-emerald-500/70' : 'text-primary/60'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                                            <span class="text-[10px] font-black tabular-nums leading-none"
-                                                :class="item.status === 'cancelada' ? 'text-secondary/50 line-through' : item.status === 'reagendada' ? 'text-emerald-500' : 'text-primary'"
-                                            >{{ item.hora_ini }}–{{ item.hora_fim }}</span>
+            <div class="ed-cal-scroll overflow-x-auto ed-scrollbar pb-2">
+                <div class="ed-cal-frame min-w-[680px]">
+                    <div class="ed-cal-head-row grid grid-cols-7">
+                        <div
+                            v-for="d in ctx.CAL_DAYS"
+                            :key="d"
+                            class="ed-cal-head-cell py-2.5 text-center"
+                        >
+                            <span
+                                class="ed-label-sm uppercase"
+                                style="
+                                    font-size: 10px;
+                                    color: var(--ed-on-surface-variant);
+                                "
+                            >
+                                {{ d }}
+                            </span>
+                        </div>
+                    </div>
+
+                    <div
+                        v-for="(week, wi) in ctx.calMonthGrid.value"
+                        :key="wi"
+                        class="grid grid-cols-7 relative hover:z-30"
+                        :class="{
+                            'ed-cal-week-border':
+                                Number(wi) < ctx.calMonthGrid.value.length - 1,
+                        }"
+                    >
+                        <div
+                            v-for="(cell, di) in week"
+                            :key="cell.dateStr"
+                            class="ed-cal-cell min-h-[116px] p-2 flex flex-col gap-1.5 relative hover:z-40"
+                            :class="[
+                                !cell.isCurrentMonth ? 'opacity-45' : '',
+                                cell.isToday ? 'ed-cal-cell--today' : '',
+                                isDropTarget(cell.dateStr)
+                                    ? hasFeriado(cell.dateStr)
+                                        ? 'ed-cal-cell--drop-blocked'
+                                        : 'ed-cal-cell--drop-ok'
+                                    : '',
+                            ]"
+                            @dragover.prevent="
+                                ctx.dragTargetDate.value = cell.dateStr
+                            "
+                            @dragleave="ctx.dragTargetDate.value = null"
+                            @drop.prevent="handleDrop(cell.dateStr)"
+                        >
+                            <div class="flex justify-end mb-0.5">
+                                <span
+                                    class="ed-day-num ed-label-sm tabular-nums"
+                                    :class="{
+                                        'ed-day-num--today': cell.isToday,
+                                    }"
+                                >
+                                    {{ cell.day }}
+                                </span>
+                            </div>
+
+                            <template v-for="item in cell.events" :key="item.id">
+                                <!-- Aula (Draggable) -->
+                                <div
+                                    v-if="item._tipo === 'aula'"
+                                    draggable="true"
+                                    class="ed-aula-card group"
+                                    :class="[
+                                        aulaCardClass(item.status),
+                                        ctx.draggingItem.value?.id === item.id
+                                            ? 'opacity-40 scale-95'
+                                            : '',
+                                    ]"
+                                    @dragstart="ctx.onDragStart(item)"
+                                    @dragend="ctx.onDragEnd"
+                                    @click="ctx.openAulaModal(item)"
+                                >
+                                    <div class="ed-aula-stripe" />
+
+                                    <div class="pl-2.5 pr-1.5 py-1.5 flex flex-col gap-0.5 overflow-hidden">
+                                        <div class="flex items-center justify-between gap-1">
+                                            <div class="flex items-center gap-1 min-w-0">
+                                                <Icon
+                                                    name="ph:clock-bold"
+                                                    class="w-2.5 h-2.5 shrink-0 opacity-75"
+                                                />
+                                                <span
+                                                    class="ed-aula-time tabular-nums"
+                                                    :class="{
+                                                        'line-through':
+                                                            item.status ===
+                                                            'cancelada',
+                                                    }"
+                                                >
+                                                    {{ item.hora_ini }}–{{ item.hora_fim }}
+                                                </span>
+                                            </div>
+                                            <div class="flex items-center gap-0.5 shrink-0">
+                                                <span
+                                                    v-if="item.sub_turma"
+                                                    class="ed-micro-badge ed-micro-badge--accent"
+                                                >
+                                                    T.{{ item.sub_turma }}
+                                                </span>
+                                                <span
+                                                    v-if="item.status === 'cancelada'"
+                                                    class="ed-micro-badge ed-micro-badge--neutral"
+                                                >
+                                                    Canc.
+                                                </span>
+                                                <span
+                                                    v-if="item.status === 'reagendada'"
+                                                    class="ed-micro-badge ed-micro-badge--success"
+                                                >
+                                                    Rep.
+                                                </span>
+                                            </div>
                                         </div>
-                                        <div class="flex items-center gap-0.5">
-                                            <span v-if="item.sub_turma" class="px-1 py-0.5 rounded bg-primary/20 text-[7px] font-black text-primary border border-primary/30 leading-none">T.{{ item.sub_turma }}</span>
-                                            <span v-if="item.status === 'cancelada'" class="px-1 py-0.5 rounded bg-secondary/15 text-[7px] font-black uppercase text-secondary/60 tracking-wider leading-none">Canc.</span>
-                                            <span v-if="item.status === 'reagendada'" class="px-1 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/25 text-[7px] font-black uppercase text-emerald-600 tracking-wider leading-none">Rep.</span>
+
+                                        <p
+                                            class="text-[11px] font-semibold leading-tight line-clamp-2"
+                                            :class="{
+                                                'line-through opacity-75':
+                                                    item.status === 'cancelada',
+                                            }"
+                                        >
+                                            {{ item.nome_componente || item.ciclo_desc }}
+                                        </p>
+
+                                        <div
+                                            v-if="item.nome_docente"
+                                            class="flex items-center gap-1 mt-0.5 min-w-0"
+                                        >
+                                            <Icon
+                                                name="ph:user-bold"
+                                                class="w-2.5 h-2.5 shrink-0 opacity-65"
+                                            />
+                                            <span
+                                                class="text-[9px] font-medium truncate"
+                                                style="color: var(--ed-on-surface-variant)"
+                                            >
+                                                {{ item.nome_docente }}
+                                            </span>
                                         </div>
                                     </div>
 
-                                    <!-- Componente / Ciclo -->
-                                    <p class="text-[10px] font-bold leading-tight line-clamp-2"
-                                        :class="item.status === 'cancelada' ? 'text-secondary/50 line-through' : 'text-text'"
-                                    >{{ item.nome_componente || item.ciclo_desc }}</p>
+                                    <!-- Popover Flutuante no Hover -->
+                                    <div
+                                        class="ed-cal-popover pointer-events-none opacity-0 group-hover:opacity-100"
+                                        :class="[
+                                            Number(wi) === 0
+                                                ? 'top-[calc(100%+6px)]'
+                                                : 'bottom-[calc(100%+6px)]',
+                                            popoverHorizontalClass(Number(di)),
+                                        ]"
+                                    >
+                                        <div class="ed-cal-popover-head">
+                                            <span
+                                                class="ed-label-sm uppercase tabular-nums font-semibold flex items-center gap-1"
+                                                style="color: var(--ed-secondary)"
+                                            >
+                                                <Icon name="ph:clock-bold" class="w-3 h-3" />
+                                                {{ item.hora_ini }} – {{ item.hora_fim }}
+                                            </span>
+                                            <EdStatusPill
+                                                :label="item.status || 'agendada'"
+                                                :variant="
+                                                    item.status === 'cancelada'
+                                                        ? 'danger'
+                                                        : item.status === 'reagendada'
+                                                          ? 'success'
+                                                          : 'neutral'
+                                                "
+                                            />
+                                        </div>
 
-                                    <!-- Docente -->
-                                    <div v-if="item.nome_docente" class="flex items-center gap-1 mt-0.5">
-                                        <svg class="w-2.5 h-2.5 flex-shrink-0 text-secondary/40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-                                        <span class="text-[9px] font-semibold text-secondary/60 truncate">{{ item.nome_docente }}</span>
+                                        <div class="flex flex-col gap-0.5">
+                                            <span
+                                                class="ed-label-sm uppercase"
+                                                style="font-size: 9px; color: var(--ed-on-surface-variant)"
+                                            >
+                                                COMPONENTE
+                                            </span>
+                                            <p class="font-semibold text-xs leading-snug">
+                                                {{ item.nome_componente || item.ciclo_desc }}
+                                            </p>
+                                        </div>
+
+                                        <div v-if="item.nome_docente" class="flex flex-col gap-0.5">
+                                            <span
+                                                class="ed-label-sm uppercase"
+                                                style="font-size: 9px; color: var(--ed-on-surface-variant)"
+                                            >
+                                                PROFESSOR
+                                            </span>
+                                            <p class="text-[11px] font-medium flex items-center gap-1 flex-wrap">
+                                                <Icon name="ph:user-bold" class="w-3 h-3 shrink-0" />
+                                                <span>{{ item.nome_docente }}</span>
+                                                <span
+                                                    v-if="item.is_docente_override"
+                                                    class="ed-micro-badge ed-micro-badge--warning"
+                                                >
+                                                    Substituto
+                                                </span>
+                                            </p>
+                                        </div>
+
+                                        <div
+                                            v-if="item.sub_turma"
+                                            class="ed-label-sm uppercase"
+                                            style="color: var(--ed-secondary); font-size: 10px"
+                                        >
+                                            Turma {{ item.sub_turma }}
+                                        </div>
+
+                                        <div
+                                            v-if="item.observacao"
+                                            class="flex flex-col gap-0.5 pt-1.5 border-t"
+                                            style="border-color: var(--ed-outline-variant)"
+                                        >
+                                            <span
+                                                class="ed-label-sm uppercase"
+                                                style="font-size: 9px; color: var(--ed-on-surface-variant)"
+                                            >
+                                                PLANO / OBS
+                                            </span>
+                                            <p
+                                                class="text-[10px] italic line-clamp-2"
+                                                style="color: var(--ed-on-surface-variant)"
+                                            >
+                                                "{{ item.observacao }}"
+                                            </p>
+                                        </div>
+
+                                        <div
+                                            class="mt-0.5 pt-1.5 border-t flex items-center justify-between ed-label-sm uppercase"
+                                            style="
+                                                border-color: var(--ed-outline-variant);
+                                                font-size: 9px;
+                                                color: var(--ed-secondary);
+                                            "
+                                        >
+                                            <span>Clique para editar</span>
+                                            <span
+                                                v-if="item.status === 'reagendada'"
+                                                style="color: var(--ed-success)"
+                                            >
+                                                Reposição
+                                            </span>
+                                        </div>
                                     </div>
                                 </div>
 
-                                <!-- Popover Flutuante no Hover (Inteligente: abre para baixo na 1ª semana, para cima nas demais) -->
+                                <!-- Feriado -->
                                 <div
-                                    class="pointer-events-none opacity-0 group-hover:opacity-100 transition-all duration-200 ease-out absolute z-[100] left-1/2 -translate-x-1/2 w-64 p-3 bg-[#161622] border border-primary/30 rounded-xl shadow-2xl backdrop-blur-xl flex flex-col gap-2 text-xs text-text"
-                                    :class="Number(wi) === 0 ? 'top-[calc(100%+6px)]' : 'bottom-[calc(100%+6px)]'"
+                                    v-else-if="item._tipo === 'feriado'"
+                                    class="ed-cal-feriado"
                                 >
-                                    <div class="flex items-center justify-between border-b border-white/10 pb-1.5">
-                                        <span class="font-black text-primary text-[11px] tabular-nums tracking-wide flex items-center gap-1">
-                                            <svg class="w-3 h-3 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                                            {{ item.hora_ini }} – {{ item.hora_fim }}
-                                        </span>
-                                        <span
-                                            class="px-2 py-0.5 text-[9px] font-black rounded uppercase tracking-wider"
-                                            :class="item.status === 'cancelada' ? 'bg-red-500/20 text-red-400 border border-red-500/30' : item.status === 'reagendada' ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'bg-primary/20 text-primary border border-primary/30'"
-                                        >
-                                            {{ item.status }}
-                                        </span>
-                                    </div>
-
-                                    <div class="flex flex-col gap-0.5">
-                                        <span class="text-[8px] font-black text-secondary/60 uppercase tracking-widest">Componente</span>
-                                        <p class="font-bold text-text text-[11px] leading-snug">{{ item.nome_componente || item.ciclo_desc }}</p>
-                                    </div>
-
-                                    <div v-if="item.nome_docente" class="flex flex-col gap-0.5">
-                                        <span class="text-[8px] font-black text-secondary/60 uppercase tracking-widest">Professor</span>
-                                        <p class="text-[10px] font-semibold text-secondary flex items-center gap-1">
-                                            <svg class="w-3 h-3 text-secondary/60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-                                            {{ item.nome_docente }}
-                                            <span v-if="item.is_docente_override" class="text-amber-400 font-bold text-[8px] bg-amber-500/10 px-1 rounded border border-amber-500/20">(Substituto)</span>
+                                    <div class="ed-cal-feriado-stripe" />
+                                    <div class="flex items-center gap-1.5 min-w-0">
+                                        <Icon
+                                            name="ph:map-pin-bold"
+                                            class="w-3 h-3 shrink-0"
+                                        />
+                                        <p class="text-[10px] font-semibold leading-tight truncate">
+                                            {{ item.nome }}
                                         </p>
                                     </div>
+                                </div>
 
-                                    <div v-if="item.sub_turma" class="flex items-center gap-1 text-[10px] font-bold text-primary">
-                                        <span>Turma {{ item.sub_turma }}</span>
-                                    </div>
-
-                                    <div v-if="item.observacao" class="flex flex-col gap-0.5 border-t border-white/5 pt-1">
-                                        <span class="text-[8px] font-black text-secondary/60 uppercase tracking-widest">Plano / Obs</span>
-                                        <p class="text-[9px] italic text-secondary/80 line-clamp-2">"{{ item.observacao }}"</p>
-                                    </div>
-
-                                    <div class="mt-0.5 pt-1 border-t border-white/10 flex items-center justify-between text-[8px] font-black uppercase text-primary/70 tracking-wider">
-                                        <span>💡 Clique para editar</span>
-                                        <span v-if="item.status === 'reagendada'" class="text-emerald-400">Reposição</span>
+                                <!-- Evento -->
+                                <div
+                                    v-else-if="item._tipo === 'evento'"
+                                    class="ed-cal-evento"
+                                >
+                                    <div class="ed-cal-evento-stripe" />
+                                    <div class="flex items-center gap-1.5 min-w-0">
+                                        <Icon
+                                            name="ph:calendar-blank-bold"
+                                            class="w-3 h-3 shrink-0"
+                                        />
+                                        <p class="text-[10px] font-semibold leading-tight truncate">
+                                            {{ item.nome_evento }}
+                                        </p>
                                     </div>
                                 </div>
-                            </div>
-                            <div v-else-if="item._tipo === 'feriado'" class="relative rounded-lg overflow-hidden bg-red-500/10 border border-red-500/20 pl-3 pr-2 py-1.5">
-                                <div class="absolute left-0 top-0 bottom-0 w-[3px] bg-red-500 rounded-l-lg"></div>
-                                <div class="flex items-center gap-1">
-                                    <svg class="w-2.5 h-2.5 flex-shrink-0 text-red-500/70" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-                                    <p class="text-[9px] font-black text-red-500 leading-tight truncate">{{ item.nome }}</p>
-                                </div>
-                            </div>
-                            <div v-else-if="item._tipo === 'evento'" class="relative rounded-lg overflow-hidden bg-amber-500/10 border border-amber-500/20 pl-3 pr-2 py-1.5">
-                                <div class="absolute left-0 top-0 bottom-0 w-[3px] bg-amber-500 rounded-l-lg"></div>
-                                <div class="flex items-center gap-1">
-                                    <svg class="w-2.5 h-2.5 flex-shrink-0 text-amber-500/70" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-                                    <p class="text-[9px] font-black text-amber-500 leading-tight truncate">{{ item.nome_evento }}</p>
-                                </div>
-                            </div>
-                        </template>
+                            </template>
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
 
         <!-- SEMANAL -->
-        <div v-else class="w-full">
-            <div class="flex items-center justify-between mb-4">
+        <div v-else class="w-full min-w-0">
+            <div class="flex items-center justify-between mb-4 gap-3">
                 <button
+                    type="button"
+                    aria-label="Semana anterior"
+                    class="ed-icon-btn"
                     @click="ctx.prevWeek()"
-                    class="w-8 h-8 flex items-center justify-center rounded-lg bg-div-15 border border-divider hover:bg-div-30 text-secondary hover:text-text transition-all"
                 >
                     <Icon name="ph:caret-left-bold" class="w-4 h-4" />
                 </button>
-                <h3
-                    class="text-sm font-black text-text uppercase tracking-widest"
-                >
+                <h3 class="ed-font-headline text-base sm:text-lg uppercase tracking-wide">
                     {{ ctx.calWeekLabel.value }}
                 </h3>
                 <button
+                    type="button"
+                    aria-label="Próxima semana"
+                    class="ed-icon-btn"
                     @click="ctx.nextWeek()"
-                    class="w-8 h-8 flex items-center justify-center rounded-lg bg-div-15 border border-divider hover:bg-div-30 text-secondary hover:text-text transition-all"
                 >
                     <Icon name="ph:caret-right-bold" class="w-4 h-4" />
                 </button>
             </div>
-            <div class="rounded-xl border border-divider overflow-hidden">
-                <div
-                    class="grid grid-cols-7 bg-div-15 border-b border-divider"
-                >
-                    <div
-                        v-for="day in ctx.calWeekDays.value"
-                        :key="day.dateStr"
-                        class="py-3 text-center border-r border-divider last:border-r-0"
-                        :class="day.isToday ? 'bg-primary/10' : ''"
-                    >
-                        <p
-                            class="text-[9px] font-black uppercase tracking-[0.18em]"
-                            :class="
-                                day.isToday
-                                    ? 'text-primary'
-                                    : 'text-secondary/60'
-                            "
-                        >
-                            {{ day.label }}
-                        </p>
-                        <span
-                            class="mt-1 mx-auto flex items-center justify-center w-6 h-6 rounded text-sm font-black"
-                            :class="
-                                day.isToday
-                                    ? 'bg-primary text-white'
-                                    : 'text-text'
-                            "
-                            >{{ day.dayNum }}</span
-                        >
-                    </div>
-                </div>
-                <div class="grid grid-cols-7">
-                    <div
-                        v-for="day in ctx.calWeekDays.value"
-                        :key="day.dateStr + '_events'"
-                        class="min-h-[250px] p-2 flex flex-col gap-2 border-r border-divider last:border-r-0 transition-colors relative hover:z-40"
-                        :class="[
-                            day.isToday ? 'bg-primary/5' : '',
-                            ctx.dragTargetDate.value === day.dateStr &&
-                            ctx.draggingItem.value
-                                ? (ctx.eventsMap.value[day.dateStr] || []).some(
-                                      (e: any) => e._tipo === 'feriado',
-                                  )
-                                    ? 'ring-2 ring-inset ring-red-500/30 bg-red-500/5'
-                                    : 'ring-2 ring-inset ring-primary/30 bg-primary/8'
-                                : '',
-                        ]"
-                        @dragover.prevent="
-                            ctx.dragTargetDate.value = day.dateStr
-                        "
-                        @dragleave="ctx.dragTargetDate.value = null"
-                        @drop.prevent="ctx.onDrop(day.dateStr)"
-                    >
-                        <div
-                            v-if="day.events.length === 0"
-                            class="flex-1 flex items-center justify-center"
-                        >
-                            <span class="text-[9px] text-secondary/30 font-bold"
-                                >—</span
-                            >
-                        </div>
-                        <template v-for="(item, idx) in day.events" :key="item.id">
-                            <div
-                                v-if="item._tipo === 'aula'"
-                                draggable="true"
-                                @dragstart="ctx.onDragStart(item)"
-                                @dragend="ctx.onDragEnd"
-                                @click="ctx.openAulaModal(item)"
-                                class="group relative rounded-lg flex flex-col cursor-pointer select-none transition-all duration-150 hover:shadow-md hover:scale-[1.01] hover:z-50"
-                                :class="[
-                                    ctx.draggingItem.value?.id === item.id ? 'opacity-40 scale-95' : '',
-                                    item.status === 'cancelada'
-                                        ? 'bg-secondary/8 border border-dashed border-divider hover:ring-1 hover:ring-secondary/20'
-                                        : item.status === 'reagendada'
-                                          ? 'bg-emerald-500/10 border border-emerald-500/20 hover:ring-1 hover:ring-emerald-500/40'
-                                          : 'bg-primary/10 border border-primary/20 hover:ring-1 hover:ring-primary/40',
-                                ]"
-                            >
-                                <!-- Barra lateral de status -->
-                                <div class="absolute left-0 top-0 bottom-0 w-[3px] rounded-l-lg"
-                                    :class="item.status === 'cancelada' ? 'bg-secondary/30' : item.status === 'reagendada' ? 'bg-emerald-500' : 'bg-primary'"
-                                ></div>
 
-                                <div class="pl-3.5 pr-2.5 pt-2 pb-2 flex flex-col gap-1 overflow-hidden">
-                                    <!-- Horário + badges -->
-                                    <div class="flex items-center justify-between gap-1">
-                                        <div class="flex items-center gap-1.5">
-                                            <svg class="w-3 h-3 flex-shrink-0" :class="item.status === 'cancelada' ? 'text-secondary/40' : item.status === 'reagendada' ? 'text-emerald-500/70' : 'text-primary/60'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                                            <span class="text-[11px] font-black tabular-nums leading-none"
-                                                :class="item.status === 'cancelada' ? 'text-secondary/50 line-through' : item.status === 'reagendada' ? 'text-emerald-500' : 'text-primary'"
-                                            >{{ item.hora_ini }} – {{ item.hora_fim }}</span>
+            <div class="ed-cal-scroll overflow-x-auto ed-scrollbar pb-2">
+                <div class="ed-cal-frame min-w-[680px]">
+                    <div class="ed-cal-head-row grid grid-cols-7">
+                        <div
+                            v-for="day in ctx.calWeekDays.value"
+                            :key="day.dateStr"
+                            class="ed-cal-head-cell py-3 text-center"
+                            :class="{ 'ed-cal-cell--today': day.isToday }"
+                        >
+                            <p
+                                class="ed-label-sm uppercase"
+                                :style="{
+                                    fontSize: '10px',
+                                    color: day.isToday
+                                        ? 'var(--ed-secondary)'
+                                        : 'var(--ed-on-surface-variant)',
+                                }"
+                            >
+                                {{ day.label }}
+                            </p>
+                            <span
+                                class="mt-1 mx-auto ed-day-num ed-label-md tabular-nums"
+                                :class="{ 'ed-day-num--today': day.isToday }"
+                            >
+                                {{ day.dayNum }}
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-7">
+                        <div
+                            v-for="(day, di) in ctx.calWeekDays.value"
+                            :key="day.dateStr + '_events'"
+                            class="ed-cal-cell min-h-[260px] p-2 flex flex-col gap-2 relative hover:z-40"
+                            :class="[
+                                day.isToday ? 'ed-cal-cell--today' : '',
+                                isDropTarget(day.dateStr)
+                                    ? hasFeriado(day.dateStr)
+                                        ? 'ed-cal-cell--drop-blocked'
+                                        : 'ed-cal-cell--drop-ok'
+                                    : '',
+                            ]"
+                            @dragover.prevent="
+                                ctx.dragTargetDate.value = day.dateStr
+                            "
+                            @dragleave="ctx.dragTargetDate.value = null"
+                            @drop.prevent="handleDrop(day.dateStr)"
+                        >
+                            <div
+                                v-if="day.events.length === 0"
+                                class="flex-1 flex items-center justify-center"
+                            >
+                                <span
+                                    class="text-xs font-medium"
+                                    style="color: var(--ed-outline)"
+                                >
+                                    —
+                                </span>
+                            </div>
+
+                            <template
+                                v-for="(item, idx) in day.events"
+                                :key="item.id"
+                            >
+                                <!-- Aula (Draggable) -->
+                                <div
+                                    v-if="item._tipo === 'aula'"
+                                    draggable="true"
+                                    class="ed-aula-card group"
+                                    :class="[
+                                        aulaCardClass(item.status),
+                                        ctx.draggingItem.value?.id === item.id
+                                            ? 'opacity-40 scale-95'
+                                            : '',
+                                    ]"
+                                    @dragstart="ctx.onDragStart(item)"
+                                    @dragend="ctx.onDragEnd"
+                                    @click="ctx.openAulaModal(item)"
+                                >
+                                    <div class="ed-aula-stripe" />
+
+                                    <div class="pl-3 pr-2 py-2 flex flex-col gap-1 overflow-hidden">
+                                        <div class="flex items-center justify-between gap-1">
+                                            <div class="flex items-center gap-1 min-w-0">
+                                                <Icon
+                                                    name="ph:clock-bold"
+                                                    class="w-3 h-3 shrink-0 opacity-75"
+                                                />
+                                                <span
+                                                    class="ed-aula-time tabular-nums"
+                                                    :class="{
+                                                        'line-through':
+                                                            item.status ===
+                                                            'cancelada',
+                                                    }"
+                                                >
+                                                    {{ item.hora_ini }} – {{ item.hora_fim }}
+                                                </span>
+                                            </div>
+                                            <div class="flex items-center gap-1 shrink-0">
+                                                <span
+                                                    v-if="item.sub_turma"
+                                                    class="ed-micro-badge ed-micro-badge--accent"
+                                                >
+                                                    Turma {{ item.sub_turma }}
+                                                </span>
+                                                <span
+                                                    v-if="item.status === 'cancelada'"
+                                                    class="ed-micro-badge ed-micro-badge--neutral"
+                                                >
+                                                    Canc.
+                                                </span>
+                                                <span
+                                                    v-if="item.status === 'reagendada'"
+                                                    :title="`Reposição de ${ctx.getOrigemDataText(item.id_aula_origem)}`"
+                                                    class="ed-micro-badge ed-micro-badge--success cursor-help"
+                                                >
+                                                    Rep.
+                                                </span>
+                                            </div>
                                         </div>
-                                        <div class="flex items-center gap-1">
-                                            <span v-if="item.sub_turma" class="px-1.5 py-0.5 rounded bg-primary/20 text-[8px] font-black text-primary border border-primary/30 leading-none">Turma {{ item.sub_turma }}</span>
-                                            <span v-if="item.status === 'cancelada'" class="px-1.5 py-0.5 rounded bg-secondary/15 text-[8px] font-black uppercase text-secondary/60 tracking-wider leading-none">Canc.</span>
-                                            <span v-if="item.status === 'reagendada'"
-                                                :title="`Reposição de ${ctx.getOrigemDataText(item.id_aula_origem)}`"
-                                                class="px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/25 text-[8px] font-black uppercase text-emerald-600 tracking-wider leading-none cursor-help"
-                                            >Rep.</span>
+
+                                        <p
+                                            class="text-xs font-semibold leading-snug line-clamp-2"
+                                            :class="{
+                                                'line-through opacity-75':
+                                                    item.status === 'cancelada',
+                                            }"
+                                        >
+                                            {{ item.nome_componente || item.ciclo_desc }}
+                                        </p>
+
+                                        <div
+                                            v-if="item.nome_docente"
+                                            class="flex items-center gap-1.5 mt-0.5 min-w-0"
+                                        >
+                                            <Icon
+                                                name="ph:user-bold"
+                                                class="w-3 h-3 shrink-0 opacity-65"
+                                            />
+                                            <span
+                                                class="text-[10px] font-medium truncate"
+                                                style="color: var(--ed-on-surface-variant)"
+                                            >
+                                                {{ item.nome_docente }}
+                                            </span>
                                         </div>
                                     </div>
 
-                                    <!-- Componente / Ciclo -->
-                                    <p class="text-[11px] font-bold leading-snug line-clamp-2"
-                                        :class="item.status === 'cancelada' ? 'text-secondary/50 line-through' : 'text-text'"
-                                    >{{ item.nome_componente || item.ciclo_desc }}</p>
+                                    <!-- Popover Flutuante no Hover -->
+                                    <div
+                                        class="ed-cal-popover pointer-events-none opacity-0 group-hover:opacity-100"
+                                        :class="[
+                                            idx === 0
+                                                ? 'top-[calc(100%+6px)]'
+                                                : 'bottom-[calc(100%+6px)]',
+                                            popoverHorizontalClass(Number(di)),
+                                        ]"
+                                    >
+                                        <div class="ed-cal-popover-head">
+                                            <span
+                                                class="ed-label-sm uppercase tabular-nums font-semibold flex items-center gap-1"
+                                                style="color: var(--ed-secondary)"
+                                            >
+                                                <Icon name="ph:clock-bold" class="w-3.5 h-3.5" />
+                                                {{ item.hora_ini }} – {{ item.hora_fim }}
+                                            </span>
+                                            <EdStatusPill
+                                                :label="item.status || 'agendada'"
+                                                :variant="
+                                                    item.status === 'cancelada'
+                                                        ? 'danger'
+                                                        : item.status === 'reagendada'
+                                                          ? 'success'
+                                                          : 'neutral'
+                                                "
+                                            />
+                                        </div>
 
-                                    <!-- Docente -->
-                                    <div v-if="item.nome_docente" class="flex items-center gap-1.5 mt-0.5">
-                                        <svg class="w-3 h-3 flex-shrink-0 text-secondary/40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-                                        <span class="text-[10px] font-semibold text-secondary/60 truncate">{{ item.nome_docente }}</span>
+                                        <div class="flex flex-col gap-0.5">
+                                            <span
+                                                class="ed-label-sm uppercase"
+                                                style="font-size: 9px; color: var(--ed-on-surface-variant)"
+                                            >
+                                                COMPONENTE
+                                            </span>
+                                            <p class="font-semibold text-xs leading-snug">
+                                                {{ item.nome_componente || item.ciclo_desc }}
+                                            </p>
+                                        </div>
+
+                                        <div v-if="item.nome_docente" class="flex flex-col gap-0.5">
+                                            <span
+                                                class="ed-label-sm uppercase"
+                                                style="font-size: 9px; color: var(--ed-on-surface-variant)"
+                                            >
+                                                PROFESSOR
+                                            </span>
+                                            <p class="text-[11px] font-medium flex items-center gap-1 flex-wrap">
+                                                <Icon name="ph:user-bold" class="w-3.5 h-3.5 shrink-0" />
+                                                <span>{{ item.nome_docente }}</span>
+                                                <span
+                                                    v-if="item.is_docente_override"
+                                                    class="ed-micro-badge ed-micro-badge--warning"
+                                                >
+                                                    Substituto
+                                                </span>
+                                            </p>
+                                        </div>
+
+                                        <div
+                                            v-if="item.sub_turma"
+                                            class="ed-label-sm uppercase"
+                                            style="color: var(--ed-secondary); font-size: 10px"
+                                        >
+                                            Turma {{ item.sub_turma }}
+                                        </div>
+
+                                        <div
+                                            v-if="item.observacao"
+                                            class="flex flex-col gap-0.5 pt-1.5 border-t"
+                                            style="border-color: var(--ed-outline-variant)"
+                                        >
+                                            <span
+                                                class="ed-label-sm uppercase"
+                                                style="font-size: 9px; color: var(--ed-on-surface-variant)"
+                                            >
+                                                PLANO / OBS
+                                            </span>
+                                            <p
+                                                class="text-[10px] italic line-clamp-3"
+                                                style="color: var(--ed-on-surface-variant)"
+                                            >
+                                                "{{ item.observacao }}"
+                                            </p>
+                                        </div>
+
+                                        <div
+                                            class="mt-0.5 pt-1.5 border-t flex items-center justify-between ed-label-sm uppercase"
+                                            style="
+                                                border-color: var(--ed-outline-variant);
+                                                font-size: 9px;
+                                                color: var(--ed-secondary);
+                                            "
+                                        >
+                                            <span>Clique para editar</span>
+                                            <span
+                                                v-if="item.status === 'reagendada'"
+                                                style="color: var(--ed-success)"
+                                            >
+                                                Reposição
+                                            </span>
+                                        </div>
                                     </div>
                                 </div>
 
-                                <!-- Popover Flutuante no Hover (Inteligente) -->
+                                <!-- Feriado -->
                                 <div
-                                    class="pointer-events-none opacity-0 group-hover:opacity-100 transition-all duration-200 ease-out absolute z-[100] left-1/2 -translate-x-1/2 w-64 p-3.5 bg-[#161622] border border-primary/30 rounded-xl shadow-2xl backdrop-blur-xl flex flex-col gap-2 text-xs text-text"
-                                    :class="idx === 0 ? 'top-[calc(100%+6px)]' : 'bottom-[calc(100%+6px)]'"
+                                    v-else-if="item._tipo === 'feriado'"
+                                    class="ed-cal-feriado ed-cal-feriado--lg"
                                 >
-                                    <div class="flex items-center justify-between border-b border-white/10 pb-2">
-                                        <span class="font-black text-primary text-xs tabular-nums tracking-wide flex items-center gap-1.5">
-                                            <svg class="w-3.5 h-3.5 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                                            {{ item.hora_ini }} – {{ item.hora_fim }}
-                                        </span>
-                                        <span
-                                            class="px-2 py-0.5 text-[9px] font-black rounded uppercase tracking-wider"
-                                            :class="item.status === 'cancelada' ? 'bg-red-500/20 text-red-400 border border-red-500/30' : item.status === 'reagendada' ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'bg-primary/20 text-primary border border-primary/30'"
-                                        >
-                                            {{ item.status }}
-                                        </span>
-                                    </div>
-
-                                    <div class="flex flex-col gap-0.5">
-                                        <span class="text-[9px] font-black text-secondary/60 uppercase tracking-widest">Componente</span>
-                                        <p class="font-bold text-text text-xs leading-snug">{{ item.nome_componente || item.ciclo_desc }}</p>
-                                    </div>
-
-                                    <div v-if="item.nome_docente" class="flex flex-col gap-0.5">
-                                        <span class="text-[9px] font-black text-secondary/60 uppercase tracking-widest">Professor</span>
-                                        <p class="text-xs font-semibold text-secondary flex items-center gap-1">
-                                            <svg class="w-3.5 h-3.5 text-secondary/60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-                                            {{ item.nome_docente }}
-                                            <span v-if="item.is_docente_override" class="text-amber-400 font-bold text-[8px] bg-amber-500/10 px-1 rounded border border-amber-500/20">(Substituto)</span>
+                                    <div class="ed-cal-feriado-stripe" />
+                                    <div class="flex items-center gap-1.5 min-w-0">
+                                        <Icon
+                                            name="ph:map-pin-bold"
+                                            class="w-3.5 h-3.5 shrink-0"
+                                        />
+                                        <p class="text-[11px] font-semibold leading-tight truncate">
+                                            {{ item.nome }}
                                         </p>
                                     </div>
+                                </div>
 
-                                    <div v-if="item.sub_turma" class="flex items-center gap-1 text-xs font-bold text-primary">
-                                        <span>Turma {{ item.sub_turma }}</span>
-                                    </div>
-
-                                    <div v-if="item.observacao" class="flex flex-col gap-0.5 border-t border-white/5 pt-1.5">
-                                        <span class="text-[9px] font-black text-secondary/60 uppercase tracking-widest">Plano / Obs</span>
-                                        <p class="text-[10px] italic text-secondary/80 line-clamp-3">"{{ item.observacao }}"</p>
-                                    </div>
-
-                                    <div class="mt-1 pt-1.5 border-t border-white/10 flex items-center justify-between text-[9px] font-black uppercase text-primary/70 tracking-wider">
-                                        <span>💡 Clique para editar</span>
-                                        <span v-if="item.status === 'reagendada'" class="text-emerald-400">Reposição</span>
+                                <!-- Evento -->
+                                <div
+                                    v-else-if="item._tipo === 'evento'"
+                                    class="ed-cal-evento ed-cal-evento--lg"
+                                >
+                                    <div class="ed-cal-evento-stripe" />
+                                    <div class="flex items-center gap-1.5 min-w-0">
+                                        <Icon
+                                            name="ph:calendar-blank-bold"
+                                            class="w-3.5 h-3.5 shrink-0"
+                                        />
+                                        <p class="text-[11px] font-semibold leading-tight truncate">
+                                            {{ item.nome_evento }}
+                                        </p>
                                     </div>
                                 </div>
-                            </div>
-                            <div v-else-if="item._tipo === 'feriado'" class="relative rounded-lg overflow-hidden bg-red-500/10 border border-red-500/20 pl-3.5 pr-2.5 py-2">
-                                <div class="absolute left-0 top-0 bottom-0 w-[3px] bg-red-500 rounded-l-lg"></div>
-                                <div class="flex items-center gap-1.5">
-                                    <svg class="w-3 h-3 flex-shrink-0 text-red-500/70" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-                                    <p class="text-[10px] font-black text-red-500 leading-tight truncate">{{ item.nome }}</p>
-                                </div>
-                            </div>
-                            <div v-else-if="item._tipo === 'evento'" class="relative rounded-lg overflow-hidden bg-amber-500/10 border border-amber-500/20 pl-3.5 pr-2.5 py-2">
-                                <div class="absolute left-0 top-0 bottom-0 w-[3px] bg-amber-500 rounded-l-lg"></div>
-                                <div class="flex items-center gap-1.5">
-                                    <svg class="w-3 h-3 flex-shrink-0 text-amber-500/70" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-                                    <p class="text-[10px] font-black text-amber-500 leading-tight truncate">{{ item.nome_evento }}</p>
-                                </div>
-                            </div>
-                        </template>
+                            </template>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -535,41 +858,376 @@
             :onSaveDetails="ctx.atualizarDetalhesAula"
             :onDividirAula="ctx.dividirAula"
             :onCancelarAula="ctx.handleCancelarAula"
-            @saved="ctx.fetchCalendarEvents"
+            @saved="handleAulaSaved"
         />
 
-        <GlobalModalConfirmacao
-            v-model="ctx.showConfirm.value"
+        <!-- Confirmação Editorial (ex: Cancelar Aula) -->
+        <EdModal
+            :modelValue="ctx.showConfirm.value"
             :title="ctx.confirmConfig.value.title"
-            :message="ctx.confirmConfig.value.message"
-            :type="ctx.confirmConfig.value.type"
-            confirmText="Confirmar"
-            @confirm="ctx.confirmConfig.value.onConfirm()"
-        />
+            eyebrow="AÇÃO IRREVERSÍVEL • CONFIRMAÇÃO"
+            :eyebrowTone="
+                ctx.confirmConfig.value.type === 'danger' ? 'error' : 'secondary'
+            "
+            size="sm"
+            closeButtonClass="ds-modal-close-btn"
+            @update:modelValue="ctx.showConfirm.value = $event"
+        >
+            <div
+                class="ed-confirm-box"
+                :class="
+                    ctx.confirmConfig.value.type === 'warning'
+                        ? 'ed-confirm-box--warning'
+                        : 'ed-confirm-box--danger'
+                "
+            >
+                <Icon
+                    name="ph:warning-circle-bold"
+                    class="w-5 h-5 shrink-0 mt-0.5"
+                />
+                <div class="flex flex-col gap-1 min-w-0">
+                    <span class="ed-label-sm uppercase font-semibold">
+                        {{
+                            ctx.confirmConfig.value.type === "warning"
+                                ? "ATENÇÃO"
+                                : "CONFIRMAR AÇÃO"
+                        }}
+                    </span>
+                    <p class="text-sm leading-relaxed break-words">
+                        {{ ctx.confirmConfig.value.message }}
+                    </p>
+                </div>
+            </div>
+
+            <template #footer>
+                <div class="flex items-center justify-end gap-2.5 w-full">
+                    <button
+                        type="button"
+                        class="ed-btn-secondary px-4 py-2"
+                        :disabled="confirmLoading"
+                        @click="ctx.showConfirm.value = false"
+                    >
+                        Cancelar
+                    </button>
+                    <button
+                        type="button"
+                        class="ed-btn-danger px-5 py-2 inline-flex items-center gap-2"
+                        :disabled="confirmLoading"
+                        @click="handleConfirmAction"
+                    >
+                        <span v-if="confirmLoading" class="ed-btn-spinner" />
+                        <span>
+                            {{ confirmLoading ? "Aguarde..." : "Confirmar" }}
+                        </span>
+                    </button>
+                </div>
+            </template>
+        </EdModal>
     </div>
 </template>
 
-<script setup lang="ts">
-import { computed } from "vue";
-import BaseSelect from "~/components/global/BaseSelect.vue";
-
-const props = defineProps<{ ctx: any; idEntidade?: any }>();
-
-const programasSelectOptions = computed(() => {
-    return (props.ctx.programas.value || []).map((p: any) => ({
-        value: p.id,
-        label: p.ano_semestre
-            ? `${p.descricao} (${p.ano_semestre})`
-            : p.descricao,
-    }));
-});
-</script>
-
 <style scoped>
-.empty-state {
+.ed-filter-bar {
+    padding: 16px;
+    border-radius: 4px;
+    border: 1px solid var(--ed-outline-variant);
+    background-color: var(--ed-card-bg);
+}
+
+.ed-empty-box {
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 40px;
+    justify-content: center;
+    padding: 56px 24px;
+    border: 1px dashed var(--ed-outline-variant);
+    border-radius: 4px;
+    background-color: var(--ed-card-bg);
+    text-align: center;
+}
+
+.ed-cal-frame {
+    border: 1px solid var(--ed-outline-variant);
+    border-radius: 4px;
+    background-color: var(--ed-card-bg);
+}
+
+.ed-cal-head-row {
+    background-color: var(--ed-surface-low);
+    border-bottom: 1px solid var(--ed-outline-variant);
+}
+
+.ed-cal-head-cell {
+    border-right: 1px solid var(--ed-outline-variant);
+}
+
+.ed-cal-head-cell:last-child {
+    border-right: none;
+}
+
+.ed-cal-week-border {
+    border-bottom: 1px solid var(--ed-outline-variant);
+}
+
+.ed-cal-cell {
+    border-right: 1px solid var(--ed-outline-variant);
+    transition: background-color 120ms ease-out;
+}
+
+.ed-cal-cell:last-child {
+    border-right: none;
+}
+
+.ed-cal-cell--today {
+    background-color: color-mix(
+        in srgb,
+        var(--ed-secondary) 7%,
+        var(--ed-card-bg)
+    );
+}
+
+.ed-cal-cell--drop-ok {
+    background-color: var(--ed-secondary-container);
+    outline: 2px solid var(--ed-secondary);
+    outline-offset: -2px;
+}
+
+.ed-cal-cell--drop-blocked {
+    background-color: var(--ed-error-container);
+    outline: 2px solid var(--ed-error);
+    outline-offset: -2px;
+}
+
+.ed-day-num {
+    width: 24px;
+    height: 24px;
+    border-radius: 2px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    color: var(--ed-on-surface);
+}
+
+.ed-day-num--today {
+    background-color: var(--ed-secondary);
+    color: var(--ed-on-secondary);
+}
+
+.ed-aula-card {
+    position: relative;
+    border-radius: 4px;
+    display: flex;
+    flex-direction: column;
+    cursor: pointer;
+    user-select: none;
+    transition:
+        transform 120ms ease-out,
+        border-color 120ms ease-out;
+}
+
+.ed-aula-card:hover {
+    transform: translateY(-1px);
+    z-index: 50;
+}
+
+.ed-aula-stripe {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    border-radius: 4px 0 0 4px;
+}
+
+.ed-aula-card--normal {
+    background-color: var(--ed-secondary-container);
+    border: 1px solid color-mix(in srgb, var(--ed-secondary) 32%, var(--ed-outline-variant));
+    color: var(--ed-on-surface);
+}
+.ed-aula-card--normal .ed-aula-stripe {
+    background-color: var(--ed-secondary);
+}
+.ed-aula-card--normal .ed-aula-time {
+    color: var(--ed-secondary);
+}
+.ed-aula-card--normal:hover {
+    border-color: var(--ed-secondary);
+}
+
+.ed-aula-card--reagendada {
+    background-color: var(--ed-success-container);
+    border: 1px solid color-mix(in srgb, var(--ed-success) 35%, var(--ed-outline-variant));
+    color: var(--ed-on-success-container);
+}
+.ed-aula-card--reagendada .ed-aula-stripe {
+    background-color: var(--ed-success);
+}
+.ed-aula-card--reagendada .ed-aula-time {
+    color: var(--ed-success);
+}
+.ed-aula-card--reagendada:hover {
+    border-color: var(--ed-success);
+}
+
+.ed-aula-card--cancelada {
+    background-color: var(--ed-surface-low);
+    border: 1px dashed var(--ed-outline-variant);
+    color: var(--ed-on-surface-variant);
+}
+.ed-aula-card--cancelada .ed-aula-stripe {
+    background-color: var(--ed-outline);
+}
+.ed-aula-card--cancelada .ed-aula-time {
+    color: var(--ed-outline);
+}
+
+.ed-aula-time {
+    font-family: var(--ed-font-mono);
+    font-size: 10px;
+    line-height: 12px;
+    font-weight: 600;
+}
+
+.ed-micro-badge {
+    padding: 1px 4px;
+    border-radius: 2px;
+    font-family: var(--ed-font-mono);
+    font-size: 8px;
+    line-height: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.ed-micro-badge--accent {
+    background-color: var(--ed-surface-lowest);
+    color: var(--ed-secondary);
+    border: 1px solid var(--ed-secondary);
+}
+
+.ed-micro-badge--success {
+    background-color: var(--ed-success-container);
+    color: var(--ed-on-success-container);
+    border: 1px solid var(--ed-success);
+}
+
+.ed-micro-badge--warning {
+    background-color: var(--ed-warning-container);
+    color: var(--ed-on-warning-container);
+    border: 1px solid var(--ed-warning);
+}
+
+.ed-micro-badge--neutral {
+    background-color: var(--ed-surface-container);
+    color: var(--ed-on-surface-variant);
+    border: 1px solid var(--ed-outline-variant);
+}
+
+.ed-cal-feriado {
+    position: relative;
+    border-radius: 4px;
+    overflow: hidden;
+    background-color: var(--ed-error-container);
+    border: 1px solid color-mix(in srgb, var(--ed-error) 38%, var(--ed-outline-variant));
+    color: var(--ed-on-error-container);
+    padding: 5px 8px 5px 11px;
+}
+
+.ed-cal-feriado--lg {
+    padding: 7px 10px 7px 13px;
+}
+
+.ed-cal-feriado-stripe {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background-color: var(--ed-error);
+}
+
+.ed-cal-evento {
+    position: relative;
+    border-radius: 4px;
+    overflow: hidden;
+    background-color: var(--ed-warning-container);
+    border: 1px solid color-mix(in srgb, var(--ed-warning) 38%, var(--ed-outline-variant));
+    color: var(--ed-on-warning-container);
+    padding: 5px 8px 5px 11px;
+}
+
+.ed-cal-evento--lg {
+    padding: 7px 10px 7px 13px;
+}
+
+.ed-cal-evento-stripe {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background-color: var(--ed-warning);
+}
+
+.ed-cal-popover {
+    position: absolute;
+    z-index: 100;
+    width: 260px;
+    padding: 12px;
+    border-radius: 4px;
+    background-color: var(--ed-card-bg);
+    border: 1px solid var(--ed-border-strong);
+    color: var(--ed-on-surface);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.18);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    transition: opacity 150ms ease-out;
+}
+
+.ed-cal-popover-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--ed-outline-variant);
+}
+
+.ed-confirm-box {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 16px;
+    border-radius: 4px;
+    border: 1px solid var(--ed-outline-variant);
+}
+
+.ed-confirm-box--danger {
+    background-color: var(--ed-error-container);
+    color: var(--ed-on-error-container);
+    border-color: var(--ed-error);
+}
+
+.ed-confirm-box--warning {
+    background-color: var(--ed-warning-container);
+    color: var(--ed-on-warning-container);
+    border-color: var(--ed-warning);
+}
+
+.ed-btn-spinner {
+    width: 14px;
+    height: 14px;
+    border-radius: 9999px;
+    border: 2px solid color-mix(in srgb, currentColor 30%, transparent);
+    border-top-color: currentColor;
+    animation: edConfirmCalSpin 0.8s linear infinite;
+}
+
+@keyframes edConfirmCalSpin {
+    to {
+        transform: rotate(360deg);
+    }
 }
 </style>

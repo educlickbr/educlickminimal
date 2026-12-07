@@ -4,7 +4,7 @@
 **Rota:** `/formularios`  
 **Fluxo:** banco de perguntas → configuração de formulários → builder drag-and-drop  
 **Data:** 2026-12-01  
-**Etapa:** implementação validada; migrations aplicadas no remoto; pendências arquiteturais compartilhadas documentadas
+**Etapa:** implementação validada; migrations aplicadas no remoto; última revisão arquitetural aprovada; teste manual funcional pendente
 
 ## 1. Contrato local observado
 
@@ -160,6 +160,60 @@ em etapas após o contexto único estar correto.
 As correções de código foram aplicadas e as migrations
 `20261201110000_harden_formularios_admin_acl.sql` e
 `20261201111000_add_frm_admin_read_rpc.sql` estão aplicadas no remoto. Typecheck,
-parser e o fluxo funcional autenticado foram validados. Permanecem como
-acompanhamento a matriz de acessos negativos e a revisão dos callers públicos
-da configuração pré-login.
+parser e o fluxo funcional autenticado foram validados. A matriz de acessos
+negativos e a revisão dos callers públicos da configuração pré-login ficam como
+testes complementares, sem bloqueio arquitetural identificado nesta página.
+
+## 6. Última passada — 2026-12-03
+
+### Arquitetura local
+
+- `front_end/app/pages/formularios/index.vue` permanece orquestradora: rota,
+  abas, contexto único e inicialização;
+- `useFormularios` compõe `core`, perguntas, lista e builder em um único
+  contexto compartilhado;
+- `FormulariosTabPerguntas`, `FormulariosTabConfiguracoes` e `ModalPergunta`
+  não fazem chamadas diretas ao Supabase; as operações ficam nos composables e
+  BFFs;
+- os BFFs administrativos usam `requireAuthenticatedEntity`, derivam a
+  entidade no servidor e tratam `id_entidade` do cliente somente como asserção;
+- o builder lê configuração pela RPC nomeada
+  `frm_get_form_config_admin`, eliminando a ambiguidade dos overloads legados.
+
+### Contrato remoto conferido por leitura somente
+
+As RPCs administrativas abaixo estão `SECURITY INVOKER`, com
+`search_path = public, pg_temp`, sem execução para `PUBLIC`, `anon` ou
+`service_role`, e somente com execução para `authenticated`:
+
+- `frm_get_perguntas`;
+- `frm_upsert_pergunta`;
+- `frm_delete_pergunta`;
+- `frm_get_formularios_salvos`;
+- todas as três assinaturas de `frm_upsert_form_config`;
+- `frm_get_form_config_admin`;
+- `aca_get_areas_para_processos`;
+- `aca_get_programas_paginado`.
+
+A única exceção é `frm_get_form_config(..., p_escopo text)`: ela permanece
+`SECURITY DEFINER` para o fluxo público/pré-login, com retorno mínimo,
+`search_path` fixo e execução somente para `anon`/`authenticated`. Ela não é o
+caller do builder administrativo.
+
+### Validações adicionais
+
+- `npm --prefix front_end run typecheck`: aprovado; apenas o warning conhecido
+  de `addCustomTab` depreciado permanece;
+- `git diff --check`: aprovado;
+- produção sem sessão: `/formularios` redireciona para `/auth/login`;
+- produção sem sessão: `/api/formularios/perguntas` e
+  `/api/formularios/admin/form_config` retornam `401 Usuário não autenticado`;
+- não houve alteração de migration, banco ou Design System nesta revisão.
+
+### Fechamento desta revisão
+
+Não há pendência arquitetural nova para `/formularios`. A matriz negativa fica
+registrada como cobertura complementar de teste, e a exceção pública permanece
+documentada por possuir caller pré-login legítimo. O próximo passo é o teste
+manual autenticado de perguntas e builder; depois o relatório pode ser movido
+para `realizados` conforme o protocolo do plano-mãe.

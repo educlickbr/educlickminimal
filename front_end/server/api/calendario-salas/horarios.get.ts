@@ -1,13 +1,9 @@
-import { serverSupabaseClient } from '#supabase/server'
+import { requireAuthenticatedEntity } from '../../utils/authenticatedEntity'
 
 export default defineEventHandler(async (event) => {
-	const client = await serverSupabaseClient(event)
 	const query = getQuery(event)
-	const idEntidade = query.id_entidade as string
-
-	if (!idEntidade) {
-		throw createError({ statusCode: 400, statusMessage: 'id_entidade é obrigatório' })
-	}
+	const requestedId = typeof query.id_entidade === 'string' ? query.id_entidade : null
+	const { client, idEntidade } = await requireAuthenticatedEntity(event, requestedId)
 
 	const { data, error } = await client.rpc('acd_get_salas_horarios', {
 		p_id_entidade: idEntidade,

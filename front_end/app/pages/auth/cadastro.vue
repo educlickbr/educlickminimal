@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { useToast } from '~/composables/useToast'
+import { usePublicSignup } from '~/composables/auth/usePublicSignup'
 import { useAppStore } from '~~/stores/app'
 
 const store = useAppStore()
-const supabase = useSupabaseClient()
 const router = useRouter()
 const route = useRoute()
 const { showToast } = useToast()
+const { loading, errorMsg, signup } = usePublicSignup()
 
 const nome = ref('')
 const sobrenome = ref('')
@@ -15,13 +16,11 @@ const password = ref('')
 const confirmPassword = ref('')
 const showPassword = ref(false)
 const showConfirmPassword = ref(false)
-const loading = ref(false)
-const errorMsg = ref('')
 
 // Aplica o tema/branding da entidade (via BFF) quando deslogado;
 // suporta ID de entidade/empresa recebido via URL (?id_entidade=, ?id_empresa= ou ?id=);
 // se não houver entidade resolvida, respeita a preferência manual.
-const { aplicarTemaDaEntidadePublica, entidadePublica } = useTemaEntidade()
+const { aplicarTemaDaEntidadePublica } = useTemaEntidade()
 
 onMounted(async () => {
     const idDaUrl = (route.query.id_entidade as string) || (route.query.id_empresa as string) || (route.query.id as string) || undefined
@@ -29,76 +28,22 @@ onMounted(async () => {
     if (!aplicouEntidade?.success) store.initTheme()
 })
 
-const validatePassword = () => {
-    if (password.value.length < 6) {
-        return 'Senha deve ter pelo menos 6 caracteres'
-    }
-    if (password.value !== confirmPassword.value) {
-        return 'Senhas não conferem'
-    }
-    return ''
-}
-
 const handleSignup = async () => {
     errorMsg.value = ''
-    
-    // Validação básica
-    if (!nome.value || !sobrenome.value || !email.value || !password.value || !confirmPassword.value) {
-        errorMsg.value = 'Preencha todos os campos'
-        return
-    }
-
-    const passwordError = validatePassword()
-    if (passwordError) {
-        errorMsg.value = passwordError
-        return
-    }
-
-    loading.value = true
 
     try {
-        // 1) Registrar usuário no Supabase Auth
-        const { data: authData, error: authError } = await supabase.auth.signUp({
-            email: email.value.trim(),
+        const result = await signup({
+            nome: nome.value,
+            sobrenome: sobrenome.value,
+            email: email.value,
             password: password.value,
-            options: {
-                data: {
-                    nome: nome.value.trim(),
-                    sobrenome: sobrenome.value.trim()
-                }
-            }
+            confirmPassword: confirmPassword.value,
         })
 
-        if (authError) throw authError
-        if (!authData.user) throw new Error('Falha ao criar usuário')
-
-        // 2) Completar cadastro provisionando vínculos (user_expandido, papel e entidade)
-        // Prioriza a entidade resolvida dinamicamente ou passada via URL
-        const idEntidadeFinal =
-            entidadePublica.value?.id ||
-            (route.query.id_entidade as string) ||
-            (route.query.id_empresa as string) ||
-            (route.query.id as string) ||
-            null
-
-        // Chama a rota BFF /api/auth/cadastro (sem UUIDs hardcoded)
-        const res = await $fetch<{ success: boolean; message?: string }>('/api/auth/cadastro', {
-            method: 'POST',
-            body: {
-                id_user: authData.user.id,
-                nome: nome.value.trim(),
-                sobrenome: sobrenome.value.trim(),
-                email: email.value.trim(),
-                id_entidade: idEntidadeFinal
-            }
-        })
-
-        if (!res?.success) {
-            throw new Error(res?.message || 'Erro ao processar vínculos de cadastro')
-        }
-
-        // 3) Sucesso! Mostrar toast
-        showToast('Inscrição realizada com sucesso! 🎉', { type: 'info' })
+        const message = result.requiresConfirmation
+            ? 'Conta criada. Confirme o e-mail e depois faça login.'
+            : 'Inscrição realizada com sucesso! 🎉'
+        showToast(message, { type: 'info' })
 
         // Limpar formulário
         nome.value = ''
@@ -107,7 +52,7 @@ const handleSignup = async () => {
         password.value = ''
         confirmPassword.value = ''
 
-        // Aguardar e redirecionar para a página de login
+        // Aguardar e redirecionar para a página de login.
         setTimeout(() => {
             router.push('/auth/login')
         }, 1500)
@@ -116,8 +61,6 @@ const handleSignup = async () => {
         console.error('Erro no cadastro:', err)
         errorMsg.value = err.message || 'Erro ao realizar inscrição'
         showToast(errorMsg.value, { type: 'error' })
-    } finally {
-        loading.value = false
     }
 }
 </script>

@@ -464,3 +464,23 @@ O BFF já deriva `user_expandido` a partir da sessão; essa relação deve conti
 O Lote 3 não está pronto para uma refatoração ampla sem uma etapa curta de contrato/permissão. A base mais saudável é `useMinhasAtividades` e `useDocenteEntregas`, que já concentram a maior parte do domínio. Os maiores desvios estão nas tabs de Programação de Atividades, nos uploads/assinaturas, no modal de matrículas e no carregamento direto de `/meus-cursos`.
 
 O próximo passo seguro é revisar os quatro bloqueios P0 e aprovar a fronteira comum de arquivos. Nenhum código, migration, endpoint, RPC, RLS ou registro foi alterado como resultado desta auditoria.
+
+## Atualização de execução — 2026-12-03
+
+As recomendações específicas de entrada do aluno e Portal Docente foram
+executadas em auditorias verticais próprias:
+
+- `/meus-cursos`: `useMeusCursos` concentra carga/navegação/formatação; a rota
+  apenas orquestra e `MeusCursosPage` renderiza.
+- `/meus-processos`: a rota apenas orquestra; `MeusProcessosPage` renderiza e
+  `useMeusProcessos` concentra paginação e navegação para matrícula.
+- `/portal-docente/entregas`: BFFs derivam entidade e `user_expandido` no
+  servidor; a abertura de arquivos está no composable.
+- `/minhas_atividades`: listener SSR e limpeza do timer foram corrigidos.
+
+As quatro rotas do Portal do Aluno/Docente existentes neste escopo foram
+validadas com typecheck e Playwright mockado, negativo e real. Avaliações,
+certificados e gestão de faltas continuam fora da auditoria porque ainda não
+existem como páginas implementadas. O overload comercial legado de
+`com_get_pedidos` permanece preservado até confirmar callers externos dos
+outros sistemas que compartilham o banco.
