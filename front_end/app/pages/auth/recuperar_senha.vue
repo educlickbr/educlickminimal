@@ -1,20 +1,32 @@
 <script setup lang="ts">
 import { useToast } from "~/composables/useToast";
 import { usePasswordRecovery } from "~/composables/auth/usePasswordRecovery";
-const router = useRouter();
 import { useAppStore } from "~~/stores/app";
+import EdAuthShell from "~/components/auth/EdAuthShell.vue";
+
+definePageMeta({ layout: false });
+
+const router = useRouter();
 const store = useAppStore();
 const { showToast } = useToast();
 const { loading, requestPasswordReset } = usePasswordRecovery();
+
+const email = ref("");
+const entityName = ref<string | null>(null);
 
 // Aplica o tema/branding da entidade (via BFF) quando deslogado;
 // se não houver entidade resolvida, respeita a preferência manual.
 onMounted(async () => {
     const { aplicarTemaDaEntidadePublica } = useTemaEntidade();
     const aplicouEntidade = await aplicarTemaDaEntidadePublica();
-    if (!aplicouEntidade?.success) store.initTheme();
+    if (aplicouEntidade?.success) {
+        entityName.value = aplicouEntidade.entidade?.nome || null;
+        const docTheme = document.documentElement.getAttribute("data-theme");
+        store.isDark = docTheme !== "light";
+    } else {
+        store.initTheme();
+    }
 });
-const email = ref("");
 
 const handleRecover = async () => {
     try {
@@ -39,103 +51,108 @@ const handleRecover = async () => {
 </script>
 
 <template>
-    <div
-        class="min-h-screen flex items-center justify-center bg-background p-6 font-sans relative overflow-hidden"
+    <EdAuthShell
+        eyebrow="03 / RECUPERAÇÃO"
+        :entity-name="entityName"
+        back-to="/auth/login"
+        back-label="Login"
     >
-        <!-- Background Accents -->
-        <div class="absolute inset-0 pointer-events-none">
-            <div
-                class="absolute top-[-10%] left-[-5%] w-[600px] h-[600px] bg-primary/20 rounded-full blur-[180px]"
-            ></div>
-            <div
-                class="absolute bottom-[0%] right-[-10%] w-[500px] h-[500px] bg-primary/15 rounded-full blur-[150px]"
-            ></div>
+        <div class="flex flex-col gap-1.5 mb-6">
+            <h1
+                class="ed-font-headline text-2xl sm:text-3xl tracking-tight"
+                style="color: var(--ed-on-surface)"
+            >
+                Recuperar Senha
+            </h1>
+            <p
+                class="ed-label-sm uppercase"
+                style="color: var(--ed-on-surface-variant)"
+            >
+                Informe seu e-mail para receber o link
+            </p>
         </div>
 
-        <div class="w-full max-w-md relative z-10">
-            <!-- Card -->
-            <div
-                class="bg-div-15 backdrop-blur-2xl border border-divider rounded-[2.5rem] p-8 md:p-12 shadow-2xl"
-            >
-                <div class="flex flex-col items-center mb-8">
-                    <h1
-                        class="text-2xl font-black text-text uppercase tracking-[0.2em] text-center"
-                    >
-                        Recuperar Senha
-                    </h1>
-                    <p
-                        class="text-xs font-bold text-secondary/60 uppercase tracking-widest mt-2 text-center"
-                    >
-                        Informe seu e-mail para receber o link
-                    </p>
-                </div>
-
-                <form @submit.prevent="handleRecover" class="space-y-6">
-                    <div class="space-y-2">
-                        <label
-                            for="email"
-                            class="text-[10px] font-black uppercase tracking-widest text-secondary/60 ml-1"
-                            >E-mail</label
-                        >
-                        <div class="relative group">
-                            <input
-                                v-model="email"
-                                type="email"
-                                id="email"
-                                required
-                                placeholder="seu@email.com"
-                                class="w-full bg-field border border-field-border rounded-2xl px-5 py-4 text-sm font-bold text-field-text focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary/40 transition-all placeholder:field-placeholder group-hover:border-field-border"
-                            />
-                            <div
-                                class="absolute right-5 top-1/2 -translate-y-1/2 text-field-placeholder group-focus-within:text-primary transition-colors"
-                            >
-                                <svg
-                                    class="w-5 h-5"
-                                    xmlns="http://www.w3.org/2000/svg"
-                                    viewBox="0 0 24 24"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    stroke-width="2"
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                >
-                                    <path
-                                        d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"
-                                    ></path>
-                                    <polyline
-                                        points="22,6 12,13 2,6"
-                                    ></polyline>
-                                </svg>
-                            </div>
-                        </div>
-                    </div>
-
-                    <button
-                        type="submit"
-                        :disabled="loading"
-                        class="w-full bg-primary text-white font-black py-5 rounded-2xl text-sm uppercase tracking-[0.2em] shadow-lg shadow-primary/20 hover:bg-primary-dark hover:shadow-primary/40 hover:-translate-y-0.5 transition-all active:scale-[0.98] flex items-center justify-center gap-3 disabled:opacity-50 disabled:pointer-events-none"
-                    >
-                        <span
-                            v-if="loading"
-                            class="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"
-                        ></span>
-                        {{ loading ? "Enviando..." : "Enviar Link" }}
-                    </button>
-                </form>
-
-                <div class="mt-8 text-center space-y-4">
-                    <NuxtLink
-                        to="/auth/login"
-                        class="inline-block text-[10px] font-black uppercase tracking-widest text-secondary/60 hover:text-text transition-colors"
-                    >
-                        ← Voltar para Login
-                    </NuxtLink>
+        <form class="flex flex-col gap-5" @submit.prevent="handleRecover">
+            <div class="flex flex-col gap-1.5">
+                <label
+                    for="email"
+                    class="ed-label-sm uppercase"
+                    style="color: var(--ed-on-surface-variant)"
+                >
+                    E-mail
+                </label>
+                <div class="relative">
+                    <input
+                        id="email"
+                        v-model="email"
+                        type="email"
+                        autocomplete="email"
+                        required
+                        placeholder="seu@email.com"
+                        class="ed-input ed-input--with-icon"
+                    />
+                    <Icon
+                        name="ph:envelope-bold"
+                        class="w-4 h-4 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                        style="color: var(--ed-outline)"
+                    />
                 </div>
             </div>
+
+            <button
+                type="submit"
+                :disabled="loading"
+                class="ed-btn-primary w-full py-3.5 px-6 inline-flex items-center justify-center gap-2 ed-label-md uppercase"
+            >
+                <span
+                    v-if="loading"
+                    class="ed-btn-spinner"
+                    aria-hidden="true"
+                />
+                <span>{{ loading ? "Enviando..." : "Enviar Link" }}</span>
+            </button>
+        </form>
+
+        <div
+            class="mt-6 pt-6 border-t text-center"
+            style="border-color: var(--ed-outline-variant)"
+        >
+            <NuxtLink
+                to="/auth/login"
+                class="ed-back-login ed-label-sm uppercase no-underline inline-flex items-center gap-1.5"
+            >
+                ← Voltar para Login
+            </NuxtLink>
         </div>
-    </div>
+    </EdAuthShell>
 </template>
 
 <style scoped>
-/* SFC Style */
+.ed-input--with-icon {
+    padding-right: 42px !important;
+}
+
+.ed-back-login {
+    color: var(--ed-on-surface-variant);
+    transition: color 140ms ease-out;
+}
+
+.ed-back-login:hover {
+    color: var(--ed-secondary);
+}
+
+.ed-btn-spinner {
+    width: 14px;
+    height: 14px;
+    border-radius: 9999px;
+    border: 2px solid currentColor;
+    border-top-color: transparent;
+    animation: edBtnSpin 0.75s linear infinite;
+}
+
+@keyframes edBtnSpin {
+    to {
+        transform: rotate(360deg);
+    }
+}
 </style>

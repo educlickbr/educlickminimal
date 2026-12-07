@@ -1,35 +1,49 @@
 <script setup lang="ts">
-import { useToast } from '~/composables/useToast'
-import { usePublicSignup } from '~/composables/auth/usePublicSignup'
-import { useAppStore } from '~~/stores/app'
+import { useToast } from "~/composables/useToast";
+import { usePublicSignup } from "~/composables/auth/usePublicSignup";
+import { useAppStore } from "~~/stores/app";
+import EdAuthShell from "~/components/auth/EdAuthShell.vue";
 
-const store = useAppStore()
-const router = useRouter()
-const route = useRoute()
-const { showToast } = useToast()
-const { loading, errorMsg, signup } = usePublicSignup()
+definePageMeta({ layout: false });
 
-const nome = ref('')
-const sobrenome = ref('')
-const email = ref('')
-const password = ref('')
-const confirmPassword = ref('')
-const showPassword = ref(false)
-const showConfirmPassword = ref(false)
+const store = useAppStore();
+const router = useRouter();
+const route = useRoute();
+const { showToast } = useToast();
+const { loading, errorMsg, signup } = usePublicSignup();
+
+const nome = ref("");
+const sobrenome = ref("");
+const email = ref("");
+const password = ref("");
+const confirmPassword = ref("");
+const showPassword = ref(false);
+const showConfirmPassword = ref(false);
+const entityName = ref<string | null>(null);
 
 // Aplica o tema/branding da entidade (via BFF) quando deslogado;
 // suporta ID de entidade/empresa recebido via URL (?id_entidade=, ?id_empresa= ou ?id=);
 // se não houver entidade resolvida, respeita a preferência manual.
-const { aplicarTemaDaEntidadePublica } = useTemaEntidade()
+const { aplicarTemaDaEntidadePublica } = useTemaEntidade();
 
 onMounted(async () => {
-    const idDaUrl = (route.query.id_entidade as string) || (route.query.id_empresa as string) || (route.query.id as string) || undefined
-    const aplicouEntidade = await aplicarTemaDaEntidadePublica(idDaUrl)
-    if (!aplicouEntidade?.success) store.initTheme()
-})
+    const idDaUrl =
+        (route.query.id_entidade as string) ||
+        (route.query.id_empresa as string) ||
+        (route.query.id as string) ||
+        undefined;
+    const aplicouEntidade = await aplicarTemaDaEntidadePublica(idDaUrl);
+    if (aplicouEntidade?.success) {
+        entityName.value = aplicouEntidade.entidade?.nome || null;
+        const docTheme = document.documentElement.getAttribute("data-theme");
+        store.isDark = docTheme !== "light";
+    } else {
+        store.initTheme();
+    }
+});
 
 const handleSignup = async () => {
-    errorMsg.value = ''
+    errorMsg.value = "";
 
     try {
         const result = await signup({
@@ -38,201 +52,309 @@ const handleSignup = async () => {
             email: email.value,
             password: password.value,
             confirmPassword: confirmPassword.value,
-        })
+        });
 
         const message = result.requiresConfirmation
-            ? 'Conta criada. Confirme o e-mail e depois faça login.'
-            : 'Inscrição realizada com sucesso! 🎉'
-        showToast(message, { type: 'info' })
+            ? "Conta criada. Confirme o e-mail e depois faça login."
+            : "Inscrição realizada com sucesso! 🎉";
+        showToast(message, { type: "info" });
 
-        // Limpar formulário
-        nome.value = ''
-        sobrenome.value = ''
-        email.value = ''
-        password.value = ''
-        confirmPassword.value = ''
+        nome.value = "";
+        sobrenome.value = "";
+        email.value = "";
+        password.value = "";
+        confirmPassword.value = "";
 
-        // Aguardar e redirecionar para a página de login.
         setTimeout(() => {
-            router.push('/auth/login')
-        }, 1500)
-
+            router.push("/auth/login");
+        }, 1500);
     } catch (err: any) {
-        console.error('Erro no cadastro:', err)
-        errorMsg.value = err.message || 'Erro ao realizar inscrição'
-        showToast(errorMsg.value, { type: 'error' })
+        console.error("Erro no cadastro:", err);
+        errorMsg.value = err.message || "Erro ao realizar inscrição";
+        showToast(errorMsg.value, { type: "error" });
     }
-}
+};
 </script>
 
 <template>
-  <div class="min-h-screen flex items-center justify-center bg-background p-6 font-sans relative overflow-hidden">
-    
-    <!-- Background Accents (Blurred Patches) -->
-    <div class="absolute inset-0 pointer-events-none">
-        <div class="absolute top-[-10%] left-[-5%] w-[600px] h-[600px] bg-primary/20 rounded-full blur-[180px] animate-pulse"></div>
-        <div class="absolute bottom-[0%] right-[-10%] w-[500px] h-[500px] bg-primary/15 rounded-full blur-[150px]"></div>
-        <div class="absolute top-[40%] right-[10%] w-[300px] h-[300px] bg-secondary/10 rounded-full blur-[120px]"></div>
-    </div>
+    <EdAuthShell
+        eyebrow="02 / CADASTRO"
+        :entity-name="entityName"
+        back-to="/auth/login"
+        back-label="Login"
+    >
+        <div class="flex flex-col gap-1.5 mb-6">
+            <h1
+                class="ed-font-headline text-2xl sm:text-3xl tracking-tight"
+                style="color: var(--ed-on-surface)"
+            >
+                CADASTRO
+            </h1>
+            <p
+                class="ed-label-sm uppercase"
+                style="color: var(--ed-on-surface-variant)"
+            >
+                Inscreva-se agora
+            </p>
+        </div>
 
-    <div class="w-full max-w-md relative z-10">
-        
-        <!-- Signup Card -->
-        <div class="bg-div-15 backdrop-blur-2xl border border-divider rounded-[2.5rem] p-8 md:p-12 shadow-2xl">
-            
-            <!-- Logo Inside Card -->
-            <div class="flex flex-col items-center mb-4">
-                <h1 class="text-3xl font-black text-text uppercase tracking-[0.3em] text-center">
-                    CADASTRO
-                </h1>
-                <p class="text-xs font-bold text-secondary/60 uppercase tracking-widest mt-2">
-                    Inscreva-se agora
-                </p>
-            </div>
-
-            <form @submit.prevent="handleSignup" class="space-y-2">
-                
+        <form class="flex flex-col gap-4" @submit.prevent="handleSignup">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <!-- Nome Field -->
-                <div class="space-y-2">
-                    <label for="nome" class="text-[10px] font-black uppercase tracking-widest text-secondary/60 ml-1">Nome</label>
-                    <div class="relative group">
-                        <input 
-                            v-model="nome"
-                            type="text" 
-                            id="nome"
-                            required
-                            placeholder="Seu nome"
-                            class="w-full bg-field border border-field-border rounded-2xl px-5 py-4 text-sm font-bold text-field-text focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary/40 transition-all placeholder:field-placeholder group-hover:border-field-border"
-                        />
-                    </div>
+                <div class="flex flex-col gap-1.5">
+                    <label
+                        for="nome"
+                        class="ed-label-sm uppercase"
+                        style="color: var(--ed-on-surface-variant)"
+                    >
+                        Nome
+                    </label>
+                    <input
+                        id="nome"
+                        v-model="nome"
+                        type="text"
+                        autocomplete="given-name"
+                        required
+                        placeholder="Seu nome"
+                        class="ed-input"
+                    />
                 </div>
 
                 <!-- Sobrenome Field -->
-                <div class="space-y-2">
-                    <label for="sobrenome" class="text-[10px] font-black uppercase tracking-widest text-secondary/60 ml-1">Sobrenome</label>
-                    <div class="relative group">
-                        <input 
-                            v-model="sobrenome"
-                            type="text" 
-                            id="sobrenome"
-                            required
-                            placeholder="Seu sobrenome"
-                            class="w-full bg-field border border-field-border rounded-2xl px-5 py-4 text-sm font-bold text-field-text focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary/40 transition-all placeholder:field-placeholder group-hover:border-field-border"
-                        />
-                    </div>
-                </div>
-
-                <!-- Email Field -->
-                <div class="space-y-2">
-                    <label for="email" class="text-[10px] font-black uppercase tracking-widest text-secondary/60 ml-1">E-mail</label>
-                    <div class="relative group">
-                        <input 
-                            v-model="email"
-                            type="email" 
-                            id="email"
-                            required
-                            placeholder="seu@email.com"
-                            class="w-full bg-field border border-field-border rounded-2xl px-5 py-4 text-sm font-bold text-field-text focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary/40 transition-all placeholder:field-placeholder group-hover:border-field-border"
-                        />
-                        <div class="absolute right-5 top-1/2 -translate-y-1/2 text-field-placeholder group-focus-within:text-primary transition-colors">
-                            <svg class="w-5 h-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Password Field -->
-                <div class="space-y-2">
-                    <label for="password" class="text-[10px] font-black uppercase tracking-widest text-secondary/60 ml-1">Senha</label>
-                    <div class="relative group">
-                        <input 
-                            v-model="password"
-                            :type="showPassword ? 'text' : 'password'" 
-                            id="password"
-                            required
-                            placeholder="••••••••"
-                            class="w-full bg-field border border-field-border rounded-2xl px-5 py-4 text-sm font-bold text-field-text focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary/40 transition-all placeholder:field-placeholder group-hover:border-field-border"
-                        />
-                        <button 
-                            type="button"
-                            @click="showPassword = !showPassword"
-                            class="absolute right-5 top-1/2 -translate-y-1/2 text-field-placeholder hover:text-primary transition-colors focus:outline-none"
-                        >
-                            <svg v-if="!showPassword" class="w-5 h-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-                            <svg v-else class="w-5 h-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Confirm Password Field -->
-                <div class="space-y-2">
-                    <label for="confirmPassword" class="text-[10px] font-black uppercase tracking-widest text-secondary/60 ml-1">Confirmar Senha</label>
-                    <div class="relative group">
-                        <input 
-                            v-model="confirmPassword"
-                            :type="showConfirmPassword ? 'text' : 'password'" 
-                            id="confirmPassword"
-                            required
-                            placeholder="••••••••"
-                            class="w-full bg-field border border-field-border rounded-2xl px-5 py-4 text-sm font-bold text-field-text focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary/40 transition-all placeholder:field-placeholder group-hover:border-field-border"
-                        />
-                        <button 
-                            type="button"
-                            @click="showConfirmPassword = !showConfirmPassword"
-                            class="absolute right-5 top-1/2 -translate-y-1/2 text-field-placeholder hover:text-primary transition-colors focus:outline-none"
-                        >
-                            <svg v-if="!showConfirmPassword" class="w-5 h-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-                            <svg v-else class="w-5 h-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Error Message and Submit Button Container -->
-                <div class="pt-4 space-y-3">
-                    <!-- Error Message -->
-                    <transition name="fade">
-                        <div v-if="errorMsg" class="bg-primary/20 border border-primary/30 p-4 rounded-xl text-xs font-bold text-primary text-center">
-                            {{ errorMsg }}
-                        </div>
-                    </transition>
-
-                    <!-- Submit Button -->
-                    <button 
-                        type="submit" 
-                        :disabled="loading"
-                        class="w-full bg-primary text-white font-black py-5 rounded-2xl text-sm uppercase tracking-[0.2em] shadow-lg shadow-primary/20 hover:bg-primary-dark hover:shadow-primary/40 hover:-translate-y-0.5 transition-all active:scale-[0.98] flex items-center justify-center gap-3 disabled:opacity-50 disabled:pointer-events-none"
+                <div class="flex flex-col gap-1.5">
+                    <label
+                        for="sobrenome"
+                        class="ed-label-sm uppercase"
+                        style="color: var(--ed-on-surface-variant)"
                     >
-                        <span v-if="loading" class="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
-                        {{ loading ? 'Cadastrando...' : 'Inscrever-se' }}
-                        <svg v-if="!loading" class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
-                    </button>
+                        Sobrenome
+                    </label>
+                    <input
+                        id="sobrenome"
+                        v-model="sobrenome"
+                        type="text"
+                        autocomplete="family-name"
+                        required
+                        placeholder="Seu sobrenome"
+                        class="ed-input"
+                    />
                 </div>
-
-            </form>
-
-            <div class="mt-8 text-center space-y-4">
-                <p class="text-[10px] font-bold text-secondary/40 uppercase tracking-widest">
-                    Já tem uma conta?
-                </p>
-                <NuxtLink to="/auth/login" class="inline-block text-[10px] font-black uppercase tracking-widest text-text/80 bg-div-30 border border-divider px-8 py-4 rounded-full hover:bg-div-30 hover:text-text transition-all">
-                    Entrar
-                </NuxtLink>
             </div>
 
+            <!-- Email Field -->
+            <div class="flex flex-col gap-1.5">
+                <label
+                    for="email"
+                    class="ed-label-sm uppercase"
+                    style="color: var(--ed-on-surface-variant)"
+                >
+                    E-mail
+                </label>
+                <div class="relative">
+                    <input
+                        id="email"
+                        v-model="email"
+                        type="email"
+                        autocomplete="email"
+                        required
+                        placeholder="seu@email.com"
+                        class="ed-input ed-input--with-icon"
+                    />
+                    <Icon
+                        name="ph:envelope-bold"
+                        class="w-4 h-4 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                        style="color: var(--ed-outline)"
+                    />
+                </div>
+            </div>
+
+            <!-- Password Field -->
+            <div class="flex flex-col gap-1.5">
+                <label
+                    for="password"
+                    class="ed-label-sm uppercase"
+                    style="color: var(--ed-on-surface-variant)"
+                >
+                    Senha
+                </label>
+                <div class="relative">
+                    <input
+                        id="password"
+                        v-model="password"
+                        :type="showPassword ? 'text' : 'password'"
+                        autocomplete="new-password"
+                        required
+                        placeholder="••••••••"
+                        class="ed-input ed-input--with-icon"
+                    />
+                    <button
+                        type="button"
+                        class="ed-eye-btn"
+                        :aria-label="
+                            showPassword ? 'Ocultar senha' : 'Mostrar senha'
+                        "
+                        @click="showPassword = !showPassword"
+                    >
+                        <Icon
+                            :name="
+                                showPassword
+                                    ? 'ph:eye-closed-bold'
+                                    : 'ph:eye-bold'
+                            "
+                            class="w-4 h-4"
+                        />
+                    </button>
+                </div>
+            </div>
+
+            <!-- Confirm Password Field -->
+            <div class="flex flex-col gap-1.5">
+                <label
+                    for="confirmPassword"
+                    class="ed-label-sm uppercase"
+                    style="color: var(--ed-on-surface-variant)"
+                >
+                    Confirmar Senha
+                </label>
+                <div class="relative">
+                    <input
+                        id="confirmPassword"
+                        v-model="confirmPassword"
+                        :type="showConfirmPassword ? 'text' : 'password'"
+                        autocomplete="new-password"
+                        required
+                        placeholder="••••••••"
+                        class="ed-input ed-input--with-icon"
+                    />
+                    <button
+                        type="button"
+                        class="ed-eye-btn"
+                        :aria-label="
+                            showConfirmPassword
+                                ? 'Ocultar senha'
+                                : 'Mostrar senha'
+                        "
+                        @click="showConfirmPassword = !showConfirmPassword"
+                    >
+                        <Icon
+                            :name="
+                                showConfirmPassword
+                                    ? 'ph:eye-closed-bold'
+                                    : 'ph:eye-bold'
+                            "
+                            class="w-4 h-4"
+                        />
+                    </button>
+                </div>
+            </div>
+
+            <!-- Error Message and Submit -->
+            <Transition name="fade">
+                <div
+                    v-if="errorMsg"
+                    role="alert"
+                    class="ed-alert--error text-xs font-medium"
+                >
+                    {{ errorMsg }}
+                </div>
+            </Transition>
+
+            <button
+                type="submit"
+                :disabled="loading"
+                class="ed-btn-primary w-full py-3.5 px-6 mt-1 inline-flex items-center justify-center gap-2 ed-label-md uppercase"
+            >
+                <span
+                    v-if="loading"
+                    class="ed-btn-spinner"
+                    aria-hidden="true"
+                />
+                <span>{{ loading ? "Cadastrando..." : "Inscrever-se" }}</span>
+                <Icon
+                    v-if="!loading"
+                    name="ph:arrow-right-bold"
+                    class="w-4 h-4"
+                />
+            </button>
+        </form>
+
+        <div
+            class="mt-6 pt-6 border-t flex flex-col gap-3 text-center"
+            style="border-color: var(--ed-outline-variant)"
+        >
+            <span
+                class="ed-label-sm uppercase"
+                style="color: var(--ed-on-surface-variant)"
+            >
+                Já tem uma conta?
+            </span>
+            <NuxtLink
+                to="/auth/login"
+                class="ed-btn-secondary w-full py-3 px-5 inline-flex items-center justify-center ed-label-sm uppercase no-underline"
+            >
+                Entrar
+            </NuxtLink>
         </div>
-
-    </div>
-
-  </div>
+    </EdAuthShell>
 </template>
 
 <style scoped>
-.fade-enter-active,
-.fade-leave-active {
-  transition: opacity 0.3s ease;
+.ed-input--with-icon {
+    padding-right: 42px !important;
 }
 
+.ed-eye-btn {
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 32px;
+    height: 32px;
+    border-radius: 4px;
+    border: none;
+    background: transparent;
+    color: var(--ed-on-surface-variant);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+
+.ed-eye-btn:hover {
+    color: var(--ed-on-surface);
+    background-color: var(--ed-surface-container);
+}
+
+.ed-alert--error {
+    padding: 12px 14px;
+    border-radius: 4px;
+    border: 1px solid var(--ed-error);
+    background-color: var(--ed-error-container);
+    color: var(--ed-on-error-container);
+    text-align: center;
+}
+
+.ed-btn-spinner {
+    width: 14px;
+    height: 14px;
+    border-radius: 9999px;
+    border: 2px solid currentColor;
+    border-top-color: transparent;
+    animation: edBtnSpin 0.75s linear infinite;
+}
+
+@keyframes edBtnSpin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.fade-enter-active,
+.fade-leave-active {
+    transition: opacity 0.2s ease;
+}
 .fade-enter-from,
 .fade-leave-to {
-  opacity: 0;
+    opacity: 0;
 }
 </style>

@@ -412,6 +412,102 @@
     cursor: not-allowed;
 }
 
+/* ── Inputs & Formulários (.ed-input + Autofill) ────────────────────────── */
+:where(.ed-shell) .ed-input {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 11px 14px;
+    border-radius: 4px;
+    border-width: 1px !important;
+    border-style: solid !important;
+    border-color: var(--ed-border-strong) !important;
+    border-color: color-mix(
+        in srgb,
+        var(--ed-border-strong) 65%,
+        var(--ed-outline-variant)
+    ) !important;
+    background-color: var(--ed-surface-lowest) !important;
+    color: var(--ed-on-surface) !important;
+    font-family: var(--ed-font-body);
+    font-size: 14px;
+    line-height: 20px;
+    outline: none;
+    transition:
+        border-color 140ms ease-out,
+        box-shadow 140ms ease-out;
+}
+
+:where(.ed-shell) .ed-input::placeholder {
+    color: var(--ed-outline);
+    opacity: 1;
+}
+
+:where(.ed-shell) .ed-input:hover:not(:disabled):not(:focus) {
+    border-color: var(--ed-border-strong) !important;
+}
+
+:where(.ed-shell) .ed-input:focus,
+:where(.ed-shell) .ed-input:focus-visible {
+    border-color: var(--ed-secondary) !important;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--ed-secondary) 20%, transparent);
+    outline: none;
+}
+
+:where(.ed-shell) .ed-input:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    background-color: var(--ed-surface-low) !important;
+}
+
+:where(.ed-shell) .ed-input--with-icon {
+    padding-right: 42px;
+}
+
+:where(.ed-shell) .ed-textarea {
+    min-height: 96px;
+    resize: vertical;
+    line-height: 1.5;
+}
+
+/* Neutraliza preenchimento amarelo/oliva nativo preservando moldura e tema */
+.ed-shell :is(input, textarea, select):-webkit-autofill,
+.ed-shell :is(input, textarea, select):-webkit-autofill:hover,
+.ed-shell :is(input, textarea, select):-webkit-autofill:focus,
+.ed-shell :is(input, textarea, select):-webkit-autofill:active,
+.ed-shell .ed-input:-webkit-autofill,
+.ed-shell .ed-input:-webkit-autofill:hover,
+.ed-shell .ed-input:-webkit-autofill:focus,
+.ed-shell .ed-input:-webkit-autofill:active {
+    -webkit-box-shadow: 0 0 0 1000px var(--ed-surface-lowest) inset !important;
+    box-shadow: 0 0 0 1000px var(--ed-surface-lowest) inset !important;
+    -webkit-text-fill-color: var(--ed-on-surface) !important;
+    color: var(--ed-on-surface) !important;
+    caret-color: var(--ed-on-surface) !important;
+    border-width: 1px !important;
+    border-style: solid !important;
+    border-color: var(--ed-border-strong) !important;
+    border-color: color-mix(
+        in srgb,
+        var(--ed-border-strong) 65%,
+        var(--ed-outline-variant)
+    ) !important;
+    transition:
+        background-color 999999s ease-in-out 0s,
+        color 999999s ease-in-out 0s;
+}
+
+.ed-shell :is(input, textarea, select):-webkit-autofill:focus,
+.ed-shell .ed-input:-webkit-autofill:focus {
+    border-color: var(--ed-secondary) !important;
+    -webkit-box-shadow:
+        0 0 0 1000px var(--ed-surface-lowest) inset,
+        0 0 0 2px color-mix(in srgb, var(--ed-secondary) 20%, transparent) !important;
+    box-shadow:
+        0 0 0 1000px var(--ed-surface-lowest) inset,
+        0 0 0 2px color-mix(in srgb, var(--ed-secondary) 20%, transparent) !important;
+}
+
 /* ── Scrollbar, Skeleton & Spinner ─────────────────────────────────────── */
 .ed-scrollbar::-webkit-scrollbar {
     width: 5px;

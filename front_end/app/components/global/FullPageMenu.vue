@@ -1123,6 +1123,8 @@ onBeforeUnmount(() => {
 /* ── Busca no Masthead ─────────────────────────── */
 .ed-menu-search {
     width: 100%;
+    padding-top: 8px;
+    padding-bottom: 8px;
     padding-left: 36px !important;
     padding-right: 36px !important;
     height: 38px;
