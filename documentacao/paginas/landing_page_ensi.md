@@ -7,7 +7,7 @@ Página **pública** da entidade **ENSI (Escola Nacional de Saúde Integrada)**.
 A página aplica o tema claro por padrão (`data-theme="light"`), o branding com a cor primária laranja (`#DF8B35`) e secundária (`#F7BC3A`), e apresenta a proposta pedagógica de Saúde Integrada, áreas de atuação, contatos reais e vitrine dinâmica de cursos integrada com o BFF público.
 
 **Rota:** `/`  
-**Layout:** `false`  
+**Layout:** `false` *(variante ENSI mantida intencionalmente neste visual até ajustes específicos; a landing institucional EduClick usa o Design System Editorial em `components/landing/institucional/` — ver [`design_system.md`](../arquitetura/design_system.md))*  
 **Arquivos:**  
 - [`front_end/app/pages/index.vue`](file:///home/eikmeier/Documentos/dev/nuxt/educlickminimal/front_end/app/pages/index.vue) (Roteador multientidade)
 - [`front_end/app/components/landing/ensi/EnsiLanding.vue`](file:///home/eikmeier/Documentos/dev/nuxt/educlickminimal/front_end/app/components/landing/ensi/EnsiLanding.vue) (Container principal)

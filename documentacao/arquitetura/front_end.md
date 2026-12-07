@@ -17,23 +17,8 @@
   - [4.2 Organização por Domínio](#42-organização-por-domínio)
 - [5. Composables por Domínio](#5-composables-por-domínio)
 - [6. Componentes por Domínio](#6-componentes-por-domínio)
-- [7. Design System — Contrato Visual](#7-design-system--contrato-visual)
-  - [7.1 Paleta de Cores](#71-paleta-de-cores)
-  - [7.2 Tipografia](#72-tipografia)
-  - [7.3 Botões](#73-botões)
-  - [7.4 Cards](#74-cards)
-  - [7.5 Layouts](#75-layouts)
-  - [7.6 Componentes Reutilizáveis](#76-componentes-reutilizáveis)
-  - [7.7 Ícones](#77-ícones)
-  - [7.8 Animações](#78-animações)
-  - [7.9 Responsividade](#79-responsividade)
-  - [7.10 Estrutura de Páginas](#710-estrutura-de-páginas)
-  - [7.11 Tabela de Decisões Rápidas](#711-tabela-de-decisões-rápidas)
-- [8. Diretrizes de UX](#8-diretrizes-de-ux)
-  - [8.1 Campos de Seleção (Dropdowns / Selects)](#81-campos-de-seleção-dropdowns--selects)
-  - [8.2 Estrutura e Arredondamento (Border Radius)](#82-estrutura-e-arredondamento-border-radius)
-  - [8.3 Cores de Moldura (Borders)](#83-cores-de-moldura-borders)
-  - [8.4 Rodapé (Footer)](#84-rodapé-footer)
+- [7. Design System — Contrato Visual Editorial](#7-design-system--contrato-visual-editorial)
+- [8. Diretrizes de UX e Padrão de Layouts](#8-diretrizes-de-ux-e-padrão-de-layouts)
 - [9. Tipos Compartilhados (TypeScript)](#9-tipos-compartilhados-typescript)
   - [9.1 Situação Atual](#91-situação-atual)
   - [9.2 Inventário de Tipos Existentes](#92-inventário-de-tipos-existentes)
@@ -81,10 +66,10 @@ front_end/
 │   ├── pages/<dominio>/        ← Orquestradores (~40-150 linhas)
 │   ├── components/<dominio>/   ← Componentes de UI
 │   ├── composables/<dominio>/  ← Toda lógica de negócio
-│   ├── layouts/                ← base.vue (sidebar), wide.vue
-│   ├── utils/                  ← Funções puras (cpf, date, anoSemestre)
+│   ├── layouts/                ← base-02.vue, wide-02.vue (Editorial) + base.vue, wide.vue (legado)
+│   ├── utils/                  ← Funções puras + editorialPdf.ts
 │   ├── stores/                 ← Stores Pinia (app, session)
-│   └── assets/css/             ← CSS global, variáveis
+│   └── assets/css/             ← editorial.css (.ed-shell / --ed-*) + style.css (base global)
 │
 └── server/api/<dominio>/       ← BFFs *(detalhado no documento servidor_ssr_bff)*
 ```
@@ -100,44 +85,52 @@ Legenda:
 | 🔓 | Pública (sem login) |
 | 🔒 | Requer autenticação |
 | 👑 | Requer admin |
-| `base` | Layout com sidebar |
-| `wide` | Layout sem sidebar |
-| `false` | Sem layout (página standalone) |
+| `base-02` | Layout Editorial principal com slot `#sidebar` opcional sem moldura externa (`base-02.vue`) |
+| `wide-02` | Layout Editorial full-width sem sidebar (`wide-02.vue`) |
+| `EdAuthShell` | Shell Editorial centralizado para autenticação e status |
+| `false` | Sem `NuxtLayout` automático (página standalone ou wrap explícito com `<NuxtLayout name="base-02|wide-02">`) |
 
 ### 3.1 Páginas Públicas
 
+| Rota | UI / Shell | Auth | Orquestrador |
+|---|---|---|---|
+| `/` | Editorial (`LandingInstitucional/*` / `<FullPageMenu isStatic />`; tenant ENSI mantém `EnsiLanding`) | 🔓 | `pages/index.vue` |
+| `/auth/login` | Editorial (`<EdAuthShell>`) | 🔓 | `pages/auth/login.vue` |
+| `/auth/cadastro` | Editorial (`<EdAuthShell>`) | 🔓 | `pages/auth/cadastro.vue` |
+| `/auth/recuperar_senha` | Editorial (`<EdAuthShell>`) | 🔓 | `pages/auth/recuperar_senha.vue` |
+| `/auth/trocar_senha` | Editorial (`<EdAuthShell>`) | 🔓 | `pages/auth/trocar_senha.vue` |
+| `/mensagem` | Editorial (`<EdAuthShell>`) | 🔓 | `pages/mensagem.vue` |
+| `/oferta` | Legado (pendente migração Editorial) | 🔓 | `pages/oferta.vue` |
+| `/checkout/:slug` | Legado (pendente migração Editorial) | 🔓 | `pages/checkout/[slug].vue` |
+| `/checkout/sucesso` | Legado (pendente migração Editorial) | 🔓 | `pages/checkout/sucesso.vue` |
+| `/trabalhe-conosco` | Legado (pendente migração Editorial) | 🔓 | `pages/trabalhe-conosco.vue` |
+| `/inscricao-edital/:id` | Legado (pendente migração Editorial) | 🔓 | `pages/inscricao-edital/[id].vue` |
+| `/cadastro-docente/:token` | Legado (pendente migração Editorial) | 🔓 | `pages/cadastro-docente/[token].vue` |
+| `/form/:tipo_proc/:tipo_cand/:area_id/:programa_id` | Legado (pendente migração Editorial) | 🔓 | `pages/form/[tipo_proc]/[tipo_cand]/[area_id]/[programa_id].vue` |
+| `/form/sucesso` | Legado (pendente migração Editorial) | 🔓 | `pages/form/sucesso.vue` |
+| `/p/calendario/ciclo/:id` | Legado (pendente migração Editorial) | 🔓 | `pages/p/calendario/ciclo/[id].vue` |
+| `/p/calendario/docente/:id` | Legado (pendente migração Editorial) | 🔓 | `pages/p/calendario/docente/[id].vue` |
+| `/test` / `/teste-layout` | Teste dev (`base` legado em `teste-layout`) | 🔓 | `pages/test.vue` / `pages/teste-layout.vue` |
+
+### 3.2 Páginas Autenticadas (Requer Login — 100% Migradas ao Editorial)
+
 | Rota | Layout | Auth | Orquestrador |
 |---|---|---|---|
-| `/` | `false` | 🔓 | `pages/index.vue` |
-| `/oferta` | `false` | 🔓 | `pages/oferta.vue` |
-| `/form/:tipo_proc/:tipo_cand/:area_id/:programa_id` | `false` | 🔓 | `pages/form/[tipo_proc]/[tipo_cand].vue` |
-| `/form/sucesso` | `false` | 🔓 | `pages/form/sucesso.vue` |
-| `/checkout/:slug` | `false` | 🔓 | `pages/checkout/[slug].vue` |
-| `/checkout/sucesso` | `false` | 🔓 | `pages/checkout/sucesso.vue` |
-| `/cadastro-docente/:token` | `false` | 🔓 | `pages/cadastro-docente/[token].vue` |
-| `/trabalhe-conosco` | `false` | 🔓 | `pages/trabalhe-conosco.vue` |
-| `/mensagem` | `false` | 🔓 | `pages/mensagem.vue` |
-| `/auth/login` | — | 🔓 | `pages/auth/login.vue` |
-| `/auth/cadastro` | — | 🔓 | `pages/auth/cadastro.vue` |
-| `/auth/recuperar_senha` | — | 🔓 | `pages/auth/recuperar_senha.vue` |
-| `/auth/trocar_senha` | — | 🔓 | `pages/auth/trocar_senha.vue` |
-| `/teste-layout` | `base` | 🔓 | `pages/teste-layout.vue` |
-
-### 3.2 Páginas Administrativas (Requer Login)
-
-| Rota | Layout | Auth | Orquestrador |
-|---|---|---|---|
-| `/academico_oferta` | `base` | 🔒 | `pages/academico_oferta/index.vue` |
-| `/academico_calendario` | `base` | 🔒 | `pages/academico_calendario/index.vue` |
-| `/matriculas` | `base` | 🔒 | `pages/matriculas/index.vue` |
-| `/processos` | `base` | 🔒 | `pages/processos/index.vue` |
-| `/formularios` | `wide` | 🔒 | `pages/formularios/index.vue` |
-| `/meus-cursos` | `base` | 🔒 | `pages/meus-cursos/index.vue` |
-| `/meus-processos` | `base` | 🔒 | `pages/meus-processos/index.vue` |
-| `/produtos` | `base` | 🔒 | `pages/produtos/index.vue` |
-| `/docentes` | `base` | 🔒 | `pages/docentes/index.vue` |
-| `/configuracoes/pagamento` | `base` | 🔒 | `pages/configuracoes/pagamento.vue` |
-| `/minhas-inscricoes` | — | 🔒 | _(a confirmar)_ |
+| `/academico_oferta` | `base-02` | 🔒 | `pages/academico_oferta/index.vue` |
+| `/formularios` | `wide-02` | 🔒 | `pages/formularios/index.vue` |
+| `/processos` | `base-02` | 🔒 | `pages/processos/index.vue` |
+| `/matriculas` | `base-02` | 🔒 | `pages/matriculas/index.vue` |
+| `/docentes` | `base-02` | 🔒 | `pages/docentes/index.vue` |
+| `/academico_calendario` | `base-02` | 🔒 | `pages/academico_calendario/index.vue` |
+| `/calendario-salas` | `base-02` | 🔒 | `pages/calendario-salas/index.vue` |
+| `/atribuicao` | `base-02` | 🔒 | `pages/atribuicao/index.vue` |
+| `/programacao_atividades` | `base-02` | 🔒 | `pages/programacao_atividades/index.vue` |
+| `/produtos` | `base-02` | 🔒 | `pages/produtos/index.vue` |
+| `/configuracoes/pagamento` | `base-02` | 🔒 | `pages/configuracoes/pagamento.vue` |
+| `/meus-processos` | `base-02` | 🔒 | `pages/meus-processos/index.vue` |
+| `/meus-cursos` | `base-02` | 🔒 | `pages/meus-cursos/index.vue` |
+| `/minhas_atividades` | `base-02` | 🔒 | `pages/minhas_atividades/index.vue` |
+| `/portal-docente/entregas` | `base-02` | 🔒 | `pages/portal-docente/entregas.vue` |
 
 > **Nota:** O controle de autenticação é feito pelo middleware do Supabase (`@nuxtjs/supabase`), configurado em `nuxt.config.ts` com as rotas de exclusão.
 
@@ -239,429 +232,36 @@ Funções **puras e testáveis**, sem estado:
 
 ---
 
-## 7. Design System — Contrato Visual
-
-> **Este documento contém os tokens fundacionais (cores, tipografia, campos).  
-> O contrato visual completo e atualizado — incluindo cards premium, accent bars, hierarquia de aninhamento, badges e modais — está em:**  
-> **`documentacao/arquitetura/design_system.md`**
-
-### 7.1 Paleta de Cores
-
-| Cor | Variável CSS | Valor | Uso |
-|---|---|---|---|
-| **Background** | `--color-background` | `#0a0a0c` | Fundo principal das páginas |
-| **Surface** | (inline) | `#0f0f17` | Cards, headers, containers |
-| **Surface 2** | `--color-secondary-surface` | `rgba(140,135,141,0.09)` | Cards secundários |
-| **Surface Hover** | `--color-secondary-surface-hover` | `rgba(140,135,141,0.18)` | Hover de cards |
-| **Primary** | `--color-primary` | `#8b5cf6` | Ações principais, links ativos, badges |
-| **Primary Hover** | `--color-primary-hover` | `#7c3aed` | Hover de botões primários |
-| **Primary RGB** | `--color-primary-rgb` | `139, 92, 246` | Para usar com opacity (`rgba()`) |
-| **Secondary** | `--color-secondary` | `#8c878d` | Texto secundário, labels inativos |
-| **Secondary Hover** | `--color-secondary-hover` | `#585458` | Hover de elementos secundários |
-| **Danger** | `--color-danger` | `#E7333F` | Erros, deleção, ações destrutivas |
-| **Success** | `--color-success` | `#95C11E` | Confirmação, sucesso |
-| **Warning** | `--color-warning` | `#FFD753` | Avisos, "já inscrito", atenção |
-| **Texto** | `--color-text` | `#e8e6e8` | Cor do texto principal |
-| **Texto opaco** | — | `rgba(255,255,255,0.4 a 0.6)` | Subtítulo, metadados |
-
-#### Field Tokens (inputs, selects, textareas)
-
-| Token | Valor | Descrição |
-|---|---|---|
-| `--field-bg` | `rgba(255,255,255,0.04)` | Fundo do campo |
-| `--field-bg-select` | `#16161e` | Fundo opaco para `<select>` |
-| `--field-bg-hover` | `rgba(139,92,246,0.08)` | Hover do campo |
-| `--field-border` | `rgba(255,255,255,0.07)` | Borda padrão |
-| `--field-border-focus` | `rgba(139,92,246,0.45)` | Borda em foco |
-| `--field-text` | `rgba(232,230,240,0.9)` | Texto do campo |
-| `--field-placeholder` | `rgba(255,255,255,0.22)` | Placeholder |
-| `--field-shadow-focus` | `0 0 0 3px rgba(139,92,246,0.10)` | Glow de foco |
-
-### 7.2 Tipografia
-
-#### Fontes
-- **Sans-serif (Tailwind)**: `Inter, system-ui, Avenir, Helvetica, Arial, sans-serif`
-- **Sans-serif (CSS)**: `Roboto, system-ui, Avenir, Helvetica, Arial, sans-serif`
-
-#### Escala de Tamanhos
-
-| Classe | px | Uso típico |
-|---|---|---|
-| `text-[8px]` | 8px | Micro labels, badges |
-| `text-[9px]` | 9px | Labels de campos, badges |
-| `text-[10px]` | 10px | Labels, metadados, tabs inativas |
-| `text-[11px]` | 11px | Nomes de arquivo, textos auxiliares |
-| `text-xs` | 12px | Corpo pequeno, botões, cards info |
-| `text-sm` | 14px | Corpo de texto, parágrafos |
-| `text-lg` | 18px | Subtítulos |
-| `text-xl` | 20px | Títulos |
-| `text-2xl` | 24px | Títulos de seção |
-| `text-4xl` | 36px | Hero (páginas públicas) |
-
-#### Pesos
-- `font-bold` (700) — a maioria dos textos
-- `font-black` (900) — títulos, labels, botões, badges
-- `font-medium` (500) — texto de corpo alternativo
-- `font-semibold` (600) — labels do builder
-
-#### Estilo Padrão de Labels
-
-```css
-font-size: 10px;  /* ou 9px */
-font-weight: 900; /* black */
-text-transform: uppercase;
-letter-spacing: 0.05em a 0.2em;
-color: rgba(140,135,141, 0.4 a 0.6); /* secondary */
-```
-
-### 7.3 Botões
-
-#### 7.3.1 Botão Primário
-
-```html
-class="px-8 py-3 rounded-xl bg-primary text-white text-xs font-black uppercase tracking-widest hover:bg-primary-dark transition-all shadow-lg shadow-primary/20"
-```
-
-- Uso: "Acessar", "Salvar", próximo passo
-- Alternativa com gradiente: `bg-gradient-to-br from-[#7c3aed] to-[#8b5cf6]`
-
-#### 7.3.2 Botão Secundário (Outline)
-
-```html
-class="px-8 py-3 rounded-xl border border-white/10 text-xs font-black uppercase tracking-widest hover:bg-white/5 transition-all"
-```
-
-- Uso: "Voltar", "Anterior", "Cancelar"
-
-#### 7.3.3 Botão de Sucesso
-
-```html
-class="px-8 py-3 rounded-xl bg-green-500 text-white text-xs font-black uppercase tracking-widest hover:bg-green-600 transition-all shadow-lg shadow-green-500/20 disabled:opacity-50 disabled:cursor-not-allowed"
-```
-
-- Uso: "Finalizar Inscrição", "Confirmar"
-
-#### 7.3.4 Botão de Perigo
-
-```html
-class="px-2 py-1 rounded bg-red-500/80 hover:bg-red-500 text-white transition-colors"
-```
-
-- Uso: Remover arquivo, excluir (ações destrutivas)
-
-#### 7.3.5 Botão "Já Inscrito" (Disabled)
-
-```html
-class="w-full py-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400 text-xs font-black uppercase tracking-widest flex items-center justify-center gap-2 cursor-default"
-```
-
-#### 7.3.6 Botão de Tab (Ativo / Inativo)
-
-```html
-<!-- Ativo -->
-class="px-6 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest bg-primary/20 text-primary border border-primary/30"
-
-<!-- Inativo -->
-class="px-6 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest bg-white/[0.02] text-secondary/40 border border-white/5 hover:text-white hover:border-white/10"
-```
-
-#### 7.3.7 Botão de Filtro (Ativo / Inativo)
-
-```html
-<!-- Ativo -->
-class="px-5 py-2.5 rounded-lg text-[10px] font-black uppercase tracking-widest bg-primary text-white shadow-lg shadow-primary/20"
-
-<!-- Inativo -->
-class="px-5 py-2.5 rounded-lg text-[10px] font-black uppercase tracking-widest text-secondary hover:text-white"
-```
-
-#### 7.3.8 Botão "Navegação" (Tab horizontal)
-
-```html
-class="px-5 py-2 rounded-xl bg-white/5 border border-white/10 text-[10px] font-black uppercase tracking-widest hover:bg-white/10 transition-all"
-```
-
-### 7.4 Cards
-
-#### 7.4.1 Card de Programa (Oferta pública)
-
-```html
-class="group relative bg-[#0f0f17] border border-white/5 rounded-xl overflow-hidden hover:border-primary/30 transition-all hover:translate-y-[-4px] shadow-xl hover:shadow-primary/5 flex flex-col"
-```
-
-- **Accent bar**: `h-1 bg-gradient-to-r from-primary to-purple-500 opacity-30 group-hover:opacity-100`
-- **Padding**: `p-8` (corpo), `p-6 bg-white/[0.02] border-t border-white/5` (footer)
-- **Badge de área**: `px-3 py-1 rounded-lg bg-primary/10 border border-primary/20 text-[9px] font-black text-primary uppercase tracking-widest`
-- **Grid**: `grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8`
-
-#### 7.4.2 Card Interno (Admin)
-
-```html
-class="bg-white/[0.025] border border-white/5 p-3 rounded-xl hover:border-primary/30 hover:translate-x-[2px]"
-```
-
-- Accent lateral: 3px solid primary, opacity 0 → 1 on hover
-
-#### 7.4.3 Card de Seção (Layout base)
-
-```html
-class="bg-[var(--color-secondary-surface)] rounded-xl p-6 border border-white/5"
-```
-
-### 7.5 Layouts
-
-#### Layout Público (`layout: false`)
-
-```html
-<div class="min-h-screen bg-[#0a0a0c] text-white font-sans selection:bg-primary/30">
-  <header class="sticky top-0 z-50 bg-[#0f0f17]/80 backdrop-blur-md border-b border-white/5 px-6 py-4">
-    <!-- Logo: Icon ph:graduation-cap-fill + "EduClick" + subtitle -->
-  </header>
-  <!-- Hero com glows decorativos -->
-  <main>
-    <!-- max-w-7xl mx-auto px-6 pb-20 -->
-  </main>
-  <footer class="border-t border-white/5">
-    <!-- text-[9px] uppercase tracking-widest text-white/20 -->
-  </footer>
-</div>
-```
-
-#### Layout Base (Admin autenticado)
-
-```html
-<div class="h-screen bg-background flex flex-col md:flex-row gap-4 p-2 md:p-5 overflow-hidden">
-  <!-- Sidebar (opcional): w-full md:w-[320px] lg:w-[380px] bg-div-15 rounded-xl border border-white/5 p-5 -->
-  <main class="flex-1 flex flex-col gap-4 h-full overflow-hidden relative">
-    <header class="bg-transparent md:bg-div-15 px-2 py-1 md:px-4 md:py-3 rounded-xl border-0 md:border border-white/5"></header>
-    <div class="flex-1 overflow-y-auto rounded-xl custom-scrollbar"></div>
-    <footer class="text-[9px] uppercase tracking-widest text-white/20 border-t border-white/5"></footer>
-  </main>
-</div>
-```
-
-#### Layout Wide (Admin sem sidebar)
-
-Igual ao base mas sem `<aside>`.
-
-### 7.6 Componentes Reutilizáveis
-
-#### Modal
-
-- **Overlay**: `fixed inset-0 z-50 bg-[rgba(0,0,0,0.85)]` com `fadeIn 0.15s`
-- **Panel**: `#13131a` bg, `rounded-2xl`, `border-primary/18`, box-shadow elevado, `slideUp 0.2s`
-- **Accent bar**: 3-4px gradient ou cor sólida (danger/warning/info)
-- **Header**: ícone (40x40, bg primary/12, rounded-xl) + título uppercase tracking-widest + close btn
-- **Body**: padding 24-32px
-- **Footer**: `flex justify-end gap-2.5 p-4` com `border-t white/6`
-
-#### Empty State
-
-```html
-class="text-center py-20 bg-white/[0.02] border-2 border-dashed border-white/10 rounded-2xl"
-```
-
-- Ícone: 64px+, cor `text-secondary/20`
-- Texto: `text-secondary font-bold`
-
-#### Loading Skeleton
-
-```html
-class="bg-white/5 animate-pulse rounded-xl border border-white/5"
-```
-
-#### Spinner
-
-```html
-class="w-8 h-8 border-2 border-secondary/10 border-t-primary rounded-full animate-spin"
-```
-
-#### Toast (useToast composable)
-
-- Posição: `fixed top-20px right-20px`
-- Cores: error `#ef4444`, success `#10b981`, info `#111827`
-- Transição: fadeIn + slideDown 180ms
-
-#### LoadingOverlay (Global)
-
-- Full screen com bg `var(--color-background)`
-- Spinner animado com múltiplos rings + pulse core
-- Brand text + bouncing dots
-
-### 7.7 Ícones
-
-Todos os ícones usam **Phosphor Icons** via `@nuxt/icon`:
-
-```html
-<Icon name="ph:nome-do-icone" class="w-* h-*" />
-```
-
-| Ícone | Uso |
-|---|---|
-| `ph:graduation-cap-fill` | Logo EduClick |
-| `ph:form-bold` | Formulário |
-| `ph:clock-bold` | Carga horária |
-| `ph:user-plus-bold` | Matrículas |
-| `ph:seal-check-bold` | Já inscrito / Confirmado |
-| `ph:file-light` | Upload de arquivo |
-| `ph:camera-light` | Upload de foto |
-| `ph:trash-light` | Remover arquivo |
-| `ph:arrow-square-out-bold` | Visualizar arquivo |
-| `ph:sign-out-bold` | Logout |
-| `ph:folder-open-light` | Empty state |
-| `ph:seal-warning-light` | Erro / vazio |
-| `ph:question-bold` | Pergunta |
-| `ph:x-bold` ou `×` | Fechar modal |
-
-### 7.8 Animações
-
-| Animação | Onde usar |
-|---|---|
-| `hover:translate-y-[-4px]` | Card hover (elevação) |
-| `hover:translate-x-[2px]` | Card item hover (deslize) |
-| `hover:opacity-100` | Accent bar hover |
-| `animate-spin` | Spinner loading |
-| `animate-pulse` | Skeleton loading |
-| `animate-bounce` | Badge "Inscrições Abertas" |
-| `animate-bounce-in` | Check de sucesso |
-| `animate-draw-check` | SVG check path |
-
-### 7.9 Responsividade
-
-| Breakpoint | Comportamento |
-|---|---|
-| `md:` (768px) | Grid 2 colunas, header com borda, sidebar aparece |
-| `lg:` (1024px) | Grid 3 colunas, sidebar larga (380px) |
-| Padrão (mobile) | 1 coluna, header sem borda, sem sidebar |
-
-### 7.10 Estrutura de Páginas
-
-#### Página Pública (`layout: false`)
-
-```
-min-h-screen bg-[#0a0a0c]
-  └── header (sticky, backdrop-blur)
-  └── hero (opcional: glows + título)
-  └── main (max-w-7xl mx-auto px-6 pb-20)
-  └── footer (border-t white/5)
-```
-
-#### Página Admin (`layout: "base"` ou `"wide"`)
-
-```
-page-wrap (p-4 md:p-5)
-  └── page-top-row (flex justify-between mb-8)
-  │     └── tabs-nav (bg-white/2 rounded-xl p-1)
-  │     └── add-btn (opcional)
-  └── conteúdo
-```
-
-#### Página Admin com Tabs Dinâmicas (`layout: "base"`)
-
-```
-page-wrap
-  └── page-top-row (título + metadados)
-  └── tabs-bar (overflow-x-auto) → tabs-nav com botões via v-for
-  │     └── tab-btn com tab-badge (contagem por área)
-  └── conteúdo (placeholder enquanto parcial)
-```
-
-### 7.11 Tabela de Decisões Rápidas
-
-| Situação | Classe / Padrão |
-|---|---|
-| Fundo da página | `bg-[#0a0a0c]` |
-| Container de conteúdo | `max-w-5xl mx-auto px-6` |
-| Card container | `bg-[#0f0f17] rounded-xl border border-white/5` |
-| Título de seção | `text-2xl font-black mb-8 tracking-tight` |
-| Label de campo | `text-[10px] font-black uppercase tracking-widest text-secondary/60` |
-| Placeholder de upload | `rounded-xl border border-white/10 bg-white/[0.03] p-3 cursor-pointer hover:border-primary/30 hover:bg-white/[0.06]` |
-| Ícone decorativo | `Icon name="ph:*" class="w-* h-* text-*"` |
-| Avatar/ícone container | `w-* h-* rounded-* bg-primary/10 text-primary flex items-center justify-center` |
-| Divisor | `border-t border-white/5` |
-| Badge informacional | `px-* py-* rounded-lg bg-*/10 border border-*/20 text-[9px] font-black uppercase tracking-widest` |
-| Gradiente de texto | `text-transparent bg-clip-text bg-gradient-to-r from-primary to-purple-400` |
-| Glow decorativo | `absolute bg-primary/10 blur-[120px] rounded-full` |
+## 7. Design System — Contrato Visual Editorial
+
+> **⚠️ O contrato visual vigente do projeto foi consolidado em [`documentacao/arquitetura/design_system.md`](./design_system.md) (e no guia rápido [`.agents/skills/padrao-design-ui/SKILL.md`](../../.agents/skills/padrao-design-ui/SKILL.md)).**  
+> As especificações antigas em `#0a0a0c`, `rounded-xl` e `<select>` nativo de `base.vue` foram descontinuadas nas rotas migradas e permanecem apenas enquanto as 10 páginas públicas restantes não são convertidas.
+
+### Síntese do Padrão Vigente (`editorial.css`)
+- **Temas dual-theme isolados sob `.ed-shell[data-ed-theme="light" | "dark"]`:**
+  - Light Editorial: `--ed-surface: #FAF9F5`, cards/header `--ed-card-bg: #FFFFFF`, texto `--ed-on-surface: #1B1C1A`.
+  - Dark Azulado: `--ed-surface: #13131a`, cards/header `--ed-card-bg: #181822`, campos `--ed-surface-lowest: #0e0e14`, texto `--ed-on-surface: #E8E6F0`.
+  - Acento cromático dinâmico por entidade (`--ed-brand` → `--ed-secondary`), derivado de `var(--color-primary)`.
+- **Tipografia:** `Raleway` (títulos/KPIs `.ed-font-headline`), `Geist` (corpo/cards/botões) e `Geist Mono` caixa alta + `tabular-nums` (`.ed-label-md`, `.ed-label-sm`, badges, abas, dropdowns).
+- **Geometria nítida:** `2px` em badges/pills/tabs/paginação e `4px` em cards/botões/modais/inputs (proibido `rounded-xl`/`rounded-2xl`, gradientes decorativos e botões escondidos por `opacity: 0`).
+- **Primitivos globais (`components/global/Ed*`):** `<EdDropdown>`, `<EdTabs>`, `<EdModal>`, `<EdPagination>`, `<EdStatusPill>`, `<EdBarChart>`, além de `<FullPageMenu>` e `<EdAuthShell>`.
+- **Ícones:** Phosphor Icons via `@nuxt/icon` (`<Icon name="ph:..." />`).
 
 ---
 
-## 8. Diretrizes de UX
+## 8. Diretrizes de UX e Padrão de Layouts
 
-### 8.1 Campos de Seleção (Dropdowns / Selects)
+1. **Regra de Ouro — Miolo (`#default`) vs. Sidebar (`#sidebar`):**
+   - Toda ação primária (`+ Nova...`, busca, filtros `<EdDropdown>`, lista/grade e `<EdPagination>` ancorada no rodapé) permanece **sempre no miolo (`#default`)**, visível tanto no desktop quanto no mobile.
+   - A `#sidebar` (`base-02`) contém **apenas segunda natureza**: painel resumo, exportação PDF (`editorialPdf.ts`), KPIs, gráficos `<EdBarChart>` e marcos. No mobile (`< lg`), recolhe para drawer lateral direito acessado pelo header ou pela aba fixa `< KPI`.
+2. **Sidebar Sem Moldura Externa:** em `base-02.vue`, a `<aside>` de `#sidebar` não possui borda/fundo envolvente; os blocos `.ed-aside-box` apoiam-se direto sobre `--ed-surface` para parecerem parte contínua do miolo.
+3. **Inputs e Autofill (`.ed-input`):** toda entrada de formulário em `.ed-shell` usa `.ed-input` (`.ed-textarea`, `.ed-input--with-icon`), com moldura `1px solid`, padding `11px 14px` e neutralização de fundo amarelo/oliva em `:-webkit-autofill` nos dois temas.
+4. **Modais e Portais:** renderizar `<EdModal>` sempre dentro do `<NuxtLayout>` para herdar `.ed-shell` e `--ed-*`. Qualquer popover/tooltip teleportado fora da árvore principal deve incluir `class="ed-shell" :data-ed-theme="..."`.
+5. **Dropdowns:** usar `<EdDropdown>` no lugar de `<select>` nativo nas interfaces do Design System Editorial.
 
-É estritamente proibido o uso de `<select>` com o visual nativo do sistema operacional.
+---
 
-#### O Problema
-
-Por padrão, ao usar estilização via CSS em `<select>`, o navegador (especialmente no Windows/Chrome) injeta uma seta padrão no canto direito do input. Além disso, se a propriedade for definida como `background: var(--cor)`, o navegador sobrescreve a seta injetada pelo Tailwind Forms.
-
-#### O Padrão (Solução)
-
-1. **Appearance anulado**: `appearance: none` + equivalentes `-webkit` e `-moz`.
-2. **Uso de `background-color` ao invés de `background`**: Garantir que `background-image` sobreviva.
-3. **Seta Customizada**: Injetar o ícone chevron via SVG/CSS, na cor tema `#8b5cf6`, posicionado a `1rem` da margem direita.
-4. **Respiro do Texto**: `padding-right: 2.5rem` para evitar texto esmagado atrás da seta.
-
-#### Implementação CSS Obrigatória
-
-```css
-select {
-  appearance: none !important;
-  -webkit-appearance: none !important;
-  -moz-appearance: none !important;
-  background-color: var(--field-bg) !important;
-  border-color: var(--field-border) !important;
-  color: var(--field-text) !important;
-  transition: border-color 0.18s ease, box-shadow 0.18s ease !important;
-  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%238b5cf6' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M6 8l4 4 4-4'/%3e%3c/svg%3e") !important;
-  background-position: right 1rem center !important;
-  background-repeat: no-repeat !important;
-  background-size: 1.2em 1.2em !important;
-  padding-right: 2.5rem !important;
-}
-
-select:hover {
-  background-color: var(--field-bg-hover) !important;
-}
-
-select:focus {
-  border-color: var(--field-border-focus) !important;
-  box-shadow: var(--field-shadow-focus) !important;
-  outline: none !important;
-}
-
-select option {
-  background: var(--field-bg-option) !important;
-  color: var(--field-text) !important;
-}
-```
-
-### 8.2 Estrutura e Arredondamento (Border Radius)
-
-Para manter a fluidez visual e o aspecto *premium*:
-
-- **Layout Principal (Header, Content, Sidebar)**: `rounded-xl` (12px)
-- **Abas de Navegação (Pills)**: Container externo 12px, botões internos 9-10px (encaixe concêntrico)
-- **Cards de Repetidores (Listagens)**: `border-radius: 12px`
-- **Modais**: `rounded-2xl` (16px) para destaque de sobreposição
-
-> [!TIP]
-> Use sempre o valor de `12px` (`rounded-xl` no Tailwind) como base para os elementos estruturais.
-
-> [!IMPORTANT]
-> Nunca misture `rounded-lg` (8px) com `rounded-xl` (12px) no mesmo plano visual de containers grandes.
-
-### 8.3 Cores de Moldura (Borders)
-
-Evitar visual pesado usando tons de branco/cinza com baixa opacidade:
-
-- **Padrão**: `rgba(255, 255, 255, 0.05)` a `rgba(255, 255, 255, 0.07)`
-- **Tailwind Alias**: `border-white/5` (containers grandes), `border-white/10` (hover/foco)
-
-### 8.4 Rodapé (Footer)
-
-- **Linha Divisora**: `border-t border-white/5`
-- **Texto (Copyright/Versão)**: `text-white/20`, negrito, `text-[9px]`, `uppercase`, `tracking-widest`
+> *(Observação: para páginas públicas legadas ainda não migradas como `/oferta`, `/checkout`, `/form`, `/trabalhe-conosco`, `/inscricao-edital`, `/cadastro-docente` e `/p/calendario/*`, consulte `style.css` até sua conversão definitiva para o padrão Editorial em [`design_system.md`](./design_system.md).)*
 
 ---
 
@@ -870,6 +470,7 @@ import type { Area } from "~/types/aca";
 
 | Data | Descrição |
 |---|---|
+| 2026-12-07 | Atualizado Mapa de Rotas (Seção 3), Estrutura de Diretórios e Seções 7–8 para apontar para o **Design System Editorial** (`base-02`/`wide-02`/`EdAuthShell` + `design_system.md`), listando as 21 rotas migradas e as 10 públicas pendentes |
 | 2026-08-21 | Criado `documentacao/arquitetura/permissoes.md` (permissões por entidade × papel, catálogo de recursos, fluxo de sessão) e feito o plano de multientidade para a Fase A |
 | 2026-07-24 | Criado `documentacao/arquitetura/design_system.md` como referência canônica do Design System premium (cards, accent bars, pills, filtros, modais, hierarquia de aninhamento) |
 | 2026-07-23 | Consolidação dos documentos: `UX_DESIGN.md`, `contrato-visual.md`, `rotas.md`, `tipos.md` em documento único de arquitetura front-end |

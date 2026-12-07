@@ -1,816 +1,279 @@
-# Design System — EduClick UI Premium
+# Design System — EduClick Editorial (`base-02`)
 
-> **Referência canônica do contrato visual do projeto.**  
-> Aplica-se a **todos** os componentes e páginas — admin e públicas.  
-> Veja também: `documentacao/arquitetura/front_end.md` (seção 7 — legado, mantido para tokens de cores e UX de campos), `.agents/skills/padrao-design-ui/SKILL.md` (skill de implementação rápida) e `documentacao/arquitetura/plano-tema-claro-escuro.md` (checklist e status de conversão dual-theme).
+> **Referência arquitetural canônica da interface do EduClick.**  
+> Aplica-se a **todas as novas páginas**, migrações e componentes internos/públicos do sistema.  
+> Guias complementares: [`.agents/skills/padrao-design-ui/SKILL.md`](../../.agents/skills/padrao-design-ui/SKILL.md) (guia rápido para agentes) · [`front_end.md`](./front_end.md) (pipeline, BFF, composables e mapa de rotas) · [`plano-tema-claro-escuro.md`](../planos/realizados/plano-tema-claro-escuro.md) (registro histórico da fase legada concluída).
 
-> **⚠️ Dual-theme:** O projeto suporta tema escuro (padrão histórico) e tema claro (`data-theme="light"`). **Nunca usar cores hardcoded** (`rgba(255,255,255,*)`, `text-white`, `bg-[#hex]`) — usar sempre os tokens de `var(--color-*)` e `var(--field-*)`. Ver seção 16.
+> **⚠️ Migração gradual:** As **15 páginas internas**, a **landing institucional EduClick (`/`)**, as **4 telas de autenticação (`/auth/*`)** e `/mensagem` já operam no **Design System Editorial** (`.ed-shell` em [`front_end/app/assets/css/editorial.css`](../../front_end/app/assets/css/editorial.css)). Páginas públicas ainda não migradas (checkout/oferta, editais, formulário público e calendários públicos) preservam estilos antigos isoladamente e deverão adotar este padrão ao serem convertidas. A landing específica da **ENSI** (`components/landing/ensi/`) permanece inalterada por decisão de produto até ajustes dedicados.
 
 ---
 
 ## Sumário
 
-- [1. Princípios](#1-princípios)
-- [2. Paleta e Tokens](#2-paleta-e-tokens)
-- [3. Tipografia e Labels](#3-tipografia-e-labels)
-- [4. Cards de Lista (padrão premium)](#4-cards-de-lista-padrão-premium)
-- [5. Hierarquia Visual — Accent Bars](#5-hierarquia-visual--accent-bars)
-- [6. Badges e Pills de Status](#6-badges-e-pills-de-status)
-- [7. Filtros e Filter Bar](#7-filtros-e-filter-bar)
-- [8. Tabs de Navegação](#8-tabs-de-navegação)
-- [9. Ações em Hover](#9-ações-em-hover)
-- [10. Modais](#10-modais)
-- [11. Empty States](#11-empty-states)
-- [12. Botões](#12-botões)
-- [13. Paginação](#13-paginação)
-- [14. Comportamentos de Animação](#14-comportamentos-de-animação)
-- [15. Páginas de Referência](#15-páginas-de-referência)
-- [16. Tema Claro — Regras e Padrões](#16-tema-claro--regras-e-padrões)
+- [1. Princípios Editoriais](#1-princípios-editoriais)
+- [2. Layouts Padrão e Regra de Ouro (Miolo vs. Sidebar)](#2-layouts-padrão-e-regra-de-ouro-miolo-vs-sidebar)
+  - [2.1 `base-02` vs. `wide-02`](#21-base-02-vs-wide-02)
+  - [2.2 Papel do Miolo (`#default`) vs. Papel da Sidebar (`#sidebar`)](#22-papel-do-miolo-default-vs-papel-da-sidebar-sidebar)
+  - [2.3 Sidebar Sem Moldura Externa](#23-sidebar-sem-moldura-externa)
+  - [2.4 Guardrails Responsivos e Rolagem Interna](#24-guardrails-responsivos-e-rolagem-interna)
+- [3. Paleta de Cores, Temas e Multi-Tenancy (`--ed-*`)](#3-paleta-de-cores-temas-e-multi-tenancy---ed-)
+- [4. Tipografia e Geometria](#4-tipografia-e-geometria)
+- [5. Inputs, Formulários e Autofill (`.ed-input`)](#5-inputs-formulários-e-autofill-ed-input)
+- [6. Botões, Cards, Filtros e Estados](#6-botões-cards-filtros-e-estados)
+- [7. Primitivos Globais (`Ed*`), Menu e Fluxos Externos](#7-primitivos-globais-ed-menu-e-fluxos-externos)
+- [8. Inventário Atualizado das Páginas](#8-inventário-atualizado-das-páginas)
+- [9. Checklist Obrigatório para Novas Páginas](#9-checklist-obrigatório-para-novas-páginas)
+- [10. Histórico de Revisão](#10-histórico-de-revisão)
 
 ---
 
-## 1. Princípios
+## 1. Princípios Editoriais
 
-1. **Cor violeta como único acento** — `#8b5cf6` / `#7c3aed` são os únicos cromáticos de destaque. Outros tons (verde, âmbar, azul) existem apenas para representar estado (status/papel), nunca como identidade decorativa.
-2. **Nunca preto puro** — backgrounds sempre vêm da paleta: `#0a0a0c` (página), `#0f0f17` (superfície), `#13131a` (modal).
-3. **Hierarquia pela opacidade** — quanto mais profundo na pilha visual, mais escuro. Nunca mais claro.
-4. **Ações em hover, não no repouso** — botões de edição, remoção e ação ficam com `opacity: 0` e surgem no hover do card pai. A interface fica limpa por padrão.
-5. **Accent bars comunicam pertencimento** — a cor e posição da accent bar (lateral, topo) indicam o nível hierárquico do elemento.
-6. **`backdrop-filter: blur()` apenas em modais de seleção** — overlay padrão é sólido `rgba(0,0,0,0.82–0.85)`. Blur é admitido em modais de busca/seleção (ex: `ModalAtribuirDocente`).
-7. **Botões sem emoji nem ícone decorativo** — o rótulo é texto puro ("Salvar", "Editar", "Novo conteúdo"). Nunca "💾 Salvar" / "➕ Novo". Emojis podem aparecer apenas como badge de estado (ex.: 🔒 somente leitura), nunca como ícone de ação.
-
----
-
-## 2. Paleta e Tokens
-
-### Cores de fundo
-
-| Token | Valor | Uso |
-|---|---|---|
-| Background (página) | `#0a0a0c` | Fundo de toda página |
-| Surface (card/container) | `rgba(255,255,255,0.025)` | Cards de lista admin |
-| Surface alt | `#0f0f17` | Headers e containers legados |
-| Modal panel | `#13131a` | Fundo de modais |
-
-### Paleta de acento
-
-| Token | Valor | Uso |
-|---|---|---|
-| Primary | `#8b5cf6` | Tabs ativas, foco, ícones ativos |
-| Primary dark | `#7c3aed` | Hover de botões primários, gradiente |
-| Primary light | `#a78bfa` | Texto violet secundário, carets |
-| Primary softer | `#c4b5fd` | Texto em tabs ativas |
-
-### Paleta de estado
-
-| Estado | Cor | Uso |
-|---|---|---|
-| Sucesso / Titular | `#34d399` (emerald) | Status ativo, papel titular, confirmação |
-| Atenção / Substituto | `#fbbf24` (amber) | Avisos, papel substituto, pendente |
-| Informação / Auxiliar | `#38bdf8` (sky) | Papel auxiliar, informação neutra |
-| Erro / Cancelado | `#f87171` (red) | Erro, cancelado, remoção |
-| Inativo | `rgba(255,255,255,0.25)` | Status inativo, desabilitado |
-
-### Tokens de campo (global, já no `style.css`)
-
-```css
---field-bg:            rgba(255,255,255,0.04);
---field-bg-hover:      rgba(139,92,246,0.08);
---field-border:        rgba(255,255,255,0.07);
---field-border-focus:  rgba(139,92,246,0.45);
---field-text:          rgba(232,230,240,0.9);
---field-placeholder:   rgba(255,255,255,0.22);
---field-shadow-focus:  0 0 0 3px rgba(139,92,246,0.10);
-```
+1. **Dois temas nativos com alto contraste (sem preto puro):**
+   - **Light Editorial (claro):** papel off-white quente (`#FAF9F5`), superfícies puras (`#FFFFFF`), tintas carvão (`#1B1C1A`) e bordas nítidas.
+   - **Dark Azulado EduClick (escuro):** fundo azulado profundo (`#13131a`), cards `#181822`, campos rebaixados `#0e0e14`, texto `#E8E6F0` e divisórias `#2c2c40` / `#464666`. Nunca usar `#000000` nem `bg-[#0a0a0c]` legado em novas telas.
+2. **Acento cromático dinâmico por entidade (`--ed-brand` → `--ed-secondary`):**
+   - Toda cor de destaque acompanha o branding da instituição (`user_entidades.cor_principal` via `--color-primary`).
+   - **Nunca hardcodar violeta** (`#8b5cf6`, `#7c3aed`, `#a78bfa`) ou branco/escuro fixo (`text-white`, `bg-white/5`, `rgba(255,255,255,*)`). Usar sempre os tokens `--ed-*`.
+3. **Geometria nítida (`2px` / `4px`), sem gradientes decorativos nem blur excessivo:**
+   - Badges, pills de status/contagem, abas (`.ed-tab-btn`) e botões de paginação usam `border-radius: 2px`.
+   - Cards, botões de ação, inputs, modais e containers estruturais usam `border-radius: 4px`.
+   - Evitar `rounded-xl`, `rounded-2xl`, gradientes em botões/barras e sombras difusas pesadas.
+4. **Ações visíveis e texto limpo:**
+   - Botões de edição/exclusão/detalhes em cards usam botões nítidos `.ed-act-btn` sempre visíveis no layout (nunca escondidos com `opacity: 0` apenas no hover).
+   - Botões usam rótulo textual claro (e ícone funcional Phosphor `@nuxt/icon` quando apropriado) — **nunca** emojis decorativos em labels de botão.
+5. **Escopo isolado em `.ed-shell`:**
+   - Todo CSS do Design System Editorial vive em [`front_end/app/assets/css/editorial.css`](../../front_end/app/assets/css/editorial.css) sob `.ed-shell` para conviver com páginas públicas legadas sem vazamento visual.
 
 ---
 
-## 3. Tipografia e Labels
+## 2. Layouts Padrão e Regra de Ouro (Miolo vs. Sidebar)
 
-### Escala em uso nos cards admin
+Toda página interna migrada define `definePageMeta({ layout: false })` e envolve o conteúdo em `<NuxtLayout name="base-02">` ou `<NuxtLayout name="wide-02">`.
 
-| Tamanho | Uso |
-|---|---|
-| `8px / font-black / uppercase / tracking 0.10em` | Micro badges, status pills, dots |
-| `9px / font-black / uppercase / tracking 0.12em` | Labels de campo, contadores, paginação |
-| `10px / font-700–800 / uppercase` | Metadata, emails, meta badges |
-| `11–12px / font-800–900` | Botões, corpo menor, seletor de papel |
-| `13px / font-900` | Nome principal no card (`.person-name`, `.comp-nome`) |
+### 2.1 `base-02` vs. `wide-02`
 
-### Regra de label de campo
+| Layout | Quando usar | Slots disponíveis | Exemplos reais |
+|---|---|---|---|
+| **`base-02.vue`** | Telas com workspace principal + painel lateral de indicadores, resumo ou exportação | `#header-tabs`, `#default` (miolo), `#sidebar` (painel lateral) | `/matriculas`, `/processos`, `/academico_oferta`, `/academico_calendario`, `/calendario-salas`, `/atribuicao`, `/docentes`, `/programacao_atividades`, `/produtos`, `/configuracoes/pagamento`, `/meus-cursos`, `/meus-processos`, `/minhas_atividades`, `/portal-docente/entregas` |
+| **`wide-02.vue`** | Telas *full-width* onde toda a área útil pertence a construtores/matrizes sem coluna analítica lateral | `#header-tabs`, `#header-actions`, `#default` | `/formularios` (Banco de Perguntas e Construtor de Formulários) |
 
-```css
-font-size: 9px;
-font-weight: 900;
-text-transform: uppercase;
-letter-spacing: 0.14em;
-color: rgba(255,255,255,0.28–0.35);
-```
+> **Observação:** Em `base-02.vue`, o slot `#sidebar` é opcional (se omitido, `.ed-workspace-grid` deixa de ser aplicado e `#default` ocupa 100% da largura). Ainda assim, quando a tela não tiver painel lateral por decisão de produto, prefira **`wide-02`** para aproveitar também `#header-actions`.
 
----
+### 2.2 Papel do Miolo (`#default`) vs. Papel da Sidebar (`#sidebar`)
 
-## 4. Cards de Lista (padrão premium)
+> **Regra de Ouro (decisão consolidada após revisão arquitetural):** durante as primeiras ondas de migração houve confusão em colocar botões primários de criação dentro da `#sidebar` (onde desapareciam dentro do drawer no mobile). Essa mistura foi desfeita e **nunca** deve ser repetida.
 
-> **Referência canônica:** `MatriculasList.vue`, `ProcessosTabInscritos.vue`, `ProdutosTabLista.vue`, `AtribuicaoPage.vue`
+| Área | Natureza | O que DEVE conter | O que é PROIBIDO conter |
+|---|---|---|---|
+| **Miolo (`#default`)** | **Primeira Natureza** (fluxo operacional central) | Tudo em torno do qual a página orbita: botões de criação/ação primária (`+ Nova Área`, `+ Nova Sala`, `+ Novo Horário`, `+ Novo Feriado`, `+ Novo Evento`, `+ Novo Edital`, `+ Cadastrar Docente`, `+ Novo Produto`), barra de busca, filtros estruturados (`EdDropdown`), sub-abas de contexto, listagens/grids/calendários/árvores, modais e `<EdPagination>` ancorada no rodapé. Visível integralmente no desktop **e** no mobile. | Esconder controles centrais fora do fluxo principal. |
+| **Sidebar (`#sidebar`)** | **Segunda Natureza** (analítica, síntese e utilitários) | Painel de contexto + botão de exportação/relatório PDF (`editorialPdf.ts`), KPIs grandes (`.ed-kpi-number`), grids compactos de contagem (`.ed-mini-3grid`), gráficos `<EdBarChart>`, próximos marcos/prazos, resumo de pedidos/entregas, instruções curtas de funcionamento e filtros auxiliares de leitura específicos do painel (quando aplicável ao leitor LMS/Entregas). | Botões primários de criação/cadastro (`+ Novo...`), filtros obrigatórios que impeçam operar a lista no mobile sem abrir o drawer, ou duplicações com `lg:hidden`. |
 
-### Estrutura base
+### 2.3 Sidebar Sem Moldura Externa
+
+- No desktop (`min-width: 1024px`), `base-02.vue` organiza o conteúdo em `.ed-workspace-grid` (`grid-template-columns: minmax(0, 1fr) minmax(300px, 380px)` com `gap: 32px` em `sm+`).
+- A coluna `<aside>` do slot `#sidebar` **não possui moldura externa** — isto é, **sem `border` envolvente, sem `background` próprio de coluna e sem `padding` externo que a isole em uma "caixa lateral"** (como acontecia no legado `base.vue`).
+- Os blocos internos da sidebar (`.ed-aside-box` — fundo `var(--ed-card-bg)`, borda `1px solid var(--ed-aside-border)`, `border-radius: 4px`) repousam diretamente sobre o mesmo canvas `--ed-surface` do miolo, fazendo com que a sidebar pareça parte contínua da mesma composição moderna.
 
 ```html
-<div class="person-card">
-  <div class="person-accent-bar" />       <!-- lateral, opacity 0→1 no hover -->
-  <div class="person-card-inner">
-    <!-- header: avatar + identidade + ações hover -->
-    <!-- meta: badges de contexto -->
-    <!-- divisor: 1px rgba(255,255,255,0.04) -->
-    <!-- footer: status pill + data -->
+<!-- Padrão correto em base-02.vue -->
+<main class="flex-1 min-h-0 w-full px-4 sm:px-8 py-4 sm:py-8 flex flex-col">
+  <div class="ed-workspace-grid flex-1 min-h-0 gap-4 sm:gap-8">
+    <!-- Miolo (Primeira Natureza): filtros + lista rolável + EdPagination no bottom -->
+    <div class="flex flex-col gap-4 sm:gap-6 min-w-0 min-h-0 lg:h-full">
+      <slot />
+    </div>
+
+    <!-- Sidebar Sem Moldura Externa (Segunda Natureza): blocos .ed-aside-box direto no canvas -->
+    <aside class="hidden lg:flex flex-col gap-6 min-w-0 min-h-0 lg:h-full lg:overflow-y-auto ed-scrollbar">
+      <slot name="sidebar" />
+    </aside>
   </div>
-</div>
+</main>
 ```
 
-### CSS base obrigatório
+### 2.4 Guardrails Responsivos e Rolagem Interna
 
-```css
-.person-card {
-  position: relative;
-  background: rgba(255,255,255,0.025);
-  border: 1px solid rgba(255,255,255,0.06);
-  border-radius: 14px;
-  overflow: hidden;
-  cursor: pointer;
-  transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
-}
-.person-card:hover {
-  border-color: rgba(139,92,246,0.28);
-  transform: translateY(-2px);
-  box-shadow: 0 8px 32px rgba(0,0,0,0.35), 0 0 0 1px rgba(139,92,246,0.10);
-}
-
-/* Accent bar lateral — comunica hierarquia */
-.person-accent-bar {
-  position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
-  background: linear-gradient(180deg, #7c3aed, #a78bfa);
-  opacity: 0; transition: opacity 0.2s ease;
-}
-.person-card:hover .person-accent-bar { opacity: 1; }
-
-.person-card-inner { padding: 16px 16px 14px 20px; display: flex; flex-direction: column; gap: 10px; }
-```
-
-### Avatar
-
-```css
-.person-avatar {
-  width: 40px; height: 40px; border-radius: 10px;
-  background: rgba(139,92,246,0.10);
-  border: 1px solid rgba(139,92,246,0.20);
-  color: #a78bfa; font-size: 15px; font-weight: 900;
-  display: flex; align-items: center; justify-content: center;
-  overflow: hidden;
-}
-```
-
-### Layout de grid
-
-- **Cards de matrícula e processo:** `flex flex-col gap-3` (coluna única — maior largura)
-- **Cards de programa/componente/área/pergunta:** `grid grid-cols-1 md:grid-cols-2 gap-3` (2 colunas)
-- **Nunca mais de 2 colunas** em listagens de entidades admin
+1. **Desktop (`lg+`):**
+   - Shell travado na viewport em `lg:h-screen lg:overflow-hidden`.
+   - Os controles de filtro/ação no topo do miolo ficam fixos (`shrink-0`), apenas a área de lista/conteúdo rola internamente (`flex-1 min-h-0 lg:overflow-y-auto ed-scrollbar`), e `<EdPagination>` permanece ancorada no fundo (`shrink-0 mt-auto`) logo acima do footer.
+   - `#header-tabs` renderiza na barra superior direita da marca com divisor vertical esquerdo (`.ed-header-tabs-wrap`).
+2. **Mobile (`< lg`):**
+   - Shell volta para `min-h-screen` fluido (rolagem natural da página no mobile).
+   - Header simplificado: apenas logo/avatar (`E`) + `EDUCLICK` à esquerda e botões de **Tema**, **Indicadores** (`ph:chart-bar-bold`, quando houver `#sidebar`) e **Menu** à direita.
+   - `#header-tabs` sai automaticamente do header superior e aparece no topo do miolo em largura total.
+   - `#sidebar` recolhe para o drawer lateral direito (`.ed-mobile-drawer`, fecha com `Esc` e backdrop), acessível tanto pelo ícone de gráfico no header quanto pela aba flutuante fixa na borda direita (`.ed-kpi-edge-handle`, rótulo vertical `KPI`).
+   - **Filtros recolhíveis em `< md`:** em listas filtráveis (como `MatriculasList.vue`), a primeira linha exibe **Busca + botão `FILTROS`** (com badge numérico dos filtros ativos) e expande os `<EdDropdown>` logo abaixo ao tocar.
 
 ---
 
-## 5. Hierarquia Visual — Accent Bars
+## 3. Paleta de Cores, Temas e Multi-Tenancy (`--ed-*`)
 
-O sistema usa **cor + posição** das accent bars para comunicar nível hierárquico:
+Fonte única: [`front_end/app/assets/css/editorial.css`](../../front_end/app/assets/css/editorial.css). O tema é controlado pelo atributo `:data-ed-theme="store.isDark ? 'dark' : 'light'"` aplicado na raiz `.ed-shell`.
 
-| Nível | Elemento | Posição | Cor do gradiente |
+| Papel | Light (`data-ed-theme="light"`) | Dark Azulado (`data-ed-theme="dark"`) | Token CSS |
 |---|---|---|---|
-| **L1 — Programa** | Card de programa em `/produtos` | Lateral esquerda | `#7c3aed → #a78bfa` (violet) |
-| **L2 — Produto** | Card de produto dentro do programa | Lateral esquerda | `#6366f1 → #818cf8` (indigo) |
-| **L3 — Oferta** | Card de oferta dentro do produto | Lateral esquerda | `#2563eb → #60a5fa` (blue) |
-| **Ciclo (acadêmico)** | Card de ciclo em `/atribuicao` | Topo (horizontal) | `#7c3aed → #a78bfa → transparent` |
-| **Componente (acadêmico)** | Row de componente dentro do ciclo | Lateral esquerda | `#6366f1 → #818cf8` (indigo) |
-| **Card selecionado (modal)** | Card de docente/candidato selecionado | Lateral esquerda | `#7c3aed → #a78bfa` (violet) |
+| Fundo da página (canvas) | `#FAF9F5` | `#13131a` | `--ed-surface` |
+| Fundo rebaixado / campos (`input`) | `#FFFFFF` | `#0e0e14` | `--ed-surface-lowest` |
+| Superfície baixa / sub-blocos | `#F5F4F0` | `#181822` | `--ed-surface-low` |
+| Superfície container / hover | `#EFEEEA` | `#1f1f2d` | `--ed-surface-container` |
+| Superfície alta | `#E9E8E4` | `#28283a` | `--ed-surface-high` |
+| Cards / Header | `#FFFFFF` | `#181822` | `--ed-card-bg` / `--ed-header-bg` |
+| Texto principal | `#1B1C1A` | `#E8E6F0` | `--ed-on-surface` |
+| Texto secundário / subtítulos | `#444748` | `#A8A6BC` | `--ed-on-surface-variant` |
+| Placeholder / texto mudo | `#747878` | `#74728a` | `--ed-outline` |
+| Borda sutil / divisória | `#C4C7C7` | `#2c2c40` | `--ed-outline-variant` |
+| Borda forte / cards sidebar / header light | `#1B1C1A` | `#464666` (`--ed-aside-border: #2c2c40`) | `--ed-border-strong` / `--ed-aside-border` |
+| Ação primária (botão / tab ativa) | `#1B1C1A` / `#FFFFFF` | `#E8E6F0` / `#13131a` | `--ed-primary` / `--ed-on-primary` |
+| Acento cromático da entidade | `var(--color-primary, #4E45D5)` | `color-mix(in srgb, var(--ed-brand) 72%, #fff)` | `--ed-brand` → `--ed-secondary` |
+| Container do acento | `color-mix(--ed-brand 14%, #fff)` | `color-mix(--ed-brand 26%, #181822)` | `--ed-secondary-container` |
+| Sucesso | `#14532D` / `#DCFCE7` | `#86EFAC` / `#133929` | `--ed-success` / `--ed-success-container` |
+| Atenção / Pendente | `#78350F` / `#FEF3C7` | `#FDE68A` / `#3D2712` | `--ed-warning` / `--ed-warning-container` |
+| Erro / Destrutivo | `#BA1A1A` / `#FFDAD6` | `#FCA5A5` / `#45161B` | `--ed-error` / `--ed-error-container` (`--ed-error-solid`) |
+| Overlay de modais/drawers | `rgba(27, 28, 26, 0.45)` | `rgba(8, 8, 14, 0.72)` | `--ed-overlay` |
 
-> **Regra:** A accent bar lateral indica "eu pertenço a algo acima". A accent bar de topo indica "eu sou um agrupador".
-
-### Exemplo de implementação em 3 níveis (`ProdutosTabLista.vue`)
-
-```css
-/* L1 — Programa */
-.programa-bar { background: linear-gradient(180deg, #7c3aed, #a78bfa); }
-
-/* L2 — Produto (aparece ao expandir programa) */
-.produto-bar  { background: linear-gradient(180deg, #6366f1, #818cf8); }
-
-/* L3 — Oferta (aparece ao expandir produto) */
-.oferta-bar   { background: linear-gradient(180deg, #2563eb, #60a5fa); }
-```
+### Regras de Tema, Multi-Tenancy e Modais
+- **Precedência de tema:** `localStorage.theme` (escolha manual no toggle) **>** `user_entidades.tema` (padrão da entidade) **>** `'dark'` (fallback).
+- **Fluxo público/auth vs. autenticado:** telas públicas/auth usam `useTemaEntidade().aplicarTemaDaEntidadePublica()` (`/api/entidade/dominio`); layouts autenticados usam `store.initTheme()` + `store.initSession()` (`useAppStore`). Em dev local, `EDUCLICK_FALLBACK_ENTIDADE_ID` seleciona a entidade padrão.
+- **Herança obrigatória de tokens em modais e portais:** mantenha `<EdModal>` e modais customizados **dentro** de `<NuxtLayout>` para herdar `.ed-shell` e `--ed-*`. Quando um tooltip/popover precisar usar `position: fixed` ou `<Teleport to="body">`, aplique `class="ed-shell"` e `:data-ed-theme="store.isDark ? 'dark' : 'light'"` diretamente no elemento teleportado (exemplo: `CalendarioGrid.vue`).
+- **`color-scheme` isolado:** `editorial.css` força `color-scheme: light !important` / `dark !important` em `input, select, textarea` dentro de `.ed-shell` para evitar que o `color-scheme: dark` global de `style.css` quebre datepickers e campos no modo claro.
 
 ---
 
-## 6. Badges e Pills de Status
+## 4. Tipografia e Geometria
 
-### Estrutura da pill de status
+Fontes carregadas pelos shells editoriais (`base-02.vue`, `wide-02.vue`, `EdAuthShell.vue`, `FullPageMenu.vue`, `pages/index.vue`): **Raleway** (700/800), **Geist** (400/500/600/700) e **Geist Mono** (400/500/600).
 
-```html
-<div class="person-status status--ativa">
-  <div class="status-dot" style="background: #34d399" />
-  Ativa
-</div>
-```
+| Token / Classe | Família | Uso obrigatório |
+|---|---|---|
+| `--ed-font-display` / `.ed-font-headline` | `Raleway` | Títulos de página/seção, marca, avatar textual, números grandes de KPI (`36px/42px`, `font-weight: 700`) |
+| `--ed-font-body` | `Geist` | Corpo de texto, subtítulos, títulos de card, botões e texto dentro de inputs (`14px / 20px`) |
+| `--ed-font-mono` / `.ed-label-md` (`12px`) / `.ed-label-sm` (`11px`) | `Geist Mono` | Eyebrows (`01 / AUTENTICAÇÃO`), labels de campo em caixa alta, badges, tabs, dropdowns, contadores, atalhos `<kbd>`, paginação e rodapé |
+| `tabular-nums` (Tailwind) | — | **Obrigatório** em toda contagem, nota, carga horária, preço, data, horário e numeração de página |
 
-```css
-.person-status {
-  display: inline-flex; align-items: center; gap: 5px;
-  font-size: 8px; font-weight: 900; text-transform: uppercase;
-  letter-spacing: 0.10em; padding: 4px 9px; border-radius: 20px;
-  border: 1px solid transparent;
-}
-.status-dot { width: 5px; height: 5px; border-radius: 50%; flex-shrink: 0; }
+---
 
-/* Variantes */
-.status--ativa     { background: rgba(52,211,153,0.08);  border-color: rgba(52,211,153,0.18);  color: #34d399; }
-.status--inativa   { background: rgba(255,255,255,0.04); border-color: rgba(255,255,255,0.08); color: rgba(255,255,255,0.3); }
-.status--cancelada { background: rgba(239,68,68,0.08);   border-color: rgba(239,68,68,0.18);   color: #f87171; }
-.status--pendente  { background: rgba(251,191,36,0.08);  border-color: rgba(251,191,36,0.18);  color: #fbbf24; }
-```
+## 5. Inputs, Formulários e Autofill (`.ed-input`)
 
-### Meta-badges (área, turma, semestre, contagem)
+Todos os campos de entrada dentro de `.ed-shell` são padronizados globalmente em [`editorial.css`](../../front_end/app/assets/css/editorial.css) para garantir **moldura sutil visível** (tanto quando o campo está vazio quanto preenchido), **espaçamento interno confortável** e **neutralização do preenchimento nativo do navegador**:
 
-> **⚠️ Dual-theme:** Usar `var(--color-*)` — nunca `rgba(255,255,255,*)` ou `#c4b5fd` fixo.
+- **Classe base (`.ed-input` via `:where(.ed-shell) .ed-input`):**
+  - `display: block; width: 100%; box-sizing: border-box;` (garante 100% de largura inclusive quando o `<input>` está dentro de um `<div class="relative">` para botão de olho em senhas).
+  - `padding: 11px 14px;` (altura total `44px` alinhada ao botão `.ed-btn-primary`, evitando texto colado às bordas).
+  - `border-radius: 4px;`
+  - Moldura `1px solid`: `color-mix(in srgb, var(--ed-border-strong) 65%, var(--ed-outline-variant))` (fallback `var(--ed-border-strong)`), separando o campo `--ed-surface-lowest` do card `--ed-card-bg` nos modos Claro e Escuro.
+  - Estados: `:hover` escurece/clareia a borda para `--ed-border-strong`; `:focus` / `:focus-visible` aplica borda `--ed-secondary` + halo discreto de `2px`; `:disabled` reduz opacidade e usa `--ed-surface-low`.
+- **Variantes globais:**
+  - `.ed-input--with-icon`: adiciona `padding-right: 42px` para botões internos à direita (ex.: mostrar/ocultar senha em `/auth/*`).
+  - `.ed-textarea`: `min-height: 96px; resize: vertical; line-height: 1.5;`.
+- **Neutralização de Autofill (`.ed-shell :is(input, textarea, select):-webkit-autofill` e `.ed-shell .ed-input:-webkit-autofill`):**
+  - Anula o fundo amarelo/oliva nativo via `box-shadow: 0 0 0 1000px var(--ed-surface-lowest) inset !important;`, fixa `-webkit-text-fill-color: var(--ed-on-surface) !important;`, `caret-color: var(--ed-on-surface)` e **preserva a moldura `1px`** (e destaque `--ed-secondary` no `:focus`) mesmo após autofill automático.
+- **Baixa especificidade intencional:** O uso de `:where(.ed-shell) .ed-input` mantém especificidade `(0,1,0)`, permitindo que componentes com `<style scoped>` (ex.: `.ed-menu-search` em `FullPageMenu.vue`, `.ed-input--search` em buscas com ícone à esquerda, `.ed-code-input` em `login.vue` ou `!w-20` em campos numéricos) ajustem dimensões pontuais sem perder moldura, tema nem proteção de autofill.
+- **Dropdowns:** Usar **`<EdDropdown>`** em todo filtro/seleção de interface (evitar `<select>` nativo no Design System Editorial).
 
-```css
-/* Badge neutro (contagem de itens, semestre, turma) */
-.meta-badge {
-  font-size: 8px; font-weight: 900; text-transform: uppercase;
-  letter-spacing: 0.08em; padding: 3px 8px; border-radius: 6px;
-  background: var(--color-secondary-surface);
-  border: 1px solid var(--color-divider);
-  color: var(--color-secondary);
-  display: inline-flex; align-items: center; gap: 4px;
-}
-/* Badge de contexto violet (área, categoria) */
-.meta-badge--violet {
-  background: rgba(139,92,246,0.08);
-  border-color: rgba(139,92,246,0.2);
-  color: var(--color-primary);   /* ← nunca #c4b5fd fixo */
-}
-/* Badge âmbar (atenção, pendente) */
-.meta-badge--amber {
-  background: rgba(245,158,11,0.08);
-  border-color: rgba(245,158,11,0.2);
-  color: #fbbf24;  /* semântico — mantém nos dois temas */
-}
-```
+---
 
-**Regra de cor para badges:**
-| Tipo | `color` | `background` | `border` |
+## 6. Botões, Cards, Filtros e Estados
+
+- **Botões globais (`editorial.css`):**
+  - `.ed-btn-primary`: sólido (`--ed-primary` / `--ed-on-primary`); no `:hover` assume o acento da entidade (`--ed-secondary` / `--ed-on-secondary`). `border-radius: 4px`.
+  - `.ed-btn-secondary`: fundo `--ed-surface-lowest`, borda `--ed-border-strong`, texto `--ed-on-surface`.
+  - `.ed-btn-danger`: ação destrutiva sólida `--ed-error-solid` com texto branco.
+  - `.ed-icon-btn`: quadrado `36×36px`, `border-radius: 4px`, borda `--ed-outline-variant`.
+- **Filtros estruturados (`.ed-filter-box`):** caixa branca (`#FFFFFF`) no claro / `#181822` no escuro, borda `1px solid var(--ed-outline-variant)` (ou `--ed-border-strong`), `border-radius: 4px`, dividindo campos internamente com divisórias sutis (`1px`) em grid responsivo.
+- **Cards de lista (`.ed-card`):** `background-color: var(--ed-card-bg); border: 1px solid var(--ed-outline-variant); border-radius: 4px;`. Hover discreto em `border-color: var(--ed-on-surface);` (sem salto agressivo de sombra nem barra violeta escondida).
+- **Empty states, skeletons e carregamento:** `.ed-skeleton` (pulso suave com `border-radius: 2px`), `.ed-spinner` (`24px`, borda `--ed-outline-variant`, topo `--ed-secondary`) e box com borda tracejada (`1px dashed var(--ed-outline-variant)`).
+
+---
+
+## 7. Primitivos Globais (`Ed*`), Menu e Fluxos Externos
+
+Todos os componentes em [`front_end/app/components/global/`](../../front_end/app/components/global/) são auto-importados pelo Nuxt sem prefixo:
+
+| Componente / Utilitário | Função e contrato principal |
+|---|---|
+| **`<EdDropdown>`** | Dropdown customizado (`modelValue`, `options: { value, label }[]`, `placeholder?`, `ariaLabel?`, `variant?: "inline" \| "outlined"`, `disabled?`). Fecha com `Esc` e clique fora. |
+| **`<EdTabs>`** | Abas segmentadas (`modelValue`, `options: { key, label }[]`, `ariaLabel?`, `compact?` para sub-abas em modais/cards). |
+| **`<EdModal>`** | Casca padrão de modal (`modelValue`, `title`, `eyebrow?`, `eyebrowTone?: "secondary" \| "error" \| "muted"`, `subtitle?`, `size?: "sm" \| "md" \| "lg"`, slots `#eyebrow-extra`, `#default`, `#footer`). Fecha no `Esc` e no backdrop. |
+| **`<EdPagination>`** | Paginação ancorada ao fundo da área principal (`pagina`, `totalPaginas`, `ariaLabel?`, `@change`). Responsiva (`‹ ANT` / `PRÓX ›` no mobile). |
+| **`<EdStatusPill>`** | Pill de status com `2px` radius e dot opcional (`label`, `variant?: "success" \| "warning" \| "danger" \| "neutral"`, `dot?`). |
+| **`<EdBarChart>`** | Gráfico horizontal para sidebars (`title`, `subtitle?`, `items: EdBarChartItem[]`, `maxValue?`, `emptyText?`). |
+| **`<FullPageMenu>`** | Menu principal fullscreen (`isOpen?`, `isStatic?`). Masthead alinhado em `px-4 sm:px-8` com a identidade `EduClick` + entidade/papel alinhados à esquerda no desktop; busca (`/` para focar, `ESC` para fechar). **Grid assimétrico de 4 ilhas:** `01 / Acadêmico` no topo ocupando **3 colunas no desktop** (`lg:grid-cols-3`, 1 coluna no mobile) com **cabeçalho e fundo do bloco (`--ed-menu-well`) ~20% mais escuros** que os itens; abaixo, **3 colunas alinhadas pixel a pixel às calhas internas de Acadêmico**: `02 / Comercial`, `03 / Portal do Aluno` e `04 / Portal Docente` (1 coluna cada, cabeçalho levemente escurecido). |
+| **`<EdAuthShell>`** | Shell das rotas de autenticação e status (`eyebrow?`, `entityName?`, `backTo?`, `backLabel?`). Grid sutil de fundo + topbar minimalista (voltar, logo adaptada Light/Dark via invert no claro, badge da entidade, toggle de tema) + card centralizado `.ed-auth-card` com barra de acento superior `--ed-secondary` (`3px`). |
+| **`LandingInstitucional/*`** | Landing institucional da EduClick em `pages/index.vue` (`LandingHeader`, `LandingHero`, `LandingDor`, `LandingCore`, `LandingFuncionalidades`, `LandingDiferencial`, `LandingFormulario`, `LandingFooter`). |
+| **`utils/editorialPdf.ts`** | `printEditorialReport` / `buildEditorialReportHtml` — exportação de relatórios PDF via `<iframe>` oculto com `@media print`, acento da entidade, KPIs, barras e tabelas. |
+
+---
+
+## 8. Inventário Atualizado das Páginas
+
+### ✅ Páginas Migradas para o Design System Editorial (21 rotas)
+
+#### Áreas Internas (`base-02` e `wide-02`) — 15 rotas concluídas
+
+| Rota | Orquestrador | Layout | Componentes Principais / Sidebar |
 |---|---|---|---|
-| Neutro (count/semestre) | `var(--color-secondary)` | `var(--color-secondary-surface)` | `var(--color-divider)` |
-| Contexto/categoria | `var(--color-primary)` | `rgba(139,92,246,0.08)` | `rgba(139,92,246,0.2)` |
-| Gratuito/sucesso | `#34d399` | `rgba(16,185,129,0.08)` | `rgba(16,185,129,0.2)` |
-| Pago/atenção | `#fbbf24` | `rgba(245,158,11,0.08)` | `rgba(245,158,11,0.2)` |
-| Seleção/especial | `var(--color-primary)` | `rgba(139,92,246,0.08)` | `rgba(139,92,246,0.2)` |
-| Matrícula direta/info | `#38bdf8` | `rgba(56,189,248,0.08)` | `rgba(56,189,248,0.2)` |
+| `/academico_oferta` | `pages/academico_oferta/index.vue` | `base-02` | Abas `OfertaTab*`, modais `ModalArea/Componente/Modulo/Curso/Ciclo/Programa`, sidebar `OfertaDashboardSidebar` |
+| `/formularios` | `pages/formularios/index.vue` | `wide-02` | `FormulariosTabPerguntas`, `FormulariosTabConfiguracoes`, `#header-actions` (+ Nova Pergunta / + Novo Formulário) |
+| `/processos` | `pages/processos/index.vue` | `base-02` | `ProcessosTabInscritos`, modais `ProcessosModalDetalhes/Avaliar`, `ProcessosDashboardSidebar` |
+| `/matriculas` | `pages/matriculas/index.vue` | `base-02` | **`MatriculasList` (referência canônica)**, `MatriculasModalDetalhes/Inativar`, `MatriculasDashboardSidebar` |
+| `/docentes` | `pages/docentes/index.vue` | `base-02` | `DocentesTabDocentes/Curriculos/Editais/Selecao`, modais de docente/edital/vínculos/avaliação, `DocentesDashboardSidebar` |
+| `/academico_calendario` | `pages/academico_calendario/index.vue` | `base-02` | `CalendarioTabFeriados/Eventos/Calendario`, modais `ModalFeriado/Evento/Aula`, `CalendarioDashboardSidebar` |
+| `/calendario-salas` | `pages/calendario-salas/index.vue` | `base-02` | `CalendarioGrid`, `CalendarioSalasTabSalas/Horarios`, `ModalReservaSala`, `SalasDashboardSidebar` |
+| `/atribuicao` | `pages/atribuicao/index.vue` | `base-02` | `AtribuicaoPage`, `AtribuicaoCicloCard`, `ModalAtribuirDocente`, `AtribuicaoDashboardSidebar` |
+| `/programacao_atividades` | `pages/programacao_atividades/index.vue` | `base-02` | `ProgAtividadesTabRepositorio/Distribuicao/Curriculo`, `ModalProgAtividades*`, `ProgAtividadesDashboardSidebar` |
+| `/produtos` | `pages/produtos/index.vue` | `base-02` | `ProdutosTabLista` (Programa → Produto → Oferta), `ModalProduto`, `ModalOferta`, `ProdutosDashboardSidebar` |
+| `/configuracoes/pagamento` | `pages/configuracoes/pagamento.vue` | `base-02` | `ConfigGatewayStatus`, `PagamentoDashboardSidebar` |
+| `/meus-processos` | `pages/meus-processos/index.vue` | `base-02` | Listagem de inscrições do aluno, modal de detalhes, `MeusProcessosDashboardSidebar` |
+| `/meus-cursos` | `pages/meus-cursos/index.vue` | `base-02` | Grid de cursos adquiridos, `MeusCursosDashboardSidebar` |
+| `/minhas_atividades` | `pages/minhas_atividades/index.vue` | `base-02` | `MinhasAtividadesPage`, `ConteudoArvore/Lista/Linha/Material/Atividade/Avaliacao`, `MinhasAtividadesSidebar` |
+| `/portal-docente/entregas` | `pages/portal-docente/entregas.vue` | `base-02` | `DocenteEntregasPage`, `DocenteConteudosLista`, `DocenteEntregasLista`, `DocenteCorrecao`, `DocenteEntregasSidebar` |
+
+#### Páginas Externas / Auth / Status — 6 rotas concluídas
+
+| Rota | Orquestrador | Shell | Observações |
+|---|---|---|---|
+| `/` | `pages/index.vue` | `.ed-shell` / `<FullPageMenu>` | Para EduClick institucional usa `LandingInstitucional/*`; quando autenticado sem `rota_inicial` específica exibe `<FullPageMenu isStatic />`; tenant ENSI mantém `EnsiLanding` |
+| `/auth/login` | `pages/auth/login.vue` | `<EdAuthShell>` | Login + verificação de e-mail por código de 6 dígitos (`.ed-code-input`) + definição inicial de senha |
+| `/auth/cadastro` | `pages/auth/cadastro.vue` | `<EdAuthShell>` | Autocadastro com validação e branding da entidade |
+| `/auth/recuperar_senha` | `pages/auth/recuperar_senha.vue` | `<EdAuthShell>` | Redefinição via link de recuperação |
+| `/auth/trocar_senha` | `pages/auth/trocar_senha.vue` | `<EdAuthShell>` | Alteração de senha com autenticação ativa |
+| `/mensagem` | `pages/mensagem.vue` | `<EdAuthShell>` | Tela de confirmação / mensagens pós-envio e pós-cadastro |
 
 ---
 
-## 7. Filtros e Filter Bar
+### ⏳ Páginas Pendentes de Migração Editorial
 
-```css
-.filter-bar {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
-  margin-bottom: 14px; padding: 10px 14px;
-  background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05);
-  border-radius: 12px; flex-shrink: 0;
-}
-
-.filter-select, .filter-input {
-  font-size: 10px; font-weight: 700; text-transform: uppercase;
-  letter-spacing: 0.06em; padding: 8px 12px; border-radius: 8px;
-  border: 1px solid rgba(255,255,255,0.07);
-  background: rgba(255,255,255,0.04); color: rgba(255,255,255,0.8);
-  outline: none; transition: border-color 0.15s; cursor: pointer;
-}
-.filter-select { /* sempre appearance-none + caret SVG violet */ }
-.filter-select:focus, .filter-input:focus { border-color: rgba(139,92,246,0.35); }
-
-.filter-count {
-  font-size: 9px; font-weight: 900; text-transform: uppercase;
-  letter-spacing: 0.12em; color: rgba(255,255,255,0.25);
-  white-space: nowrap; margin-left: auto;
-}
-```
-
-**Caret customizado obrigatório em selects:**
-```css
-background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%238b5cf6' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
-background-position: right 6px center;
-background-repeat: no-repeat; background-size: 1em;
-appearance: none; padding-right: 28px;
-```
+| Bloco | Rotas / Arquivos | Estado Atual |
+|---|---|---|
+| **Catálogo & Checkout Público** | `/oferta` (`pages/oferta.vue`, `components/oferta/*`), `/checkout/[slug]` (`pages/checkout/[slug].vue`, `CheckoutResumo.vue`), `/checkout/sucesso` (`pages/checkout/sucesso.vue`) | Layout `false` legado dark (`bg-background` / `bg-[#0a0a0c]` / `rounded-xl`) |
+| **Editais & Cadastro Docente Público** | `/trabalhe-conosco` (`pages/trabalhe-conosco.vue`), `/inscricao-edital/[id]` (`pages/inscricao-edital/[id].vue`), `/cadastro-docente/[token]` (`pages/cadastro-docente/[token].vue`) | Layout `false` legado (`bg-[#0a0a0c]` / `rounded-xl`) |
+| **Formulário Público de Inscrição** | `/form/[tipo_proc]/[tipo_cand]/[area_id]/[programa_id]` (`pages/form/.../[programa_id].vue`), `/form/sucesso` (`pages/form/sucesso.vue`) | Layout `false` legado (`bg-[#0a0a0c]`) |
+| **Calendários Públicos Compartilhados** | `/p/calendario/ciclo/[id]`, `/p/calendario/docente/[id]` | Layout `false` legado (`bg-slate-950`) |
+| **Landing Tenant ENSI (reservada)** | `components/landing/ensi/*` (renderizado em `pages/index.vue` para tenant ENSI) | Preservado intencionalmente até ajustes específicos solicitados pelo usuário |
+| **Páginas de Teste Dev (não produto)** | `pages/test.vue`, `pages/teste-layout.vue` (usa `layout: 'base'` legado) | Rotas internas de teste |
 
 ---
 
-## 8. Tabs de Navegação
+## 9. Checklist Obrigatório para Novas Páginas
 
-> **Padrão atual (theme-aware):** use as classes globais `.ds-tabs-nav`, `.ds-tab-btn`, `.ds-tab-btn--active` (definidas em `style.css`). Elas seguem o tema claro/escuro automaticamente. O CSS antigo abaixo com cores escuro fixas **quebra no claro** e deve ser evitado em componentes novos.
+Antes de considerar uma nova página ou migração concluída, o agente/desenvolvedor **deve verificar todos os itens**:
 
-```css
-.ds-tabs-nav {
-  display: flex; gap: 4px;
-  background: var(--color-secondary-surface);
-  border: 1px solid var(--field-border);
-  border-radius: 12px; padding: 4px;
-}
-.ds-tab-btn {
-  padding: 7px 16px; border-radius: 8px;
-  font-size: 10px; font-weight: 800; text-transform: uppercase;
-  letter-spacing: 0.08em; color: var(--color-secondary);
-  border: none; background: none; cursor: pointer; transition: all 0.15s;
-}
-.ds-tab-btn:hover { color: var(--color-text); background: var(--color-secondary-surface-hover); }
-.ds-tab-btn--active { background: var(--color-primary); color: #fff; }
-```
-
-> **⚠️ Aba ativa é sólida (decisão 2026-08-26).** Antes usava `rgba(139,92,246,0.14)` (translúcido violeta fixo). Agora é `background: var(--color-primary); color: #fff` — bloco sólido que acompanha o branding. Fundo translúcido da marca sobre fundo escuro escurece a cor (laranja vira marrom `#3A2D27`), por isso a aba ativa ficou sólida.
-
-<!-- Antigo (não usar em novos): .tabs-nav/.tab-btn com rgba(255,255,255,*) -->
+- [ ] **Layout correto:** `definePageMeta({ layout: false })` + `<NuxtLayout name="base-02">` (quando houver `#sidebar`) ou `wide-02` (quando full-width).
+- [ ] **Separação Miolo vs. Sidebar respeitada:** botões primários de criação (`+ Novo/Nova...`), busca, filtros e paginação estão **no miolo (`#default`)**, visíveis tanto no desktop quanto no mobile — **nunca** dentro de `#sidebar`.
+- [ ] **Sidebar sem moldura externa:** nenhum wrapper externo com borda/fundo ao redor de `#sidebar`; usar blocos `.ed-aside-box` diretos sobre `--ed-surface`, contendo apenas KPIs, gráficos `<EdBarChart>`, exportação PDF e resumos.
+- [ ] **Tokens `--ed-*` nos dois temas:** zero `text-white`, `bg-white/*`, `bg-[#0a0a0c]`, `border-white/*` ou violeta `#8b5cf6`/`#7c3aed` hardcoded. Testado conceitualmente no Claro e no Escuro com acento dinâmico.
+- [ ] **Inputs e Selects Editoriais:** inputs usando `.ed-input` (e `.ed-textarea` / `.ed-input--with-icon`), respeitando moldura `1px` vazia/preenchida e proteção de autofill de `editorial.css`; seleções usando `<EdDropdown>`.
+- [ ] **Geometria e Tipografia:** raios `2px`/`4px` (sem `rounded-xl`/`rounded-2xl`), `Raleway` para headlines/KPIs, `Geist` para corpo, `Geist Mono` uppercase + `tabular-nums` para labels/contadores/datas.
+- [ ] **Modais e Portais com `.ed-shell`:** `<EdModal>` dentro do `<NuxtLayout>`, fechando no `Esc` e backdrop.
+- [ ] **Responsividade completa (`< lg` e `< md`):** `#header-tabs` no topo no mobile, sidebar acessível pelo drawer `.ed-mobile-drawer` (`< KPI` e botão do header) e paginação ancorada no rodapé em `lg+`.
+- [ ] **Verificação técnica:** `NUXT_TELEMETRY_DISABLED=1 npm --prefix front_end run typecheck` e `build` passando com código `0`.
 
 ---
 
-## 9. Ações em Hover
+## 10. Histórico de Revisão
 
-> **Regra:** Botões de ação (editar, excluir, detalhes, atribuir) ficam **invisíveis em repouso** e aparecem no hover do card/row pai.
-
-```css
-/* Grupo de ações */
-.person-actions { display: flex; gap: 5px; opacity: 0; transition: opacity 0.15s ease; }
-.person-card:hover .person-actions { opacity: 1; }
-
-/* Botão de ação individual */
-.act-btn {
-  width: 28px; height: 28px; border-radius: 8px; border: none;
-  display: flex; align-items: center; justify-content: center;
-  cursor: pointer; transition: all 0.15s ease;
-}
-.act-btn--neutral { background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.35); }
-.act-btn--neutral:hover { background: rgba(139,92,246,0.16); color: #c4b5fd; }
-.act-btn--warn { background: rgba(255,255,255,0.04); color: rgba(255,255,255,0.25); }
-.act-btn--warn:hover:not(:disabled) { background: rgba(239,68,68,0.14); color: #f87171; }
-```
-
----
-
-## 10. Modais
-
-> Ver também: `.agents/skills/padrao-design-ui/SKILL.md` (CSS completo de referência)
-
-### Estrutura padrão
-
-```
-modal-overlay (fixed inset-0 z-50, background rgba(0,0,0,0.82–0.85))
-  └── modal-panel (#13131a, border-radius 16–18px, border rgba(139,92,246,0.18–0.20))
-        ├── modal-accent-bar (2–3px gradient violet topo)
-        ├── modal-header (ícone 40×40 + título + close btn)
-        ├── modal-body (overflow-y auto, padding 20–24px)
-        └── modal-footer (border-t, justify-end, gap-3)
-```
-
-### Box-shadow do painel
-
-```css
-box-shadow: 0 24px 80px rgba(0,0,0,0.70), 0 0 0 1px rgba(139,92,246,0.08);
-```
-
-### Botões de modal
-
-```css
-/* Cancelar */
-padding: 9–10px 18–22px; border-radius: 9–10px;
-border: 1px solid rgba(255,255,255,0.08); background: transparent;
-color: rgba(255,255,255,0.35–0.45); font-size: 10–11px; font-weight: 800;
-
-/* Salvar/Confirmar */
-padding: 9–10px 22–28px; border-radius: 9–10px; border: none;
-background: linear-gradient(135deg, #7c3aed, #8b5cf6);
-color: #fff; font-size: 10–11px; font-weight: 800;
-box-shadow: 0 4px 14px rgba(139,92,246,0.35);
-hover: translateY(-1px) + shadow expandida
-disabled: background: rgba(255,255,255,0.06); color: rgba(255,255,255,0.20);
-```
-
----
-
-## 11. Empty States
-
-```css
-.empty-state {
-  display: flex; flex-direction: column; align-items: center;
-  justify-content: center; padding: 56px 24px;
-  background: rgba(255,255,255,0.015); border-radius: 14px;
-  border: 1px dashed rgba(255,255,255,0.07); text-align: center;
-}
-/* Ícone container */
-.empty-icon-wrap {
-  width: 56–64px; height: 56–64px; border-radius: 16px;
-  background: rgba(139,92,246,0.07); border: 1px solid rgba(139,92,246,0.14);
-  color: rgba(139,92,246,0.40);
-  display: flex; align-items: center; justify-content: center;
-  margin-bottom: 12px;
-}
-/* Título */
-font-size: 14px; font-weight: 800; color: rgba(255,255,255,0.30);
-/* Subtítulo */
-font-size: 10px; font-weight: 700; text-transform: uppercase;
-letter-spacing: 0.10em; color: rgba(255,255,255,0.15);
-```
-
----
-
-## 12. Botões
-
-### Regra: sem emoji/ícone decorativo no rótulo
-
-Botões comunicam a ação **apenas pelo texto**. SVG funcional é admitido quando a ação é puramente icônica (ex.: fechar modal, abrir arquivo) — e nunca emoji.
-
-```
-✅ "Salvar" · "Editar" · "Salvar correção" · "Abrir arquivo enviado"
-❌ "💾 Salvar" · "✏️ Editar" · "📎 Abrir arquivo" · "➕ Novo conteúdo"
-```
-
-Emojis ficam restritos a **badges de estado** (🔒 somente leitura, ✓ corrigido), não a ações.
-
-### Botão primário (add / nova ação)
-
-> **⚠️ Sólido, não gradiente.** O gradiente violeta fixo foi removido (decisão 2026-08-26): ele não acompanha o branding e fica ruim em cores como o laranja da ensi. Hoje o padrão é derivar de `var(--color-primary)` e usar cor **sólida**.
-
-```css
-/* repouso */
-background: var(--color-primary);
-border: 1px solid color-mix(in srgb, var(--color-primary) 55%, transparent);
-color: #fff;
-box-shadow: 0 4px 14px rgba(var(--color-primary-rgb), 0.30);
-/* hover */
-background: var(--color-primary-hover);
-box-shadow: 0 6px 20px rgba(var(--color-primary-rgb), 0.45);
-transform: translateY(-1px);
-```
-
-Classes globais que já fazem isso: `.ds-btn-primary` (novo/add) e `.ds-btn-save` (salvar). Botões primários locais equivalentes (`.open-btn`, `.btn-submit`, `.btn-iniciar`, `.btn-finalizar`, `.add-btn`, `.action-btn-primary`, `.pag-num--active`) seguem o mesmo padrão sólido.
-
-### Botão ghost / ação secundária no card
-
-```css
-background: color-mix(in srgb, var(--color-primary) 8%, transparent);
-border: 1px solid color-mix(in srgb, var(--color-primary) 18%, transparent);
-color: var(--color-primary);
-padding: 7px 14px; border-radius: 9px;
-
-hover: background: color-mix(in srgb, var(--color-primary) 18%, transparent);
-       border-color: color-mix(in srgb, var(--color-primary) 35%, transparent);
-```
-
----
-
-## 13. Paginação
-
-> **⚠️ Dual-theme:** Usar `border-divider`, `hover:text-text`, `hover:bg-div-15` — nunca `border-white/5`, `hover:text-white`, `hover:bg-white/5`.
-
-```html
-<!-- Separador superior -->
-<div class="border-t border-divider mt-4 pt-4 flex items-center justify-center gap-1">
-  <!-- Botão anterior / próximo -->
-  <button class="w-8 h-8 rounded-lg text-secondary hover:text-text hover:bg-div-15
-                 transition-all disabled:opacity-20 disabled:cursor-not-allowed">‹</button>
-
-  <!-- Número ativo -->
-  <button class="w-8 h-8 rounded-lg bg-primary text-white">3</button>
-
-  <!-- Número inativo -->
-  <button class="w-8 h-8 rounded-lg text-secondary hover:text-text hover:bg-div-15">4</button>
-
-  <!-- Ellipsis -->
-  <span class="text-secondary/30 text-[10px] px-1">...</span>
-</div>
-```
-
-```css
-/* Referência CSS equivalente (tokens) */
-.pag-btn {
-  width: 32px; height: 32px; border-radius: 8px;
-  font-size: 10px; font-weight: 900;
-  color: var(--color-secondary);
-  background: transparent; border: none;
-  cursor: pointer; transition: all 0.15s;
-}
-.pag-btn:hover:not(:disabled) {
-  background: var(--color-secondary-surface);  /* = bg-div-15 */
-  color: var(--color-text);
-}
-.pag-btn:disabled { opacity: 0.20; cursor: not-allowed; }
-
-.pag-num--active { background: var(--color-primary); color: #fff; }
-
-/* Separador */
-.pag-divider { border-top: 1px solid var(--color-divider); }
-```
-
----
-
-## 14. Comportamentos de Animação
-
-| Situação | Comportamento |
+| Data | Descrição |
 |---|---|
-| Card hover | `translateY(-1px a -2px)` + border violet + shadow |
-| Accent bar | `opacity: 0 → 1` (transition 0.2s ease) |
-| Ações do card | `opacity: 0 → 1` (transition 0.15s ease) |
-| Botão ação hover | `translateY(-1px)` + shadow expandida |
-| Modal entrada | `slideUp`: `translateY(16–20px) scale(0.97–0.98) → 0 scale(1)` — 0.2s |
-| Modal overlay | `fadeIn`: `opacity 0 → 1` — 0.15s |
-| Spinner | `border-top #8b5cf6`, `animate-spin` |
-| Skeleton | `animate-pulse`, `bg-white/5` |
-| Toast | `translateY(1rem) → 0` na entrada, `translateY(0.5rem) → saída` |
-
----
-
-## 15. Páginas de Referência
-
-Estas páginas foram totalmente migradas para o padrão premium e servem como **implementação de referência**:
-
-| Página | Componente | O que ilustra |
-|---|---|---|
-| `/academico_oferta?tab=programas` | `OfertaTabProgramas.vue` | Grid 2 colunas, accent bar lateral, ações em hover |
-| `/academico_oferta?tab=areas` | `OfertaTabAreas.vue` | Grid 2 colunas, badges de contexto |
-| `/academico_oferta?tab=componentes` | `OfertaTabComponentes.vue` | Grid 2 colunas, meta-badge de carga horária |
-| `/academico_oferta?tab=cursos` | `OfertaTabCursos.vue` | Grid 2 colunas, modal com accent bar |
-| `/produtos` | `ProdutosTabLista.vue` | **3 níveis aninhados** — accent bars violet/indigo/blue |
-| `/meus-processos` | `meus-processos/index.vue` | Cards de aluno, status pills, paginação dual-theme ✅ |
-| `/matriculas` | `MatriculasList.vue` | Coluna única, avatar, status pill com dot |
-| `/processos` | `ProcessosTabInscritos.vue` | Coluna única, 3 status pills no footer, meta à direita |
-| `/docentes` | `DocentesTabDocentes.vue` | Coluna única, avatar, valor hora/aula editável, modais em `.ds-modal-*` |
-| `/atribuicao` | `AtribuicaoPage.vue` | Accent bar de topo + lateral, badge de papel com dot |
-| `/atribuicao` (modal) | `ModalAtribuirDocente.vue` | Card selecionado com accent bar + checkbox gradient |
-| `/formularios?tab=perguntas` | `FormulariosTabPerguntas.vue` | Grid 2 colunas, badges de tipo |
-
-> **Referência dual-theme:** `/academico_oferta` — todos os tabs convertidos com badges, contadores e paginação usando tokens. Usar como modelo ao converter novas páginas.
-
----
-
-## 16. Tema Claro — Regras e Padrões
-
-> O tema é ativado por `data-theme="light"` no `<html>` (store `toggleTheme`/`initTheme`).  
-> Toda a lógica de cor está em `[data-theme="light"]` no **final** de `style.css`.
-
-### Tokens principais (claro vs. escuro)
-
-| Token | Escuro | Claro |
-|---|---|---|
-| `--color-background` | `#0a0a0c` | `#e7e9ee` |
-| `--color-text` | `#e8e6e8` | `#1f2430` |
-| `--color-secondary` | `#8c878d` | `#5b6472` |
-| `--color-secondary-surface` | translúcido branco | `#f1f3f6` |
-| `--color-secondary-surface-hover` | — | `#e9ecf1` |
-| `--color-divider` | `rgba(255,255,255,0.08)` | `rgba(31,36,48,0.20)` |
-| `--field-bg` | `rgba(255,255,255,0.04)` | `#f9fafb` |
-| `--field-border` | `rgba(255,255,255,0.07)` | `rgba(31,36,48,0.14)` |
-| `--field-text` | `rgba(232,230,240,0.9)` | `rgba(31,36,48,0.92)` |
-
-### O que NUNCA usar (quebra no claro)
-
-| ❌ Hardcoded | ✅ Token equivalente |
-|---|---|
-| `text-white` / `text-white/*` | `text-text` / `text-secondary/*` |
-| `bg-white/*` / `bg-[#hex escuro]` | `bg-div-15` / `bg-background` |
-| `border-white/*` / `border-white/5` | `border-divider` |
-| `hover:text-white` | `hover:text-text` |
-| `hover:bg-white/5` | `hover:bg-div-15` |
-| `rgba(255,255,255,*)` em `<style scoped>` | `var(--color-*)` / `var(--field-*)` |
-| `color: #c4b5fd` em badges | `color: var(--color-primary)` |
-
-### Contadores e meta-labels
-
-```html
-<!-- ✅ Correto -->
-<span class="text-[10px] font-black text-secondary/50 uppercase tracking-widest">
-  {{ count }} item(s)
-</span>
-
-<!-- ❌ Errado — desaparece no claro -->
-<span class="text-[10px] font-black text-secondary/30 ...">
-```
-
-**Escala de opacidade aprovada:**
-- `/50` — counters de lista ("N item(s)"), "Carregando..."
-- `/60` — empty state título
-- `/40` — empty state subtítulo
-
-### Cores semânticas (mantêm em ambos os temas)
-
-Estas **não precisam de token** — são fixas por convenção de estado:
-
-| Cor | Valor | Uso |
-|---|---|---|
-| Sucesso/ativo | `#34d399` | Matriculado, aprovado, ativo |
-| Atenção/pendente | `#fbbf24` | Pendente, pago, atenção |
-| Erro/reprovado | `#f87171` | Reprovado, erro, cancelado |
-| Info/auxiliar | `#38bdf8` | Matrícula direta, informação |
-| Botão primário | `color: #fff` | Sempre branco sobre gradiente violet |
-
-### Checklist rápido ao criar/converter um componente
-
-- [ ] Nenhum `text-white`, `bg-white/*`, `border-white/*` no template
-- [ ] Nenhum `rgba(255,255,255,*)` no `<style scoped>`
-- [ ] Contadores com `text-secondary/50` (não `/30`)
-- [ ] Badges neutros com `var(--color-secondary)` + `var(--color-secondary-surface)` + `var(--color-divider)`
-- [ ] Badges de contexto com `var(--color-primary)` (não `#c4b5fd`)
-- [ ] Paginação com `border-divider`, `hover:text-text`, `hover:bg-div-15`
-- [ ] Inputs/selects via `BaseField` (herda `var(--field-*)` automaticamente)
-
-### Tema padrão por entidade (multi-tenant / white label)
-
-Cada entidade (`user_entidades.tema`) define o **tema padrão** (`dark` | `light`) para quem entra naquele domínio. O usuário ainda pode alternar manualmente com o toggle do header — quando ele alterna, `localStorage.theme` é gravado e passa a **prevalecer** sobre o tema da entidade.
-
-**Fluxo (quem aplica):**
-- Migration `20260822090000_entidade_tema.sql` → coluna `user_entidades.tema` (default `dark`; ENSI = `light`).
-- Migration `20260822090100_rpc_entidade_tema.sql` → `app_resolver_entidade_por_dominio` e `app_get_minha_sessao` passaram a retornar `tema` no objeto da entidade/branding. No contrato atual do Lote 1, o resolver público retorna somente branding mínimo; o fluxo autenticado usa `app_resolver_entidade_por_dominio_auth`/`app_resolver_entidade_por_id_auth` como `SECURITY INVOKER` e mantém `produtos[]` sob RLS.
-- `server/api/me.ts` → expõe `tema` (usa sempre a entidade ativa resolvida, seja por domínio ou fallback).
-- Store `app.ts` → `aplicarTemaDaEntidade(tema)` é chamado no `initSession`, **apenas se `localStorage.theme` estiver vazio** (respeita escolha manual). Seta `data-theme` no `<html>` e `isDark`.
-
-**Regra de precedência:** `localStorage.theme` (escolha manual) **>** tema da entidade **>** default `dark`.
-
-**Fallback de dev (`localhost`):** quem manda qual entidade resolve no localhost é `EDUCLICK_FALLBACK_ENTIDADE_ID` no `.env` da `front_end` (default `00ca60ea-…` = `educlick_modelo`, tema `dark`). Em dev, ao setar esse ID, o `/api/me` **prioriza o fallback sobre o domínio** e, se o usuário não pertencer à entidade, entra em modo **bypass** (trata como admin só para testar branding/tema localmente). O endpoint público ainda possui resolvers `DEFINER` legados para `anon`, com retorno mínimo de branding; eles estão em revisão e não autorizam novos fluxos anônimos. Com sessão, a rota usa `app_resolver_entidade_por_dominio_auth`/`app_resolver_entidade_por_id_auth` como `SECURITY INVOKER`, `GRANT` somente para `authenticated`, respeitando RLS e preservando `produtos[]` para o gate autenticado. O `/api/me` usa apenas os resolvers `*_auth` após confirmar a sessão; não há dependência de `service_role` nesse fluxo.
-
-### Cores de marca: sempre derivar, nunca fixar o violeta
-
-A cor primária vem do **branding da entidade** (`user_entidades.cor_principal`), injetada como `--color-primary` no `<html>`. **Nunca hardcode o violeta** (`#7c3aed`, `#8b5cf6`, `#a78bfa`, `rgba(139,92,246,*)`) em elemento que deve acompanhar a marca — use `var(--color-primary)` ou `color-mix(...)`. Ex.: a aba ativa da ensi fica laranja; na educlick, violeta.
-
-### Padrão “sólido” em botões e accent bars (decisão 2026-08-26)
-
-**Gradiente (`linear-gradient(...)`) não deve ser usado em botões primários nem barras de marca** — em certas cores (ex.: laranja da ensi) fica ruim. Todo elemento “primário” usa cor **sólida**:
-
-```css
-/* Repouso */
-background: var(--color-primary);   color: #fff;
-/* Hover */
-background: var(--color-primary-hover);
-```
-
-Aplicado a (padrão do design system):
-- `.ds-btn-primary`, `.ds-btn-save` (globais) — e botões primários locais equivalentes (`.open-btn`, `.btn-submit`, `.btn-iniciar`, `.btn-finalizar`, `.add-btn`, `.action-btn-primary`, `.pag-num--active`).
-- **Accent bars** (barras de 3px de destaque no hover de cards, topo de modais, etc.): `background: var(--color-primary)`.
-- Aba ativa (`.ds-tab-btn--active`): `background: var(--color-primary); color: #fff` (bloco sólido, evita o laranja “marrom” ao ficar translúcido no escuro).
-- `.ds-modal-accent-bar`: `background: var(--color-primary)`.
-
-**Atenção de cor:** `color-mix(... primary N%, transparent)` sobre fundo escuro escurece a cor — **laranja translúcido vira marrom** (`#3A2D27`). Prefira **superfícies translúcidas** misturando com `var(--color-secondary-surface)` (não `transparent`) ou use cor **sólida**.
-
----
-
-## 17. Padrão de Calendário e Timeline Dual-Theme
-
-Aplica-se às páginas e componentes de gestão de datas, feriados, eventos e grade de aulas (ex.: `/academico_calendario`, `/calendario-salas`, etc.).
-
-### 1. Timeline Vertical de Meses e Eventos (`CalendarioTabFeriados` / `CalendarioTabEventos`)
-- **Linha central/guia:** `w-px bg-gradient-to-b from-transparent via-primary/30 to-transparent`.
-- **Nó da linha do tempo (`Timeline Node`):**
-  - Mês com registros / ativo: `bg-primary shadow-[0_0_10px_rgba(139,92,246,0.3)] border border-primary text-white`.
-  - Mês sem registros / inativo: `bg-background border-2 border-divider text-secondary/40`.
-- **Cabeçalho do Mês:** Nome do mês em `text-text` (mês atual em `text-primary`), ano em `text-secondary/50`.
-- **Card de Evento (`.comp-card`):**
-  - `background: var(--color-secondary-surface); border: 1px solid var(--color-divider); border-radius: 12px;`
-  - Hover: `background: var(--color-secondary-surface-hover); border-color: rgba(139, 92, 246, 0.3);`
-  - Bloco de Data (Dia da semana + número): `bg-div-15 border border-divider` com dia em `text-secondary/60` e número em `text-primary`.
-  - Título do evento: `text-text`.
-
-### 2. Grade de Calendário Mensal e Semanal (`CalendarioTabCalendario`)
-- **Container da Grade:** `border border-divider rounded-xl overflow-hidden`.
-- **Cabeçalho dos dias da semana (DOM, SEG...):** `bg-div-15 border-b border-divider text-secondary/60 text-[9px] font-black uppercase tracking-[0.18em]`.
-- **Células dos Dias:** `border-r border-b border-divider bg-background hover:bg-div-15`.
-- **Número do Dia da Célula:** `cell.isToday ? 'bg-primary text-white' : 'text-text'`.
-### 3. Matriz de Reserva de Salas/Recursos x Dias (`CalendarioGrid` em `/calendario-salas`)
-- **Container da Matriz:** `bg-secondary-surface border border-divider rounded-xl relative`.
-- **Cabeçalho de datas e colunas fixas (sticky top/left):** `bg-secondary-surface border-divider text-secondary/60 text-[9px] font-black uppercase`.
-- **Células de Recurso (ex: Sala):** `bg-secondary-surface border-r border-b border-divider text-text`.
-- **Cartões/Slots de Reserva:**
-  - Reserva de Aula: `bg-div-15 border-l-4 border-divider text-text` com badge `bg-div-30 text-secondary`.
-  - Reserva de Evento: `bg-primary/10 border-l-4 border-primary text-text` com badge `bg-primary/10 text-primary`.
-  - Intervalo: `text-amber-500/60 font-bold uppercase`.
----
-
-## 18. Padrão de Cards de Módulo/Ciclo e Atribuição Docente (`/atribuicao`)
-
-Aplica-se aos componentes de organização acadêmica por módulos, ciclos e componentes curriculares (`AtribuicaoCicloCard`, `AtribuicaoPage`, `ModalAtribuirDocente`).
-
-### 1. Cards de Módulo/Ciclo (`AtribuicaoCicloCard`)
-- **Container do Ciclo:** `bg-secondary-surface border border-divider rounded-xl overflow-hidden`.
-- **Accent Bar:** `height: 3px; background: linear-gradient(90deg, #7c3aed, rgba(124,58,237,0.2));`.
-- **Header do Ciclo:** Ícone em `bg-primary/10 border border-primary/20 text-primary`, título em `text-text`, descrição em `text-secondary/60`, contador em `text-secondary/50`.
-- **Linhas de Componentes (`.comp-row`):** `border-b border-divider hover:bg-div-15`.
-- **Nível / Guia vertical do componente:** `w-0.5 h-7 rounded bg-primary/30`.
-
-### 2. Badges Semânticos de Docentes Atribuídos
-- **Docente Titular:** `bg-emerald-500/10 border border-emerald-500/25 text-emerald-500` (ponto indicador: `#10b981`).
-- **Docente Substituto:** `bg-amber-500/10 border border-amber-500/25 text-amber-500` (ponto indicador: `#f59e0b`).
-- **Docente Auxiliar:** `bg-sky-500/10 border border-sky-500/25 text-sky-500` (ponto indicador: `#0284c7`).
-- **Outros/Padrão:** `bg-secondary-surface-hover border border-divider text-secondary`.
-
-### 3. Seleção de Docentes no Modal de Atribuição (`ModalAtribuirDocente`)
-- **Cards de Docentes na Lista (`.docente-card`):** `bg-secondary-surface border border-divider hover:bg-secondary-surface-hover`.
-- **Card Selecionado:** `border-primary bg-primary/5` com barra lateral acentuada `bg-gradient-to-b from-primary to-primary/60`.
-
----
-
-## 19. Padrão de Programação de Atividades e Correção Docente (`/programacao_atividades` & `/portal-docente/entregas`)
-
-Aplica-se às visões de Repositório, Distribuição, Montagem de Currículo e Correção de Entregas pelo docente (`ProgAtividadesTab*`, `ConteudoRow`, `DocenteEntregas*`, `ModalProgAtividades*`).
-
-### 1. Painéis Duplos e Árvore (`ProgAtividadesTabCurriculo` & `ProgAtividadesTabDistribuicao`)
-- **Containers de Painel (Esquerdo/Direito):** `bg-secondary-surface border border-divider rounded-2xl overflow-hidden`.
-- **Cabeçalho Interno dos Painéis:** `px-5 py-4 border-b border-divider bg-div-15 flex items-center justify-between`.
-- **Gatilhos de Acordeão / Árvore (`.accordion-trigger`):** `bg-secondary-surface border border-divider text-text hover:bg-secondary-surface-hover`. Subgatilhos em `bg-secondary-surface border border-divider`.
-- **Linhas de Conteúdo (`ConteudoRow` & `.assoc-row`):** `bg-secondary-surface border border-divider rounded-xl hover:bg-secondary-surface-hover`. Quando ativo/associado: `bg-primary/5 border-primary/30`.
-
-### 2. Badges de Tipos de Conteúdo
-- **Material:** `bg-blue-500/12 text-blue-500`.
-- **Atividade:** `bg-amber-500/12 text-amber-500`.
-- **Avaliação / Questionário:** `bg-primary/12 text-primary`.
-
-### 3. Construtor de Perguntas e Questionários (`ModalProgAtividadesConteudo`)
-- **Modal de Passos:** Utiliza a estrutura `.ds-modal-overlay`, `.ds-modal-panel max-w-3xl`, `.ds-modal-accent-bar`, `.ds-modal-footer`, `.ds-btn-cancel` e `.ds-btn-save`.
-- **Navegador de Passos (Step Indicator):** Passos concluídos em `bg-emerald-500 text-white`, passo ativo em `bg-primary text-white`, passos futuros em `bg-secondary-surface-hover text-secondary`.
-- **Cards de Perguntas (`.pergunta-card`):** `bg-secondary-surface border border-divider rounded-xl p-4`.
-- **Alternativas:** `border border-divider bg-secondary-surface`. Alternativa correta: `border-emerald-500/30 bg-emerald-500/5 text-emerald-500`. Alternativa incorreta escolhida: `border-red-500/30 bg-red-500/5 text-red-500`.
-
----
-
-## 20. Padrão de Produtos e Ofertas Comerciais (`/produtos`)
-
-Aplica-se às visões de hierarquia comercial em 3 níveis (Programa → Produto → Oferta) (`ProdutosTabLista`, `ModalProduto`, `ModalOferta`).
-
-### 1. Hierarquia de Containers e Acabamento por Nível
-- **Nível 1 — Programa (`.prog-card`):** `bg-secondary-surface border border-divider rounded-xl`. Hover: `border-primary/30`. Accent bar violeta na lateral esquerda.
-- **Nível 2 — Produto (`.prod-item`):** `bg-secondary-surface border border-divider rounded-lg`. Hover: `border-indigo-500/30`. Accent bar azul-índigo (`#6366f1`). Avatar: `bg-indigo-500/10 border-indigo-500/20 text-indigo-500`.
-- **Nível 3 — Oferta (`.oferta-card`):** `bg-secondary-surface border border-divider rounded-md`. Background da seção: `bg-div-15`. Accent bar azul-celeste (`#3b82f6`). Slug: `text-primary font-mono`. Valor: `text-text font-black`.
-
-### 2. Badges de Visibilidade e Pagamento
-- **Gratuito / Ativo / Pago Único:** `bg-emerald-500/10 border border-emerald-500/25 text-emerald-500`.
-- **Pago / Recorrente:** `bg-amber-500/10 border border-amber-500/25 text-amber-500`.
-- **Visibilidade Pública:** `bg-sky-500/10 border border-sky-500/25 text-sky-500`.
-- **Visibilidade Oculta:** `bg-primary/10 border border-primary/25 text-primary`.
-- **Inativo / Padrão:** `bg-secondary-surface-hover border border-divider text-secondary`.
-
----
-
-## 21. Padrão de Configuração de Gateway de Pagamento (`/configuracoes/pagamento`)
-
-Aplica-se à tela de status e integração de pagamentos (`ConfigGatewayStatus`, `pagamento.vue`).
-
-### 1. Card de Conexão e Integradores
-- **Container do Card:** `bg-secondary-surface border border-divider rounded-xl overflow-hidden shadow-sm`.
-- **Barra Superior de Status:** `height: 4px;` com gradiente `from-emerald-500 to-teal-500` (quando conectado) ou `from-amber-500 to-orange-500` (quando pendente).
-- **Ícone do Integrador:** `w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-500` (conectado) ou `bg-amber-500/10 border border-amber-500/20 text-amber-500` (pendente).
-- **Linhas de Detalhes (`Conta` e `Ambiente`):** `bg-div-15 border border-divider rounded-lg px-4 py-2.5`, valor em `font-mono text-text font-bold`.
-
----
-
-## 22. Padrão de Meus Cursos — Portal do Aluno (`/meus-cursos`)
-
-Aplica-se aos cards de cursos adquiridos pelo aluno (`meus-cursos/index.vue`).
-
-### 1. Cards de Curso Adquirido (`.curso-card`)
-- **Container do Card:** `bg-secondary-surface border border-divider rounded-2xl overflow-hidden`.
-- **Accent Top Bar:** `h-1 bg-gradient-to-r from-primary to-purple-500`.
-- **Hover do Card Interativo:** `bg-secondary-surface-hover border-primary/30 transform -translate-y-0.5 shadow-md`.
-- **Título do Programa:** `text-base font-black text-text`.
-- **Nome Curto:** `text-[10px] font-black uppercase tracking-widest text-primary`.
-- **Status do Curso:** Badge `bg-emerald-500/10 border border-emerald-500/25 text-emerald-500` (Ativo) ou `bg-secondary-surface-hover border border-divider text-secondary` (Pendente).
-- **Botão de Acesso ("Abrir"):** `text-[10px] font-black uppercase tracking-widest text-primary` acompanhado de `Icon name="ph:caret-right-bold"`.
-
----
-
-## 23. Padrão do LMS do Aluno (`/minhas_atividades`)
-
-Aplica-se aos componentes de estudo do aluno (`MinhasAtividadesPage`, `ConteudoArvore`, `ConteudoLista`, `ConteudoLinha`, `ConteudoMaterial`, `ConteudoAtividade`, `ConteudoAvaliacao`, `MinhasAtividadesSidebar`).
-
-### 1. Árvore de Conteúdos & Resumo
-- **Containers Principais:** `bg-secondary-surface border border-divider rounded-2xl overflow-hidden shadow-sm`.
-- **Header do Painel:** `border-b border-divider bg-div-15 px-5 py-4`.
-- **Linha de Conteúdo (`ConteudoLinha`):**
-  - Normal: Hover em `bg-secondary-surface-hover`.
-  - Ativo: `bg-primary/12 border border-primary/25 text-primary`.
-  - Indisponível/Agendado: `opacity-50`.
-  - Badges por Tipo: Material (`bg-blue-500/12 text-blue-500`), Atividade (`bg-emerald-500/12 text-emerald-500`), Avaliação (`bg-amber-500/12 text-amber-500`).
-
-### 2. Player de Conteúdos, Atividades e Provas
-- **Cards de Referência & Feedback:** `bg-secondary-surface border border-divider rounded-xl p-4`.
-- **Botão de Alternância de Visão (`VisaoToggle`):** `bg-secondary-surface border border-divider text-secondary`, ativo em `bg-primary/12 border-primary/25 text-primary`.
-- **Timer de Avaliação:** `bg-primary/8 border border-primary/25 text-primary rounded-xl px-4 py-3`, alerta em `bg-red-500/8 border-red-500/30 text-red-500`.
-- **Alternativas de Múltipla Escolha:** Card `bg-secondary-surface border border-divider rounded-xl`, selecionado em `bg-primary/8 border-primary/50`.
-
-
-
-
-
-
-
-
-
+| 2026-12-07 | **Reescrita completa para o Design System Editorial (`base-02` / `wide-02` / `editorial.css`):** documentados tokens dual-theme (`#FAF9F5` claro + `#13131a` escuro), acento dinâmico por entidade (`--ed-brand` → `--ed-secondary`), regra de ouro **Miolo vs. Sidebar** e **Sidebar sem moldura externa**, contrato global de `.ed-input` + autofill, `<FullPageMenu>`, `<EdAuthShell>`, primitivos `Ed*` e inventário atualizado das 21 rotas migradas e 10 públicas pendentes. Plano legado `plano-tema-claro-escuro.md` movido para `documentacao/planos/realizados/`. |
+| 2026-08-26 | Versão anterior (legado `EduClick UI Premium` / `base.vue` / `style.css`), agora substituída pelo contrato Editorial. |

@@ -46,12 +46,14 @@ Ela preserva as assinaturas existentes e:
 - [x] Inventário local e remoto realizado.
 - [x] Implementação local e refatoração para composables realizada.
 - [x] `git diff --check` sem erros.
-- [ ] `npm --prefix front_end run typecheck` finalizar sem erros.
-- [ ] Revisar a migration contra o contrato remoto antes de aplicar.
-- [ ] Usuário aplicar a migration no Supabase.
+- [x] `npm --prefix front_end run typecheck` finalizar sem erros.
+- [x] Revisar a migration contra o contrato remoto antes de aplicar.
+- [x] Usuário aplicar a migration no Supabase; versão `20261207120000` confirmada via MCP em 2026-12-07.
+- [x] Commit local `20a459a` criado.
 - [ ] Smoke HTTP autenticado do cadastro docente e da consulta de inscrições.
 - [ ] Smoke público de editais, envio de currículo com/sem arquivo e calendários.
 - [ ] Teste manual nos domínios reais e confirmação de que o edital pertence ao
       tenant resolvido pelo host.
 
-Não houve escrita no banco remoto nesta rodada.
+O banco remoto já contém a migration deste lote. Ainda não houve push do commit
+para o repositório remoto nem homologação manual completa das quatro rotas.

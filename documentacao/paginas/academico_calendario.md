@@ -8,7 +8,7 @@ Tela de gestão do calendário acadêmico com 3 abas:
 - **Eventos** — eventos acadêmicos multi-day com timeline visual
 - **Calendário** — visualização mensal/semanal com drag-and-drop de aulas
 
-**Rota:** `/academico_calendario` | **Layout:** `base` | **Orquestrador:** `pages/academico_calendario/index.vue`
+**Rota:** `/academico_calendario` | **Layout:** `base-02` (Design System Editorial — `<EdTabs>` no `#header-tabs`, criação `+ Novo Feriado`/`+ Novo Evento` no miolo e `#sidebar` sem moldura com `CalendarioDashboardSidebar` + exportação PDF) | **Orquestrador:** `pages/academico_calendario/index.vue`
 
 ---
 

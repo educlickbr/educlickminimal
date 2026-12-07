@@ -9,7 +9,7 @@ Tela do **aluno** para visualizar seus cursos adquiridos (matrículas com pedido
 - **Empty state** — mensagem + link "Ver cursos disponíveis"
 - **Grid responsivo** — 1 col (mobile) / 2 col (desktop)
 
-**Rota:** `/meus-cursos` | **Layout:** `base` | **Orquestrador:** `pages/meus-cursos/index.vue`
+**Rota:** `/meus-cursos` | **Layout:** `base-02` (com `#sidebar` sem moldura via `MeusCursosDashboardSidebar`) | **Orquestrador:** `pages/meus-cursos/index.vue`
 
 ---
 
@@ -100,14 +100,12 @@ Exibido como `R$ 12,00` (centavos convertidos). Zero para cursos gratuitos.
 
 ---
 
-## Contrato Visual
+## Contrato Visual (Design System Editorial)
 
-- **Layout**: `base` com sidebar
-- **Cards**: `bg-[#0f0f17] border border-white/5 rounded-xl` com hover `border-primary/30`
-- **Accent bar**: `h-1 bg-gradient-to-r from-primary to-purple-500`
-- **Badge ativo**: `bg-emerald-500/10 border-emerald-500/20 text-emerald-400`
-- **Badge pendente**: `bg-white/[0.04] border-white/10 text-white/30`
-- **Grid**: `grid-cols-1 md:grid-cols-2 gap-4`
+> Ver especificação completa em [`design_system.md`](../arquitetura/design_system.md).
+
+- **Layout (`base-02`):** miolo (`#default`) com grid `1 col` mobile / `2 cols` desktop de cursos adquiridos (`MeusCursosPage`); `#sidebar` (`MeusCursosDashboardSidebar`) sem moldura externa com contagem e resumo de aquisições.
+- **Cards e Status:** bordas nítidas (`4px`), superfícies `--ed-card-bg` + `var(--ed-outline-variant)`, acento dinâmico da entidade `--ed-secondary` (sem violeta fixo) e pills editoriais (`<EdStatusPill>`).
 
 ---
 

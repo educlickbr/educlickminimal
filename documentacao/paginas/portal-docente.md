@@ -12,10 +12,10 @@
         └─ clica no aluno → entrega + gabarito lado a lado → nota + comentário
   ```
 - **Correção:** nota (numérica, 0–10 passo 0.5) + comentário (feedback para o aluno, gravado em `comentario`)
-- **Painel (direita):** quadrante reservado no layout `base.vue` — "Como funciona" + **Resumo** (conteúdos / pendentes / corrigidas + barra de progresso)
+- **Painel (direita):** `#sidebar` no layout `base-02.vue` (sem moldura externa) — "Como funciona" + **Resumo** (conteúdos / pendentes / corrigidas + barra de progresso)
 - **Mobile:** sem coluna esquerda fixa — mostra apenas o nível atual com botão "← Conteúdos"/"← Alunos" no header
 
-**Rota:** `/portal-docente/entregas` | **Layout:** `base` (via `<NuxtLayout name="base">` explícito com `#sidebar`) | **Orquestrador:** `pages/portal-docente/entregas.vue`
+**Rota:** `/portal-docente/entregas` | **Layout:** `base-02` (via `<NuxtLayout name="base-02">` explícito com `#sidebar` sem moldura via `DocenteEntregasSidebar`) | **Orquestrador:** `pages/portal-docente/entregas.vue`
 
 ---
 
@@ -24,7 +24,7 @@
 Pipeline: **Orquestrador → Componente → Composable → BFF → RPC → Banco**
 
 ```
-app/pages/portal-docente/entregas.vue                       ← orquestrador: instancia core/toast/ctx e renderiza <NuxtLayout name="base"> + #sidebar
+app/pages/portal-docente/entregas.vue                       ← orquestrador: instancia core/toast/ctx e renderiza <NuxtLayout name="base-02"> + #sidebar
 app/components/programacao_atividades/
 ├── DocenteEntregasPage.vue                                 ← 3 níveis com recolhimento (conteúdos → entregas → correção) + abrirArquivo (R2)
 ├── DocenteEntregasSidebar.vue                              ← Painel: Como funciona + Resumo (contadores + barra de progresso)
@@ -173,16 +173,12 @@ aca_docente (id_user_expandido = usuário)
 
 ---
 
-## Contrato Visual Aplicado
+## Contrato Visual Aplicado (Design System Editorial)
 
-(mesmo design system do admin — dark `#13131a`, acentos violeta `#7c3aed → #8b5cf6`; **ilha do menu em âmbar `#f59e0b`**)
+> Ver especificação completa em [`design_system.md`](../arquitetura/design_system.md).
 
-- **Ilha Portal Docente** (`FullPageMenu`): dot e ícones âmbar (`bg-amber-500/10 text-amber-500`, hover `group-hover:text-amber-500`); botões "Atividades e Entregas" (ativo) e "Minha Conta" (placeholder desabilitado)
-- **Listas**: linhas `doc-row` com tipo colorido (Atv âmbar / Ava violeta), badge `pendentes/total` (âmbar >0, verde 0), 🔒 p/ somente leitura; avatar com inicial do aluno
-- **Correção** (`DocenteCorrecao`): alternativas com ✓ verde (correta) / ✕ vermelho (escolhida errada) + badge "resposta do aluno"; form de correção com borda violeta
-- **Painel (sidebar)**: cards `dash-card` com títulos SVG violeta; Resumo com dots (conteúdo violeta, pendente âmbar, corrigida verde) + barra de progresso gradiente
-- **Botões**: voltar (borda sutil, hover violeta), salvar (gradiente `#7c3aed → #8b5cf6` com glow, disabled enquanto salva ou sem nota)
-- **Badges de status**: nota verde `#6ee7b7`, "Pendente" âmbar `#fbbf24`, tentativa cinza
+- **Layout (`base-02`):** miolo (`#default`) com fluxo em 3 níveis (`DocenteConteudosLista` → `DocenteEntregasLista` → `DocenteCorrecao`) em painéis `.ed-*`; `#sidebar` (`DocenteEntregasSidebar`) sem moldura externa com resumo de entregas, indicadores e barra de progresso.
+- **Tokens e Componentes:** cores Light/Dark `--ed-*` e acento dinâmico da entidade `--ed-secondary`, buscas `.ed-input .ed-input--search` com moldura `1px`, botões `.ed-btn-primary`/`.ed-btn-secondary` (sem gradientes fixos) e sem emojis nos títulos/botões.
 
 ---
 

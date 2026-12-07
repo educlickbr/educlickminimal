@@ -5,7 +5,7 @@
 Página **pública** (sem login obrigatório) que exibe programas acadêmicos disponíveis. Se o usuário estiver logado, verifica em lote quais processos ele já está inscrito e exibe "Já Inscrito" em vez de "Acessar"/"Comprar"/"Matricular".
 
 **Rota:** `/oferta`  
-**Layout:** `false` (layout customizado inline)  
+**Layout:** `false` (layout legado — **pendente migração** para o Design System Editorial em [`design_system.md`](../arquitetura/design_system.md))  
 **Arquivo:** `pages/oferta.vue`
 
 ---

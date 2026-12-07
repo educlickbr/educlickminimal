@@ -11,7 +11,7 @@ Tela **administrativa** para gestão de matrículas de alunos nos programas acad
 - **Modal de Detalhes** — exibe as respostas do formulário de matrícula preenchido pelo aluno, com abas por bloco e arquivos/fotos
 - **Modal de Inativação** — confirmação para inativar matrícula, com atualização reativa instantânea do badge no card
 
-**Rota:** `/matriculas` | **Layout:** `base` | **Orquestrador:** `pages/matriculas/index.vue`
+**Rota:** `/matriculas` | **Layout:** `base-02` (com `#sidebar` sem moldura via `MatriculasDashboardSidebar`) | **Orquestrador:** `pages/matriculas/index.vue`
 
 ---
 
@@ -259,24 +259,14 @@ Botão "Inativar" fica desabilitado se matrícula já estiver inativa ou cancela
 
 ---
 
-## Contrato Visual Aplicado
+## Contrato Visual Aplicado (Design System Editorial)
 
-(mesmo design system das páginas Processos Seletivos e Meus Cursos)
+> Ver especificação completa em [`design_system.md`](../arquitetura/design_system.md).
 
-- **Layout**: `base` com sidebar
-- **Tabs**: `tabs-nav` com `tab-btn` / `tab-btn--active`
-- **Filtros**: `bg-[#0f0f17] border border-white/5 rounded-xl p-3`, selects com seta violeta (SVG inline)
-- **Cards**: `bg-[#0f0f17] border border-white/5 rounded-xl` com hover `border-primary/30`
-- **Badge de status**: `text-[8px] font-black uppercase tracking-wider px-2 py-0.5 rounded border`
-  - Ativa: `bg-emerald-500/10 border-emerald-500/20 text-emerald-400`
-  - Inativa: `bg-white/[0.04] border-white/10 text-white/40`
-  - Cancelada: `bg-red-500/10 border-red-500/20 text-red-400`
-- **Avatar**: 48×48 `rounded-xl border border-primary/20`, fallback com inicial
-- **Botões**: outline (`border border-white/10 text-secondary`) e primary (`bg-primary/10 border-primary/20 text-primary`)
-- **Modal detalhes**: overlay `rgba(0,0,0,0.85)`, painel `#13131a`, accent bar gradient, header com ícone, footer com botão outline
-- **Modal inativar**: mesmo padrão do modal de detalhes, com box warning em âmbar e botão de confirmação vermelho
-- **Scrollbar**: 4px fina e discreta
-- **Select**: customizado com seta violeta (SVG inline)
+- **Layout (`base-02`):** `#header-tabs` com `<EdTabs>` por área (sobe para o topo no mobile), miolo (`#default`) com filtros estruturados + cards `.ed-card` + `<EdPagination>` ancorada no rodapé, e `#sidebar` sem moldura externa (`MatriculasDashboardSidebar`) dedicada a indicadores KPI, contagem e exportação.
+- **Filtros:** `<EdDropdown variant="inline">` (semestre, turma, status) + busca textual; em `< md` colapsa para linha única **Busca + `FILTROS`** com contador.
+- **Cards e Ações:** `.ed-card` (`border-radius: 4px`, `--ed-card-bg`, borda `1px solid var(--ed-outline-variant)`), avatar `48×48px`, badges `--ed-secondary-container` / `--ed-surface-container`, `<EdStatusPill>` para status e botões de ação `.ed-act-btn` sempre visíveis.
+- **Modais (`<EdModal>`):** `MatriculasModalDetalhes` e `MatriculasModalInativar` renderizados dentro do `<NuxtLayout name="base-02">` para herdar `.ed-shell` e tokens Light/Dark `--ed-*`.
 
 ---
 

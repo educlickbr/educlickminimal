@@ -8,7 +8,7 @@ Tela administrativa para gestão de produtos e ofertas comerciais, organizada em
 - **Nível 2 — Produtos** — ao expandir o programa, lista de produtos com badges Ativo/Inativo
 - **Nível 3 — Ofertas** — ao expandir o produto, lista de ofertas com badges de preço, tipo, visibilidade e status
 
-**Rota:** `/produtos` | **Layout:** `base` | **Orquestrador:** `pages/produtos/index.vue` (~55 linhas)
+**Rota:** `/produtos` | **Layout:** `base-02` (Design System Editorial — lista hierárquica e ações `+ Novo Produto` / `+ Nova Oferta` no miolo, `#sidebar` sem moldura com `ProdutosDashboardSidebar`) | **Orquestrador:** `pages/produtos/index.vue`
 
 ---
 

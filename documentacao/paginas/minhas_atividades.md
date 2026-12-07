@@ -6,11 +6,11 @@ Tela do **aluno** que consome os conteúdos do LMS — última ponta do pipeline
 
 - **Entrada:** cards de programa (matrículas ativas) → clique → contexto do curso
 - **Contexto do curso:** o centro mostra a **visão central** (alterna **Menu** = árvore por escopo | **Resumo** = lista de conteúdos); ao clicar num conteúdo, a visão **recolhe para a esquerda** (desktop) e o conteúdo abre no centro
-- **Painel (direita):** quadrante reservado no layout `base.vue` — instruções, filtros por tipo/status/escopo com contadores
+- **Painel (direita):** `#sidebar` no layout `base-02.vue` (sem moldura externa) — instruções, resumo e filtros contextuais de leitura (por tipo/status/escopo) com contadores
 - **Mobile:** sem sidebar nem coluna esquerda fixa — visão central em tela cheia; com conteúdo aberto, botões "Menu" e "Filtros" abrem drawers da direita
 - Visibilidade respeita timing do currículo: agendado / disponível / prazo encerrado (fora do prazo = **bloqueado**, não some)
 
-**Rota:** `/minhas_atividades` | **Layout:** `base` (via `<NuxtLayout name="base">` explícito com `#sidebar`) | **Orquestrador:** `pages/minhas_atividades/index.vue`
+**Rota:** `/minhas_atividades` | **Layout:** `base-02` (via `<NuxtLayout name="base-02">` explícito com `#sidebar` sem moldura via `MinhasAtividadesSidebar`) | **Orquestrador:** `pages/minhas_atividades/index.vue`
 
 ---
 
@@ -19,7 +19,7 @@ Tela do **aluno** que consome os conteúdos do LMS — última ponta do pipeline
 Pipeline: **Orquestrador → Componente → Composable → BFF → RPC → Banco**
 
 ```
-app/pages/minhas_atividades/index.vue                        ← orquestrador: instancia core/toast/ctx e renderiza <NuxtLayout name="base"> + #sidebar
+app/pages/minhas_atividades/index.vue                        ← orquestrador: instancia core/toast/ctx e renderiza <NuxtLayout name="base-02"> + #sidebar
 app/components/minhas_atividades/
 ├── MinhasAtividadesPage.vue                                 ← contexto do curso: visão central (Menu/Resumo) ⇄ detalhe + drawers mobile
 ├── MinhasAtividadesSidebar.vue                              ← Painel (dashboard): Como funciona, Por tipo, Status, Por escopo (filtros clicáveis)
@@ -226,17 +226,13 @@ lms_avaliacao               -- + ambiente_seguro, autoavaliacao (flags da 2.3)
 
 ---
 
-## Contrato Visual Aplicado
+## Contrato Visual Aplicado (Design System Editorial)
 
-(mesmo design system do admin — dark `#0a0a0c`, acentos violeta `#7c3aed → #8b5cf6`, chips de tipo)
+> Ver especificação completa em [`design_system.md`](../arquitetura/design_system.md).
 
-- **Ícones**: todos SVG na cor principal (`#a78bfa`, `#c4b5fd` quando ativo/hover) — **sem emojis**
-- **Visão central grande/recolhida**: `bg rgba(255,255,255,0.015) border rgba(255,255,255,0.05) rounded-2xl`; recolhida `w-80` com `transition-all`
-- **Toggle Menu|Resumo** (`VisaoToggle`): chips com SVG list/grid; ativo violeta
-- **Painel (sidebar)**: cards `dash-card` com título SVG violeta (lâmpada, caixa, activity, pasta); botões de status com SVG (check, relógio, despertador, lápis)
-- **Badges de status** (`ConteudoLinha`): ✓ verde, ⏰ âmbar, ✕ vermelho, R cinza, E azul, nota violeta
-- **Drawers mobile**: overlay `rgba(0,0,0,0.7)` + painel `#13131a` slide da direita (340px / 85vw)
-- **Botões**: gradiente `#7c3aed → #8b5cf6` com glow (Abrir/Iniciar/Finalizar/Entregar)
+- **Layout (`base-02`):** miolo (`#default`) com árvore/resumo e player de Material/Atividade/Avaliação (`ConteudoMaterial`, `ConteudoAtividade`, `ConteudoAvaliacao`); `#sidebar` (`MinhasAtividadesSidebar`) sem moldura externa com filtros contextuais de estudo e progresso.
+- **Inputs e Textareas:** respostas dissertativas usam `.ed-input .ed-textarea` com moldura `1px` e padding padronizados em `editorial.css`.
+- **Tokens e Geometria:** cores 100% em `--ed-*` Light/Dark, bordas `2px`/`4px`, ícones Phosphor e sem gradientes fixos em violeta.
 
 ---
 

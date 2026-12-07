@@ -1,4 +1,6 @@
-# Página Minhas Inscrições (`/minhas-inscricoes`)
+# Página Minhas Inscrições (`/minhas-inscricoes`) — Histórica / Substituída por `/meus-processos`
+
+> **⚠️ Documento histórico (rascunho legado):** Esta rota não existe em `front_end/app/pages/`. A tela implementada para o aluno é **`/meus-processos`**, migrada para o **Design System Editorial (`base-02`)** e documentada em [`meus-processos.md`](./meus-processos.md) e [`design_system.md`](../arquitetura/design_system.md).
 
 ## Visão Geral
 

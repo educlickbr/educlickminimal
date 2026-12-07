@@ -42,7 +42,7 @@ Especificações ponto a ponto de cada componente/dinâmica do LMS:
 - [`servidor_ssr_bff.md`](./servidor_ssr_bff.md) — Camada BFF (`server/api/lms/`, `server/api/docente/`).
 - [`front_end.md`](./front_end.md) — Padrão de componentes, composables e orquestradores.
 - [`guia_refatoracao_desacoplamento.md`](./guia_refatoracao_desacoplamento.md) — Padrão de desacoplamento de modais e abas.
-- [`design_system.md`](./design_system.md) e [`plano-tema-claro-escuro.md`](./plano-tema-claro-escuro.md) — Tokens visuais e suporte a temas.
+- [`design_system.md`](./design_system.md) — Design System Editorial vigente (`base-02`/`wide-02`), tokens `--ed-*` e suporte claro/escuro (histórico legado em [`plano-tema-claro-escuro.md`](../planos/realizados/plano-tema-claro-escuro.md)).
 
 ---
 

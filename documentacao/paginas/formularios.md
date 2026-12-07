@@ -7,7 +7,7 @@ Tela administrativa para gestão de formulários de inscrição:
 - **Banco de Perguntas** — CRUD de perguntas reutilizáveis (text, file, foto, etc.)
 - **Formulários** — configuração de formulários com drag-and-drop, blocos e campo obrigatório
 
-**Rota:** `/formularios?tab=perguntas|configuracoes` | **Layout:** `wide` |
+**Rota:** `/formularios?tab=perguntas|configuracoes` | **Layout:** `wide-02` (Design System Editorial full-width, `<EdTabs>` no `#header-tabs` e ações primárias em `#header-actions`) |
 **Orquestrador:** `pages/formularios/index.vue`
 
 ---

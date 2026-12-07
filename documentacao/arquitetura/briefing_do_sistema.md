@@ -196,7 +196,7 @@ Ao apresentar o EduClick para equipes técnicas ou escrever artigos de autoridad
 
 - [ ] **Passo 1:** Ler este briefing integralmente e absorver o manifesto Anti-SaaS.
 - [ ] **Passo 2:** Ler o artigo no blog: [Anti-SaaS na prática: como o Educlick une o pronto e o sob medida](https://zerotropical.com.br/blog/2026/07/16/anti-saas-educlick-sistema-gestao-escolar-modular).
-- [ ] **Passo 3:** Estudar o [Design System (EduClick UI Premium)](file:///home/eikmeier/Documentos/dev/nuxt/educlickminimal/documentacao/arquitetura/design_system.md).
+- [ ] **Passo 3:** Estudar o [Design System Editorial (EduClick)](file:///home/eikmeier/Documentos/dev/nuxt/educlickminimal/documentacao/arquitetura/design_system.md).
 - [ ] **Passo 4:** Testar na prática as rotas principais (`/academico_oferta`, `/produtos`, `/matriculas`, `/docentes`).
 - [ ] **Passo 5:** Utilizar os ganchos e a analogia das paredes modulares em todas as reuniões e conteúdos produzidos.
 

@@ -15,7 +15,7 @@ Tela **administrativa** para gestão da ocupação de salas, com grid semanal in
 
 **Inspiração direta no projeto SPED** (`calendario-salas`) — mesma mecânica de grid semanal, adaptada ao domínio acadêmico do EduClick.
 
-**Rota:** `/calendario-salas` | **Layout:** `base` | **Orquestrador:** `pages/calendario-salas/index.vue`
+**Rota:** `/calendario-salas` | **Layout:** `base-02` (com `#sidebar` sem moldura via `SalasDashboardSidebar`) | **Orquestrador:** `pages/calendario-salas/index.vue`
 
 ---
 
@@ -386,21 +386,13 @@ CRUD de horários com modal de criação/edição (índice, turno, hora_ini, hor
 
 ---
 
-## Contrato Visual Aplicado
+## Contrato Visual Aplicado (Design System Editorial)
 
-- **Layout:** `base` com sidebar (admin autenticado)
-- **Tabs:** `tabs-nav` + `tab-btn` / `tab-btn--active` (padrão design system)
-- **Cards (Salas/Horários):** `person-card` com `person-accent-bar` lateral (3px, aparece no hover)
-- **Avatar:** `person-avatar` (40×40, `rgba(139,92,246,0.10)`)
-- **Ações hover:** `person-actions` (opacity 0 → 1 no hover)
-- **Botões primários:** `rounded-lg bg-primary/12 border border-primary/20 text-primary text-[10px] font-black uppercase tracking-widest`
-- **Modais:** `#13131a` bg, `border-primary/18`, `modal-accent-bar` gradient violet (3px), `modal-header`/`modal-body`/`modal-footer`
-- **Grid:** `#16161E` bg, `#0f0f15` para select trigger, bordas `white/5`
-- **Células reserva:** border-left 4px colorido, badge tipo no topo
-- **Células intervalo:** 40% opacity, âmbar, "Intervalo"
-- **Tooltip:** `#1A1B26` bg, `white/10` border
-- **Spinner:** `w-8 h-8 border-2 border-secondary/20 border-t-primary rounded-full animate-spin`
-- **Empty state:** `bg-white/[0.02] border-2 border-dashed border-white/10 rounded-2xl` com ícone SVG
+> Ver especificação completa em [`design_system.md`](../arquitetura/design_system.md).
+
+- **Layout (`base-02`):** `#header-tabs` com `<EdTabs>` (`Calendário`, `Salas`, `Horários`); criação (`+ Nova Sala`, `+ Novo Horário`) sempre no miolo (`#default`); `#sidebar` (`SalasDashboardSidebar`) sem moldura externa com KPIs e resumo de ocupação.
+- **Matriz (`CalendarioGrid`):** tokens Light/Dark `--ed-*`, tooltip teleportado encapsulado explicitamente com `.ed-shell` e `:data-ed-theme` para acompanhar o tema ativo, células com destaque claro/escuro por tipo (Aula, Evento, Intervalo).
+- **Modais (`<EdModal>`):** `ModalReservaSala` e CRUDs de salas/horários dentro de `.ed-shell` com `.ed-input` e `<EdDropdown>`.
 
 ---
 

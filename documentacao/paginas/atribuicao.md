@@ -10,7 +10,7 @@ Tela **administrativa** para atribuição de docentes a componentes curriculares
 - **Componentes** — cada um mostra docentes já atribuídos (com badge de papel) e botão "Atribuir"
 - **Modal de Atribuição** — busca de docentes elegíveis, seleção visual com card, escolha do papel (titular/substituto/auxiliar)
 
-**Rota:** `/atribuicao` | **Layout:** `base` | **Orquestrador:** `pages/atribuicao/index.vue` (~25 linhas)
+**Rota:** `/atribuicao` | **Layout:** `base-02` (com `#sidebar` sem moldura via `AtribuicaoDashboardSidebar`) | **Orquestrador:** `pages/atribuicao/index.vue`
 
 ---
 
@@ -215,45 +215,13 @@ O dropdown de docentes no modal é filtrado pelos **vínculos elegíveis** do co
 
 ---
 
-## Contrato Visual Aplicado
+## Contrato Visual Aplicado (Design System Editorial)
 
-(mesmo design system premium das demais páginas admin — padrão conquistado em `/academico_oferta`, `/produtos`, `/meus-processos`)
+> Ver especificação completa em [`design_system.md`](../arquitetura/design_system.md).
 
-### AtribuicaoPage — Cards de Ciclo
-
-- **Filtros**: selects com `border rgba(255,255,255,0.07)` + caret SVG violet inline, label `9px/900/uppercase`
-- **Cards de ciclo**: `bg rgba(255,255,255,0.025) border rgba(255,255,255,0.06) border-radius 14px`
-  - Hover: `border-color rgba(139,92,246,0.22)` + `box-shadow 0 4px 24px rgba(0,0,0,0.25)`
-  - **Accent bar violet no topo**: `h-2px gradient(90deg, #7c3aed, #a78bfa, transparent)`, `opacity 0 → 1` no hover
-  - Header com ícone avatar 34×34 `bg-primary/8 border-primary/16 rounded-9px`
-- **Rows de componente**: dentro do card de ciclo, cada componente tem:
-  - Padding esquerdo `22px` com **accent bar índigo lateral** (`#6366f1 → #818cf8`, `w-2px`, `opacity 0 → 1` no hover do row)
-  - Background `rgba(255,255,255,0.015)` sutil no hover
-- **Badge de docente atribuído**: pill com **dot colorido** (5×5px, `border-radius 50%`) + nome + separador · + tipo
-  - Titular: dot `#34d399`, pill `bg rgba(52,211,153,0.08) border rgba(52,211,153,0.18)`
-  - Substituto: dot `#fbbf24`, pill `bg rgba(251,191,36,0.08) border rgba(251,191,36,0.18)`
-  - Auxiliar: dot `#38bdf8`, pill `bg rgba(56,189,248,0.08) border rgba(56,189,248,0.18)`
-  - Botão ✕ de remoção: `opacity 0.4`, hover `color #f87171`
-- **Botão "Atribuir"**: **oculto em repouso** (`opacity 0`), aparece no hover do row — `bg rgba(139,92,246,0.08) border rgba(139,92,246,0.18) color #a78bfa`, ícone SVG `+`
-
-### ModalAtribuirDocente
-
-- **Overlay**: `rgba(0,0,0,0.82)` + `backdrop-filter blur(4px)`
-- **Painel**: `bg #13131a border rgba(139,92,246,0.2) border-radius 18px shadow 0 32px 80px rgba(0,0,0,0.6)` + `animation slideUp 0.2s`
-- **Accent bar**: `h-2px gradient(90deg, #7c3aed, #a78bfa, transparent)` — topo do painel
-- **Header**: ícone 40×40 `bg-primary/10 border-primary/20 rounded-11px` + título 14px/900 + subtítulo 11px/600
-- **Aviso jaTemTitular**: `bg rgba(251,191,36,0.07) border rgba(251,191,36,0.18) color #fbbf24`
-- **Campo de busca**: `bg rgba(0,0,0,0.3)` com ícone lupa SVG posicionado
-- **Card de docente**:
-  - Repouso: `bg rgba(255,255,255,0.02) border rgba(255,255,255,0.05) border-radius 12px`
-  - Hover: `border rgba(255,255,255,0.10) bg rgba(255,255,255,0.04)`
-  - **Selecionado**: `border rgba(139,92,246,0.4) bg rgba(139,92,246,0.06) translateY(-1px) shadow 0 4px 16px rgba(139,92,246,0.15)` + **accent bar violet lateral** (`w-3px, opacity 1`)
-  - Avatar: 38×38 `bg-primary/10 border-primary/20 rounded-10px`
-  - Badge "já atribuído": pill com dot colorido por tipo
-- **Seletor de papel**: `bg rgba(139,92,246,0.07) border rgba(139,92,246,0.2) color #c4b5fd text-transform uppercase` — identidade violet
-- **Checkbox**: repouso `border-2 rgba(255,255,255,0.10) rounded-7px`; ativo: `gradient(135deg, #7c3aed, #8b5cf6) + box-shadow 0 2px 8px rgba(139,92,246,0.4)`
-- **Botão Cancelar**: `border rgba(255,255,255,0.08) bg transparent color rgba(255,255,255,0.35)`
-- **Botão Confirmar**: `gradient(135deg, #7c3aed, #8b5cf6) shadow 0 4px 14px rgba(139,92,246,0.35)`, hover `translateY(-1px) shadow maior`; desabilitado: `bg rgba(255,255,255,0.06) color rgba(255,255,255,0.2)`
+- **Layout (`base-02`):** miolo (`#default`) com filtros `<EdDropdown>` de Ano/Semestre e Programa, cards de ciclo (`AtribuicaoCicloCard`), componentes e atribuições; `#sidebar` (`AtribuicaoDashboardSidebar`) sem moldura externa contendo apenas indicadores de alocação/ciclos e gráficos.
+- **Cards de Ciclo e Papel Docente:** bordas nítidas (`4px`), fundo `--ed-card-bg`, `1px solid var(--ed-outline-variant)`, chips semânticos para Titular / Substituto / Auxiliar e botões de atribuição visíveis.
+- **Modal (`ModalAtribuirDocente` sobre `<EdModal>`):** busca com `.ed-input .ed-input--search`, seleção de docente compatível com Light/Dark `--ed-*` e seleção de papel.
 
 ---
 

@@ -11,7 +11,7 @@ Página **pública** para candidatos se inscreverem em editais de docentes:
 - **Validação inline** — CPF validado no front (`validarCPF`) e duplicidade checada no backend (RPC)
 - **CEP automático** — preenche endereço, bairro, cidade, estado via VIACEP
 
-**Rota:** `/inscricao-edital/[id]` | **Layout:** `false` (nenhum) | **Tipo:** Página única (sem SSR)
+**Rota:** `/inscricao-edital/[id]` | **Layout:** `false` (legado — **pendente migração** para o Design System Editorial em [`design_system.md`](../arquitetura/design_system.md)) | **Tipo:** Página única (sem SSR)
 
 ---
 

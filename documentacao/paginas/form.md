@@ -1,6 +1,6 @@
 # Páginas de Formulário
 
-Rotas:
+Rotas (**pendentes de migração** para o Design System Editorial em [`design_system.md`](../arquitetura/design_system.md)):
 - **Formulário público**: `/form/[tipo_proc]/[tipo_cand]/[area_id]/[programa_id]`
 - **Sucesso**: `/form/sucesso?id_inscricao=UUID`
 

@@ -12,7 +12,7 @@ Tela do **aluno** para acompanhar suas inscrições em processos seletivos:
 - **Paginação** — 20 itens por página, scroll interno, paginação fixa no rodapé
 - **Sem abas/filtros** — visão pessoal, apenas as inscrições do próprio aluno
 
-**Rota:** `/meus-processos` | **Layout:** `base` | **Orquestrador:** `pages/meus-processos/index.vue` (~45 linhas)
+**Rota:** `/meus-processos` | **Layout:** `base-02` (com `#sidebar` sem moldura via `MeusProcessosDashboardSidebar`) | **Orquestrador:** `pages/meus-processos/index.vue`
 
 **Diferencial vs `/processos` (admin):** Sem avatar/foto, sem nome, sem abas por área, sem filtros — o aluno só vê os próprios dados.
 
@@ -150,17 +150,12 @@ A RPC `aca_get_minhas_inscricoes` é `SECURITY INVOKER` — resolve o `user_expa
 
 ---
 
-## Contrato Visual Aplicado
+## Contrato Visual Aplicado (Design System Editorial)
 
-- **Layout**: `base` com sidebar
-- **Cards**: `bg-[#0f0f17] border border-white/5 rounded-xl` com hover `border-primary/30`
-- **Badges de status**: `text-[8px]`, cores semânticas (âmbar/verde/vermelho) com borda
-- **Badge de área**: `bg-primary/10 border-primary/20 text-primary`
-- **Badge de turno**: `bg-emerald-500/10 border-emerald-500/20 text-emerald-400`
-- **Botão Detalhes**: outline (`border-white/10`)
-- **Botão Matricular**: primário desabilitado (placeholder)
-- **Scrollbar**: 4px fina e discreta
-- **Paginação**: botões `w-8 h-8 rounded-lg`, ativo `bg-primary text-white`
+> Ver especificação completa em [`design_system.md`](../arquitetura/design_system.md).
+
+- **Layout (`base-02`):** miolo (`#default`) com cards `.ed-card` de inscrições do aluno + `<EdPagination>` ancorada no rodapé; `#sidebar` (`MeusProcessosDashboardSidebar`) sem moldura externa com resumo/KPIs das inscrições.
+- **Cards, Status e Botões:** bordas nítidas (`4px`/`2px`), tokens Light/Dark `--ed-*`, `<EdStatusPill>` para status de Dados/Documentação/Candidatura, botão `.ed-btn-secondary` para Detalhes e `.ed-btn-primary` para Matricular.
 
 ---
 

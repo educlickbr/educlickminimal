@@ -4,7 +4,7 @@
 
 Tela administrativa do módulo acadêmico para **gestão completa da estrutura educacional e oferta de programas**. Esta página orquestra 6 domínios encadeados que vão desde a categorização (Áreas) até a oferta final ao público (Programas + Processos Seletivos).
 
-**Rota:** `/academico_oferta` | **Layout:** `base` | **Orquestrador:** `pages/academico_oferta/index.vue` (~40 linhas)
+**Rota:** `/academico_oferta` | **Layout:** `base-02` (Design System Editorial — `<EdTabs>` no `#header-tabs`, ações primárias no miolo e `#sidebar` sem moldura com `OfertaDashboardSidebar`) | **Orquestrador:** `pages/academico_oferta/index.vue`
 
 ### Mapa Conceitual
 

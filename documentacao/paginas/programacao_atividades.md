@@ -8,7 +8,7 @@ Tela **administrativa** para gestão de conteúdo educacional (LMS) com pipeline
 - **Distribuição** — blueprint: associa conteúdos a Áreas, Cursos, Módulos e Componentes (sem datas, sem execução)
 - **Currículo** — execução: seleciona um programa e ativa/desativa/destaca conteúdos por escopo (programa, componente, módulo/ciclo, aula)
 
-**Rota:** `/programacao_atividades` | **Layout:** `base` | **Orquestrador:** `pages/programacao_atividades/index.vue` (~57 linhas)
+**Rota:** `/programacao_atividades` | **Layout:** `base-02` (com `#sidebar` sem moldura via `ProgAtividadesDashboardSidebar`) | **Orquestrador:** `pages/programacao_atividades/index.vue`
 
 ---
 
@@ -345,29 +345,13 @@ lms_progresso_aluno         -- progresso por conteúdo/aluno
 
 ---
 
-## Contrato Visual Aplicado
+## Contrato Visual Aplicado (Design System Editorial)
 
-(mesmo design system das demais páginas admin — padrão conquistado em `/academico_oferta`, `/atribuicao`, `/meus-processos`)
+> Ver especificação completa em [`design_system.md`](../arquitetura/design_system.md).
 
-### Layout 2 colunas (Distribuição e Currículo)
-
-- **Coluna esquerda** (`w-80`): lista de escopos / árvore acordeon — `bg rgba(255,255,255,0.015) border rgba(255,255,255,0.05) rounded-2xl`
-- **Coluna direita** (`flex-1`): navegador de conteúdos com barra de busca e filtros
-- **Acordeon**: trigger `bg rgba(255,255,255,0.02)` hover `bg rgba(139,92,246,0.05)`; sub-níveis com `font-size 11px` e indentação com `border-left rgba(255,255,255,0.05)`
-- **Ícones de pasta** em SVG violet (`text-violet-400`) — substituem emojis
-- **Chips de tipo**: Material azul (`#93c5fd`), Atividade verde (`#6ee7b7`), Avaliação laranja (`#fdba74`)
-- **Botão "Adicionar"**: `border 1px dashed rgba(255,255,255,0.06)` com ícone `+`; ativo (escopo alvo) → borda violeta + "Cancelar" com `X`
-- **Barra de busca**: `bg rgba(255,255,255,0.015)` com lupa SVG posicionada
-- **Assoc row (painel direito)**: radio à esquerda (checkbox violeta `#8b5cf6` quando marcado), toggle switch à direita com label "Visível"/"Oculto"; título riscado (`line-through` + `opacity 0.4`) quando oculto
-- **Escopo alvo**: badge violeta com label "Escopo alvo" + botão Cancelar vermelho suave
-
-### Modal de Conteúdo (3 passos)
-
-- **Steps numerados** com bolhas (`step--done` com check, `step--future` cinza); aba "Perguntas" só aparece para tipo `avaliacao`
-- Overlay `rgba(0,0,0,0.82)` + painel `bg #13131a border rgba(139,92,246,0.2) rounded-18px`
-- Upload de arquivo com componente `UploadArquivo` (R2 + `global_arquivos`)
-- **Perguntas**: card por pergunta, tipo (dissertativa/múltipla escolha), pontuação, obrigatória; alternativas com radio "Correta" (`:checked` + `@change` — v-model em radio booleano não funciona)
-- Botão Confirmar gradiente `#7c3aed → #8b5cf6` com glow
+- **Layout (`base-02`):** `#header-tabs` com `<EdTabs>` (`Repositório`, `Distribuição`, `Currículo`); árvore, busca, filtros e modais no miolo (`#default`); `#sidebar` (`ProgAtividadesDashboardSidebar`) sem moldura externa com KPIs, gráficos e resumo operacional.
+- **Painéis e Árvore:** superfícies `--ed-card-bg` e `--ed-surface-low`, divisórias `1px solid var(--ed-outline-variant)`, bordas nítidas `4px` / `2px`, chips semânticos de tipo (Material / Atividade / Avaliação) compatíveis com Light e Dark.
+- **Modais (`<EdModal>`):** `ModalProgAtividadesConteudo` e `ModalProgAtividadesBloco` dentro de `.ed-shell` com `.ed-input`, steps numerados e sem gradientes fixos em violeta.
 
 ---
 

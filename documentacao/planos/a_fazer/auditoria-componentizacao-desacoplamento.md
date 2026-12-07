@@ -1,6 +1,8 @@
 # Auditoria de componentização e desacoplamento do front-end
 
-**Status:** inventário por fluxos concluído e revisado; implementação pendente
+**Status:** inventário por fluxos concluído e revisado; implementação parcial por
+verticais, com status consolidado em
+[`auditoria-paginas-verticais/21-status-consolidado-2026-12-07.md`](./auditoria-paginas-verticais/21-status-consolidado-2026-12-07.md)
 **Data do inventário:** 2026-11-30  
 **Escopo:** `front_end/app/pages`, `front_end/app/components` e `front_end/app/composables`
 
@@ -10,7 +12,10 @@ Verificar se o front-end segue o contrato arquitetural definido no projeto:
 
 > Páginas orquestram. Componentes renderizam. Composables contêm lógica. BFFs medeiam. RPCs executam.
 
-Esta etapa é somente diagnóstico. Nenhuma página, componente ou composable foi refatorado como consequência deste inventário.
+Esta etapa começou como diagnóstico. Desde então, as auditorias verticais
+refatoraram páginas por domínio; este documento continua registrando os casos
+que ainda exigem extração e não deve declarar conformidade total antes de
+`/auth/login`, `/inscricao-edital/:id`, `/form/...` e `/` serem fechados.
 
 ## Critérios usados
 
@@ -140,25 +145,15 @@ Estes arquivos não foram classificados como violação direta do contrato de da
 
 ## Mapa de chamadas diretas em páginas
 
-As 16 páginas abaixo foram identificadas com `$fetch`, `useSupabaseClient` ou `.rpc()` dentro do arquivo:
+Após as extrações verticais, permanecem chamadas de dados ou autenticação nos
+seguintes arquivos. O mapa é menor que o inventário histórico anterior:
 
 ```text
-front_end/app/pages/auth/cadastro.vue
 front_end/app/pages/auth/login.vue
-front_end/app/pages/auth/recuperar_senha.vue
-front_end/app/pages/auth/trocar_senha.vue
-front_end/app/pages/cadastro-docente/[token].vue
 front_end/app/pages/form/[tipo_proc]/[tipo_cand]/[area_id]/[programa_id].vue
 front_end/app/pages/form/sucesso.vue
 front_end/app/pages/inscricao-edital/[id].vue
-front_end/app/pages/matriculas/index.vue
-front_end/app/pages/meus-cursos/index.vue
-front_end/app/pages/oferta.vue
-front_end/app/pages/p/calendario/ciclo/[id].vue
-front_end/app/pages/p/calendario/docente/[id].vue
-front_end/app/pages/produtos/index.vue
 front_end/app/pages/test.vue
-front_end/app/pages/trabalhe-conosco.vue
 ```
 
 Nem toda chamada é necessariamente indevida. Páginas públicas de bootstrap, sucesso ou teste podem ter exceções justificadas. Cada uma deve ser validada contra o contrato BFF e contra o fluxo existente antes de ser movida.

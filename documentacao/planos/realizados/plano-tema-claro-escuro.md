@@ -1,7 +1,10 @@
 # Guia — Tema Claro/Escuro no EduClick (padrão de refatoração)
 
-> **Status:** Documentação de padrão — para refatorar páginas/modais que ainda usam cores escuro hardcoded.
-> **Objetivo:** um guia prático com tudo que aprendemos aplicando o tema claro para que qualquer página/modal fique correta no claro e no escuro, de forma consistente.
+> **Status:** ✅ **Concluído / Histórico (fase legada `base`/`wide` + `style.css`).**  
+> Este plano foi concluído para o layout legado (`base.vue`/`wide.vue`) e movido para `documentacao/planos/realizados/`.  
+> Para todas as páginas novas e telas já migradas ao **Design System Editorial** (`base-02`/`wide-02` + `editorial.css`), consulte a especificação vigente em [`documentacao/arquitetura/design_system.md`](../../arquitetura/design_system.md) e [`.agents/skills/padrao-design-ui/SKILL.md`](../../../.agents/skills/padrao-design-ui/SKILL.md).
+>
+> **Objetivo original:** um guia prático com tudo que aprendemos aplicando o tema claro para que qualquer página/modal fique correta no claro e no escuro, de forma consistente.
 
 ---
 

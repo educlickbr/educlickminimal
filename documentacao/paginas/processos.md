@@ -12,7 +12,7 @@ Tela administrativa para gestão de processos seletivos e inscrições:
 - **Modal de Avaliação** — 3 toggle buttons (Dados, Documentação, Candidatura) com cores semânticas
 - **Reatividade** — badges nos cards atualizam instantaneamente após avaliação
 
-**Rota:** `/processos?tab=area_id` | **Layout:** `base` | **Orquestrador:** `pages/processos/index.vue` (~70 linhas)
+**Rota:** `/processos?tab=area_id` | **Layout:** `base-02` (com `#sidebar` sem moldura via `ProcessosDashboardSidebar`) | **Orquestrador:** `pages/processos/index.vue` (~70 linhas)
 
 ## Estado da auditoria vertical (2026-12-01)
 
@@ -238,16 +238,13 @@ Modal Avaliar → POST /api/processos/avaliar → RPC UPDATE
 
 ---
 
-## Contrato Visual Aplicado
+## Contrato Visual Aplicado (Design System Editorial)
 
-- **Layout**: `base` com sidebar
-- **Tabs**: `tabs-nav` com `tab-btn` / `tab-btn--active` + `tab-badge`
-- **Cards**: `bg-[#0f0f17] border border-white/5 rounded-xl` com hover `border-primary/30`
-- **Modais**: overlay `rgba(0,0,0,0.85)`, painel `#13131a`, accent bar gradient, header com ícone, footer com botão outline
-- **Badges de status**: `text-[8px]`, cores semânticas (âmbar/verde/vermelho) com borda
-- **Botões**: primário (preenchido violeta), outline (borda white/10), toggle colorido
-- **Scrollbar**: 4px fina e discreta
-- **Select**: customizado com seta violeta (SVG inline)
+> Ver especificação completa em [`design_system.md`](../arquitetura/design_system.md).
+
+- **Layout (`base-02`):** `#header-tabs` com `<EdTabs>` por área; miolo (`#default`) com busca, `<EdDropdown>` de ano/semestre/programa, listagem `.ed-card` e `<EdPagination>` ancorada no rodapé; `#sidebar` (`ProcessosDashboardSidebar`) dedicada exclusivamente a KPIs/resumos sem moldura externa.
+- **Cards, Status e Ações:** `.ed-card` (`border-radius: 4px`, tokens Light/Dark `--ed-*`), pills semânticas para Dados/Documentação/Candidatura e ações visíveis no card.
+- **Modais (`<EdModal>`):** `ProcessosModalDetalhes` e `ProcessosModalAvaliar` dentro do layout Editorial para herdar `--ed-*`.
 
 ---
 

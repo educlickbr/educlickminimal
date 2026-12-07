@@ -10,7 +10,7 @@ Tela **administrativa** para gestão completa de docentes:
 - **Docentes** — cadastro manual, vínculo com componentes, convite para criar conta, valor hora/aula
 - **Currículos** — propostas espontâneas enviadas pela página `/trabalhe-conosco`
 
-**Rota:** `/docentes` | **Layout:** `base` | **Orquestrador:** `pages/docentes/index.vue`
+**Rota:** `/docentes` | **Layout:** `base-02` (com `#sidebar` sem moldura via `DocentesDashboardSidebar`) | **Orquestrador:** `pages/docentes/index.vue`
 
 ---
 
@@ -343,19 +343,13 @@ email_verificado                  -- BOOLEAN
 
 ---
 
-## Contrato Visual Aplicado
+## Contrato Visual Aplicado (Design System Editorial)
 
-(mesmo design system das páginas Processos Seletivos e Matrículas)
+> Ver especificação completa em [`design_system.md`](../arquitetura/design_system.md).
 
-- **Layout**: `base` com sidebar
-- **Tabs**: `tabs-nav` com `tab-btn` / `tab-btn--active`
-- **Cards docente**: `bg-[#0f0f17] border border-white/5 rounded-xl`
-- **Badge conta**: `px-2 py-0.5 rounded text-[8px] font-black`
-  - Ativa: `bg-emerald-500/10 text-emerald-400 border-emerald-500/20`
-  - Pendente: `bg-amber-500/10 text-amber-400 border-amber-500/20`
-- **Modais**: overlay `rgba(0,0,0,0.85)`, painel `#13131a`, accent bar gradient
-- **Dropdown formulários**: filtrado por tipo_proc=seletivo, tipo_cand=docente, escopo=global
-- **Botões**: primary (violeta), outline (borda), danger (vermelho), success (verde)
+- **Layout (`base-02`):** `#header-tabs` com `<EdTabs>` (`Editais`, `Seleção`, `Docentes`, `Currículos`); miolo (`#default`) mantém todas as ações primárias de criação (`+ Novo Edital`, `+ Cadastrar Docente`), busca, filtros e listas tanto no desktop quanto no mobile; `#sidebar` (`DocentesDashboardSidebar`) exibe apenas KPIs, gráfico por componente e exportação PDF.
+- **Formulários e Modais (`<EdModal>`):** `ModalEdital`, `ModalDocente`, `ModalVinculosDocente` e `ModalAvaliarCandidato` dentro de `.ed-shell` usando `.ed-input` e tokens `--ed-*` Light/Dark.
+- **Badges e Ações:** pills editoriais para status de conta/avaliação e botões `.ed-btn-primary` / `.ed-btn-secondary` / `.ed-act-btn` visíveis em repouso.
 
 ---
 
