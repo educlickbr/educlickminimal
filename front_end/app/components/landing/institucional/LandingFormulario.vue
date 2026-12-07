@@ -34,7 +34,7 @@ const submitLead = async () => {
     isSubmitting.value = true;
 
     try {
-        await $fetch("/api/odoo-lead", {
+        await $fetch("/api/public/salvar-lead", {
             method: "POST",
             body: {
                 personName: form.personName,
