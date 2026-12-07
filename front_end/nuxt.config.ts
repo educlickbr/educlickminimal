@@ -39,6 +39,7 @@ export default defineNuxtConfig({
         "/test",
         "/form/**",
         "/auth/**",
+        "/contato/sucesso",
       ],
     },
   },

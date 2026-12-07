@@ -44,14 +44,12 @@ const submitLead = async () => {
             },
         });
 
-        feedback.type = "success";
-        feedback.message =
-            "Recebido! Seu contato foi enviado para nosso CRM com sucesso.";
-
         form.personName = "";
         form.companyName = "";
         form.email = "";
         form.message = "";
+
+        await navigateTo("/contato/sucesso", { replace: true });
     } catch (error) {
         const defaultMsg =
             "Não foi possível enviar agora. Tente novamente em instantes.";
