@@ -2,7 +2,7 @@
     <div class="site">
         <header class="topbar">
             <div class="container topbar-inner">
-                <a class="brand" href="#">0/tropical</a>
+                <a class="brand" href="https://casazero.studio">casa/o</a>
                 <nav class="menu">
                     <a href="#caos">Caos</a>
                     <a href="#solucao">Solução</a>
@@ -84,7 +84,7 @@
                         <img
                             class="hero-logo"
                             src="/manifesto.png"
-                            alt="Logo tropical da 0/tropical"
+                            alt="Logo da casa/o"
                         />
                         <div class="hero-badge">// MANIFESTO</div>
                     </div>
@@ -300,20 +300,20 @@
 
         <footer class="footer">
             <div class="container footer-inner">
-                <div class="brand">0/tropical</div>
-                <div>© 2026 0/tropical. Tecnologia Sob Medida.</div>
+                <div class="brand">casa/o</div>
+                <div>© 2026 casa/o. Tecnologia Sob Medida.</div>
                 <div class="footer-links">
                     <a
-                        href="https://www.instagram.com/zerotropical/"
+                        href="https://casazero.studio"
                         target="_blank"
                         rel="noopener noreferrer"
-                        >Instagram</a
+                        >Site</a
                     >
                     <a
-                        href="https://www.youtube.com/@zerotropical"
+                        href="https://casazero.studio/#contato"
                         target="_blank"
                         rel="noopener noreferrer"
-                        >YouTube</a
+                        >Contato</a
                     >
                 </div>
             </div>

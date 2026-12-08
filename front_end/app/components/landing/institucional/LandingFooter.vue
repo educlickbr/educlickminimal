@@ -20,12 +20,12 @@
                 >
                     Desenvolvido por
                     <a
-                        href="https://zerotropical.com.br"
+                        href="https://casazero.studio"
                         target="_blank"
                         rel="noopener noreferrer"
                         class="ed-footer-link font-semibold ml-1"
                     >
-                        0/tropical
+                        casa/o
                     </a>
                 </p>
             </div>
@@ -33,12 +33,12 @@
             <!-- Links & Copyright -->
             <div class="flex flex-wrap items-center justify-center gap-4">
                 <a
-                    href="https://zerotropical.com.br"
+                    href="https://casazero.studio"
                     target="_blank"
                     rel="noopener noreferrer"
                     class="ed-footer-link ed-label-sm uppercase inline-flex items-center gap-1"
                 >
-                    <span>Conheça a 0/tropical</span>
+                    <span>Conheça a casa/o</span>
                     <span>→</span>
                 </a>
                 <span
