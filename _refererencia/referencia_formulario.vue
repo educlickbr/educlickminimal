@@ -344,7 +344,7 @@ const submitLead = async () => {
     isSubmitting.value = true;
 
     try {
-        await $fetch("/api/odoo-lead", {
+        await $fetch("/api/public/salvar-lead", {
             method: "POST",
             body: {
                 personName: form.personName,
@@ -354,14 +354,12 @@ const submitLead = async () => {
             },
         });
 
-        feedback.type = "success";
-        feedback.message =
-            "Recebido! Seu contato foi enviado para nosso CRM com sucesso.";
-
         form.personName = "";
         form.companyName = "";
         form.email = "";
         form.message = "";
+
+        await navigateTo("/contato/sucesso", { replace: true });
     } catch (error) {
         const defaultMessage =
             "Não foi possível enviar agora. Tente novamente em instantes.";

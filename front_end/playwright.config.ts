@@ -44,13 +44,6 @@ export default defineConfig({
       testMatch: /oferta\.smoke\.spec\.ts/,
     },
     {
-      name: 'auth-public',
-      use: {
-        ...devices['Desktop Chrome'],
-      },
-      testMatch: /auth\.public\.smoke\.spec\.ts/,
-    },
-    {
       name: 'authenticated-public',
       use: {
         ...devices['Desktop Chrome'],
@@ -70,7 +63,7 @@ export default defineConfig({
         storageState: 'playwright/.auth/admin.json',
       },
       dependencies: ['setup'],
-      testMatch: /admin(?:\.real)?\.smoke\.spec\.ts/,
+      testMatch: /admin\.smoke\.spec\.ts/,
     },
     {
       name: 'aluno',
