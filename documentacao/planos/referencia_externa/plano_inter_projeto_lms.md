@@ -4,7 +4,7 @@
 >
 > **Como usar:** siga as fases da seção [11. Passo a passo de recriação](#11-passo-a-passo-de-recriação) na ordem. As seções 4–10 são a especificação; a seção 12 mostra como estender com novas features (ex.: pré-requisitos de conteúdo).
 >
-> **Fonte:** implementação real em `supabase/migrations/`, `front_end/server/api/`, `front_end/app/` + docs `documentacao/paginas/{programacao_atividades,minhas_atividades,portal-docente}.md` e `documentacao/arquitetura/lms.md`.
+> **Fonte:** implementação real em `supabase/migrations/`, `front_end/server/api/`, `front_end/app/` + docs `documentacao/paginas/{lms,programacao_atividades,minhas_atividades,portal-docente}.md`.
 
 ---
 

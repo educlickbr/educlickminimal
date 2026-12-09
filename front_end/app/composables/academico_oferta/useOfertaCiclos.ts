@@ -111,6 +111,7 @@ export function useOfertaCiclos(deps: {
     descricao: string;
     ano_semestre: string | null;
     turno: string | null;
+    quantidade_periodos: number;
     data_ini: string;
     data_fim: string;
     dias_semana: any[];
@@ -129,6 +130,7 @@ export function useOfertaCiclos(deps: {
           descricao: params.descricao,
           ano_semestre: params.ano_semestre,
           turno: params.turno,
+          quantidade_periodos: params.quantidade_periodos,
           data_ini: params.data_ini,
           data_fim: params.data_fim,
           usuario_id: store.user_expandido_id,

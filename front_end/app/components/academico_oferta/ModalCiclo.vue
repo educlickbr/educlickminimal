@@ -90,6 +90,7 @@ const formGeral = reactive({
     descricao: "",
     ano_semestre: null as string | null,
     turno: null as string | null,
+    quantidade_periodos: 1,
 });
 
 const semestreOptions = computed(() => getAnoSemestreList(10));
@@ -138,6 +139,19 @@ const turnoModel = computed({
     get: () => formGeral.turno || "",
     set: (v: string) => {
         formGeral.turno = v || null;
+    },
+});
+
+const opcoesQuantidadePeriodos = [1, 2, 3, 4].map((valor) => ({
+    value: String(valor),
+    label: `${valor} ${valor === 1 ? "PERÍODO" : "PERÍODOS"}`,
+}));
+
+const quantidadePeriodosModel = computed({
+    get: () => String(formGeral.quantidade_periodos),
+    set: (v: string) => {
+        const valor = Number(v);
+        formGeral.quantidade_periodos = valor >= 1 && valor <= 4 ? valor : 1;
     },
 });
 
@@ -249,7 +263,7 @@ const isValidForSave = computed(
         simulacaoData.value?.saldo_minutos === 0,
 );
 
-async function simularCalendario() {
+async function simularCalendario(options: { silent?: boolean } = {}) {
     const fid = formGeral.id_modulo || props.idModulo;
     if (!fid) {
         activeTab.value = "geral";
@@ -262,9 +276,12 @@ async function simularCalendario() {
         return toast.showToast("Preencha a Data de Início.", { type: "error" });
     }
     if (diasSemana.value.length === 0) {
-        return toast.showToast("Adiciona ao menos um Dia Semanal Regular.", {
-            type: "error",
-        });
+        if (!options.silent) {
+            toast.showToast("Adicione ao menos um dia semanal regular.", {
+                type: "warning",
+            });
+        }
+        return;
     }
     loadingSimulacao.value = true;
     try {
@@ -296,6 +313,7 @@ async function handleSaveFinal() {
         descricao: formGeral.descricao,
         ano_semestre: formGeral.ano_semestre,
         turno: formGeral.turno,
+        quantidade_periodos: formGeral.quantidade_periodos,
         data_ini: formGeral.data_ini,
         data_fim: simulacaoData.value.data_fim,
         dias_semana: diasSemana.value,
@@ -325,18 +343,22 @@ watch(
                 formGeral.descricao = props.initialData.descricao || "";
                 formGeral.ano_semestre = props.initialData.ano_semestre || null;
                 formGeral.turno = props.initialData.turno || null;
+                formGeral.quantidade_periodos = Number(
+                    props.initialData.quantidade_periodos || 1,
+                );
                 const config = await props.cicloCtx.fetchDiasConfig(
                     props.cicloId,
                 );
                 diasSemana.value = config.diasSemana;
                 diasExtras.value = config.diasExtras;
-                await simularCalendario();
+                await simularCalendario({ silent: true });
             } else {
                 formGeral.id_modulo = props.idModulo || null;
                 formGeral.data_ini = "";
                 formGeral.descricao = "";
                 formGeral.ano_semestre = null;
                 formGeral.turno = null;
+                formGeral.quantidade_periodos = 1;
                 diasSemana.value = [];
                 diasExtras.value = [];
             }
@@ -353,6 +375,7 @@ watch(
         eyebrow="OFERTA ACADÊMICA • CICLOS"
         subtitle="Alocação temporal do módulo"
         size="lg"
+        tall
         @close="fechar"
     >
         <EdTabs
@@ -434,6 +457,26 @@ watch(
                     />
                 </label>
             </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="ed-field-group">
+                    <span class="ed-field-label ed-label-sm uppercase">
+                        PERÍODOS POR AULA *
+                    </span>
+                    <EdDropdown
+                        v-model="quantidadePeriodosModel"
+                        :options="opcoesQuantidadePeriodos"
+                        aria-label="Quantidade de períodos por aula"
+                        variant="outlined"
+                    />
+                    <p
+                        class="text-[11px] leading-snug"
+                        style="color: var(--ed-on-surface-variant)"
+                    >
+                        Define quantos lançamentos de frequência cada aula terá.
+                    </p>
+                </div>
+            </div>
         </div>
 
         <!-- TAB PROGRAMAÇÃO -->
@@ -463,13 +506,11 @@ watch(
                 class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 w-full"
             >
                 <div class="min-w-0">
-                    <span
+                    <EdStatusPill
                         v-if="!isValidForSave"
-                        class="ed-label-sm uppercase"
-                        style="color: var(--ed-error)"
-                    >
-                        Rode a simulação e zere o saldo para salvar.
-                    </span>
+                        label="RODE A SIMULAÇÃO E ZERE O SALDO PARA SALVAR"
+                        variant="warning"
+                    />
                     <EdStatusPill
                         v-else
                         label="CRONOGRAMA VÁLIDO · SALDO ZERO"

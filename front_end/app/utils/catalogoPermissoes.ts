@@ -22,12 +22,13 @@ export const CATALOGO_PERMISSOES: RecursoPermissao[] = [
     { ilha: "academico", botao: "atribuicao", rota: "/atribuicao" },
     { ilha: "academico", botao: "programacao_atividades", rota: "/programacao_atividades" },
     { ilha: "academico", botao: "avaliacoes", rota: "/avaliacoes" },
-    { ilha: "academico", botao: "diario_classe", rota: "/diario_classe" },
+    { ilha: "academico", botao: "diario_classe", rota: "/gestao_frequencia" },
     // Ilha Comercial
     { ilha: "comercial", botao: "produtos", rota: "/produtos" },
     { ilha: "comercial", botao: "gateway", rota: "/configuracoes/pagamento" },
     { ilha: "comercial", botao: "vendas", rota: "/vendas" },
     { ilha: "comercial", botao: "dashboard", rota: "/dashboard_vendas" },
+    { ilha: "comercial", botao: "crm", rota: "/crm" },
     // Portal do Aluno
     { ilha: "portal_aluno", botao: "meus_processos", rota: "/meus-processos" },
     { ilha: "portal_aluno", botao: "meus_cursos", rota: "/meus-cursos" },

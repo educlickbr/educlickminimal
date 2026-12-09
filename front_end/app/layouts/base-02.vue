@@ -70,6 +70,8 @@ const pageSubtitle = computed(() => {
     if (route.path === "/minhas_atividades") return "Minhas Atividades";
     if (route.path === "/portal-docente/entregas") return "Portal Docente";
     if (route.path === "/docentes") return "Gestão de Docentes";
+    if (route.path === "/gestao_frequencia" || route.path === "/diario_classe") return "Gestão de Frequência";
+    if (route.path === "/gestao_faltas") return "Gestão de Faltas";
     return "Gestão Acadêmica";
 });
 
@@ -79,7 +81,7 @@ const themeAttr = computed(() => (store.isDark ? "dark" : "light"));
 
 <template>
     <div
-        class="ed-shell min-h-screen lg:h-screen lg:overflow-hidden flex flex-col"
+        class="ed-shell ed-shell--locked min-h-screen lg:h-screen lg:overflow-hidden flex flex-col"
         :data-ed-theme="themeAttr"
     >
         <!-- Gate de produto: sem acesso -->
@@ -123,7 +125,7 @@ const themeAttr = computed(() => (store.isDark ? "dark" : "light"));
         />
 
         <!-- Global Editorial Header -->
-        <header class="ed-header sticky top-0 z-20">
+        <header class="ed-header sticky top-0 z-20 shrink-0">
             <div
                 class="w-full px-4 sm:px-8 h-14 sm:h-16 flex items-center justify-between gap-3 sm:gap-4"
             >
@@ -241,7 +243,7 @@ const themeAttr = computed(() => (store.isDark ? "dark" : "light"));
         </header>
 
         <!-- Main Workspace -->
-        <main class="flex-1 min-h-0 w-full px-4 sm:px-8 py-4 sm:py-8 flex flex-col">
+        <main class="flex-1 min-h-0 lg:overflow-hidden w-full px-4 sm:px-8 py-4 sm:py-6 flex flex-col">
             <div
                 v-if="hasSidebar"
                 class="ed-workspace-grid flex-1 min-h-0 gap-4 sm:gap-8"
@@ -327,7 +329,7 @@ const themeAttr = computed(() => (store.isDark ? "dark" : "light"));
         <!-- Footer -->
         <footer class="ed-footer mt-auto">
             <div
-                class="w-full px-4 sm:px-8 py-4 sm:py-6 flex items-center justify-between gap-2"
+                class="w-full px-4 sm:px-8 py-3 flex items-center justify-between gap-2"
             >
                 <span class="ed-label-sm uppercase tabular-nums">
                     © {{ new Date().getFullYear() }} EDUCLICK

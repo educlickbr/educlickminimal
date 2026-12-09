@@ -249,7 +249,7 @@ const encontrosCount = computed(
                     :class="
                         simulacaoData.saldo_minutos === 0
                             ? 'ed-sim-status--ok'
-                            : 'ed-sim-status--err'
+                            : 'ed-sim-status--warning'
                     "
                 >
                     <Icon
@@ -642,10 +642,10 @@ const encontrosCount = computed(
     border-color: var(--ed-success);
 }
 
-.ed-sim-status--err {
-    background-color: var(--ed-error-container);
-    color: var(--ed-on-error-container);
-    border-color: var(--ed-error);
+.ed-sim-status--warning {
+    background-color: var(--ed-warning-container);
+    color: var(--ed-on-warning-container);
+    border-color: var(--ed-warning);
 }
 
 .ed-error-banner {

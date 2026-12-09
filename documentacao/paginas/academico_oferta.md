@@ -41,7 +41,7 @@ Ciclo ──→ Programa agrega um ou mais Ciclos
 | `aca_plano_aula` | Plano de ensino vinculado a um componente dentro de um módulo | `id_modulo`, `id_componente` |
 | `aca_curso` | Curso (grade curricular) | `id_entidade`, `id_area` |
 | `aca_curso_modulo` | Ponte N:N curso ↔ módulo com ordem/posição | `id_curso`, `id_modulo` |
-| `aca_ciclo` | Turma/execução temporal de um módulo | `id_entidade`, `id_modulo`, `id_programa` |
+| `aca_ciclo` | Turma/execução temporal de um módulo | `id_entidade`, `id_modulo`, `quantidade_periodos` |
 | `aca_ciclo_dia_semana` | Regras de recorrência semanal do ciclo | `id_ciclo` |
 | `aca_ciclo_dia_extra` | Dias específicos (reposições, inclusões) | `id_ciclo` |
 | `aca_calendario` | Calendário gerado (aulas efetivas) | `id_ciclo`, `id_entidade` |
@@ -280,13 +280,19 @@ handleRemoveModulo(cursoId, moduloId) → DELETE /api/academico_oferta/curso_mod
 
 **Objetivo:** CRUD de ciclos (turmas) com motor de geração de calendário completo.
 
+Cada ciclo define a execução temporal do módulo: datas, dias/horários de aula,
+turno e a quantidade de períodos de cada aula. `quantidade_periodos` pertence
+ao ciclo, tem valores de 1 a 4 e inicia em 1 para ciclos existentes. Essa
+configuração será usada pelo Diário de Classe para criar os lançamentos de
+frequência de cada período.
+
 **Componentes:** `OfertaTabCiclos.vue` + `ModalCiclo.vue` + `ciclo/CicloTabProgramacao.vue`
 
 #### 5.1 ModalCiclo — Abas Internas
 
 | Aba | Componente | Função |
 |---|---|---|
-| **Geral** | (inline) | Módulo, descrição, período, ano/semestre, turno |
+| **Geral** | (inline) | Módulo, descrição, período, ano/semestre, turno e quantidade de períodos |
 | **Programação** | `CicloTabProgramacao.vue` | Motor de calendário (simulação + persistência) |
 
 #### 5.2 Aba Geral
@@ -297,6 +303,7 @@ Campos:
 - `ano_semestre` — ex: "2026/1" (sugestão automática via `ano_semestre.ts`: mês ≤ 6 → "Is", mês > 6 → "IIs")
 - `descricao` (título) — sugestão automática: `Nome do Módulo` + `Ano-Semestre` se não preenchido manualmente
 - `turno` — select: `matutino`, `vespertino`, `noturno`, `integral`, `sabado`, `livre`
+- `quantidade_periodos` — select de 1 a 4 períodos por aula (padrão 1)
 - `data_ini` — date
 - `data_fim` — (calculado pelo motor, readonly)
 
@@ -379,7 +386,7 @@ O save do ciclo é uma **transação de 4 etapas** orquestrada pelo composable `
 
 ```
 1. POST /api/academico_oferta/ciclos (upsert do ciclo → RPC aca_upsert_ciclo_v1)
-   ├── id, id_entidade, id_modulo, descricao, ano_semestre, turno, data_ini, data_fim, usuario_id
+   ├── id, id_entidade, id_modulo, descricao, ano_semestre, turno, quantidade_periodos, data_ini, data_fim, usuario_id
    └── retorna id do ciclo
 
 2. POST /api/academico_oferta/ciclo_dia_semana (grava regras semanais)
@@ -600,7 +607,7 @@ Para criar múltiplos programas de uma só vez (ex: um programa para cada ciclo 
 
 | RPC | Descrição |
 |---|---|
-| `aca_upsert_ciclo_v1(p_id, p_id_entidade, p_id_modulo, ..., p_turno, p_ano_semestre)` | Upsert de ciclo |
+| `aca_upsert_ciclo_v1(p_id, p_id_entidade, p_id_modulo, ..., p_turno, p_quantidade_periodos, p_ano_semestre)` | Upsert de ciclo |
 | `aca_delete_ciclo(p_id_entidade, p_id_ciclo)` | Exclusão com cascata (retorna JSONB) |
 | `aca_get_ciclos_do_programa(p_id_programa)` | Ciclos vinculados a um programa |
 
@@ -761,6 +768,7 @@ Para proteger o usuário final de mensagens brutas de erro de banco (`violates f
 ### Turno e Ano/Semestre (Junho 2026)
 - `turno` adicionado ao ciclo (matutino, vespertino, noturno, integral, sabado, livre)
 - `ano_semestre` adicionado ao ciclo
+- `quantidade_periodos` adicionado ao ciclo, com validação entre 1 e 4
 
 ---
 

@@ -9,6 +9,7 @@ const props = withDefaults(
         eyebrowTone?: "secondary" | "error" | "muted";
         subtitle?: string;
         size?: "sm" | "md" | "lg";
+        tall?: boolean;
         closeButtonClass?: string;
     }>(),
     {
@@ -16,6 +17,7 @@ const props = withDefaults(
         eyebrowTone: "secondary",
         subtitle: "",
         size: "md",
+        tall: false,
         closeButtonClass: "ds-modal-close-btn",
     },
 );
@@ -55,7 +57,10 @@ onBeforeUnmount(() => {
     >
         <section
             class="ed-modal-panel"
-            :class="`ed-modal-panel--${size}`"
+            :class="[
+                `ed-modal-panel--${size}`,
+                { 'ed-modal-panel--tall': tall },
+            ]"
         >
             <!-- Header -->
             <header class="ed-modal-header">
@@ -129,6 +134,10 @@ onBeforeUnmount(() => {
     flex-direction: column;
     overflow: hidden;
     color: var(--ed-on-surface);
+}
+
+.ed-modal-panel--tall {
+    max-height: 94vh;
 }
 
 .ed-modal-panel--sm {

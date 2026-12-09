@@ -11,7 +11,7 @@
 | 1 | Atribuição | `/atribuicao` | revisão local aprovada; typecheck/diff aprovados; Playwright bloqueado pela infraestrutura; migration e CRUD manual pendentes |
 | 2 | Programação de Atividades | `/programacao_atividades` | correções locais concluídas; diff/typecheck aprovados; Playwright bloqueado pela infraestrutura; migration local e validação remota/manual pendentes |
 | 3 | Avaliações | `/avaliacoes` | inventário concluído; bloqueada: rota sem página e sem contrato funcional; sem implementação/migration/Playwright |
-| 4 | Diário de Classe | `/diario_classe` | bloqueada: entrada no menu/catálogo sem página ou contrato funcional; relatório 16 |
+| 4 | Gestão de Frequência | `/gestao_frequencia` | primeira aba Diário funcional; Justificativas e Atestados em preparação; relatório 16 |
 
 ## Objetivo
 

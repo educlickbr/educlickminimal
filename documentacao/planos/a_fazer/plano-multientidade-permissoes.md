@@ -172,7 +172,7 @@ RETORNA {
 
 | Ilha | Botões (`chave` → rota) |
 |---|---|
-| `academico` | `oferta_cursos` → `/academico_oferta` · `formularios` → `/formularios` · `processo_seletivo` → `/processos` · `matriculas` → `/matriculas` · `docentes` → `/docentes` · `calendario_escolar` → `/academico_calendario` · `calendario_salas` → `/calendario-salas` · `atribuicao` → `/atribuicao` · `programacao_atividades` → `/programacao_atividades` · `avaliacoes` → `/avaliacoes` · `diario_classe` → `/diario_classe` |
+| `academico` | `oferta_cursos` → `/academico_oferta` · `formularios` → `/formularios` · `processo_seletivo` → `/processos` · `matriculas` → `/matriculas` · `docentes` → `/docentes` · `calendario_escolar` → `/academico_calendario` · `calendario_salas` → `/calendario-salas` · `atribuicao` → `/atribuicao` · `programacao_atividades` → `/programacao_atividades` · `avaliacoes` → `/avaliacoes` · `diario_classe` → `/gestao_frequencia` |
 | `comercial` | `produtos` → `/produtos` · `gateway` → `/configuracoes/pagamento` · `vendas` → `/vendas` · `dashboard` → `/dashboard_vendas` |
 | `portal_aluno` | `meus_processos` → `/meus-processos` · `meus_cursos` → `/meus-cursos` · `minhas_atividades` → `/minhas_atividades` · `certificados` → `/certificados` · `gestao_faltas` → `/gestao_faltas` |
 | `portal_docente` | `atividades_entregas` → `/portal-docente/entregas` · `minha_conta` → `/portal-docente/conta` |

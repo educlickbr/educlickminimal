@@ -6,7 +6,7 @@ Tela **administrativa** para atribuição de docentes a componentes curriculares
 
 - **Filtro por Ano/Semestre** — gerado pelo utils `anoSemestre.ts`, com base na data atual (ex: 24IIs, 25Is, 25IIs, 26Is, 26IIs, 27Is)
 - **Seleção de Programa** — dropdown com programas que têm ciclos no ano/semestre selecionado
-- **Ciclos do programa** — exibidos como cards expansíveis, cada um com seus componentes
+- **Ciclos do programa** — exibidos em acordeão, com um ciclo aberto por vez e rolagem restrita aos componentes do ciclo aberto
 - **Componentes** — cada um mostra docentes já atribuídos (com badge de papel) e botão "Atribuir"
 - **Modal de Atribuição** — busca de docentes elegíveis, seleção visual com card, escolha do papel (titular/substituto/auxiliar)
 
@@ -220,7 +220,7 @@ O dropdown de docentes no modal é filtrado pelos **vínculos elegíveis** do co
 > Ver especificação completa em [`design_system.md`](../arquitetura/design_system.md).
 
 - **Layout (`base-02`):** miolo (`#default`) com filtros `<EdDropdown>` de Ano/Semestre e Programa, cards de ciclo (`AtribuicaoCicloCard`), componentes e atribuições; `#sidebar` (`AtribuicaoDashboardSidebar`) sem moldura externa contendo apenas indicadores de alocação/ciclos e gráficos.
-- **Cards de Ciclo e Papel Docente:** bordas nítidas (`4px`), fundo `--ed-card-bg`, `1px solid var(--ed-outline-variant)`, chips semânticos para Titular / Substituto / Auxiliar e botões de atribuição visíveis.
+- **Cards de Ciclo e Papel Docente:** bordas nítidas (`4px`), fundo `--ed-card-bg`, `1px solid var(--ed-outline-variant)`, cabeçalho acessível de acordeão, chips semânticos para Titular / Substituto / Auxiliar e botões de atribuição visíveis. No desktop, o shell não cria uma segunda rolagem: apenas o conteúdo do ciclo aberto rola internamente.
 - **Modal (`ModalAtribuirDocente` sobre `<EdModal>`):** busca com `.ed-input .ed-input--search`, seleção de docente compatível com Light/Dark `--ed-*` e seleção de papel.
 
 ---

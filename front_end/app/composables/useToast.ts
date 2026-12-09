@@ -24,22 +24,49 @@ export function useToast() {
 
     const showToast = (
         message: string,
-        opts?: { duration?: number; type?: "info" | "error" | "success" },
+        opts?: {
+            duration?: number;
+            type?: "info" | "warning" | "error" | "success";
+        },
     ) => {
         const duration = opts?.duration ?? 5000;
         const type = opts?.type ?? "info";
         const container = ensureContainer();
+        const tokenSource = document.querySelector<HTMLElement>(".ed-shell");
+        const tokens = getComputedStyle(tokenSource || document.documentElement);
+        const token = (name: string, fallback: string) =>
+            tokens.getPropertyValue(name).trim() || fallback;
+
+        const toastColors = {
+            info: {
+                background: token("--ed-surface-container", "#1f2937"),
+                color: token("--ed-on-surface", "#ffffff"),
+                border: token("--ed-outline-variant", "#4b5563"),
+            },
+            warning: {
+                background: token("--ed-warning-container", "#fef3c7"),
+                color: token("--ed-on-warning-container", "#78350f"),
+                border: token("--ed-warning", "#78350f"),
+            },
+            error: {
+                background: token("--ed-error-container", "#ffdad6"),
+                color: token("--ed-on-error-container", "#93000a"),
+                border: token("--ed-error", "#ba1a1a"),
+            },
+            success: {
+                background: token("--ed-success-container", "#dcfce7"),
+                color: token("--ed-on-success-container", "#14532d"),
+                border: token("--ed-success", "#14532d"),
+            },
+        }[type];
 
         const toast = document.createElement("div");
 
         Object.assign(toast.style, {
             pointerEvents: "auto",
-            background: type === "error"
-                ? "#ef4444"
-                : type === "success"
-                ? "#10b981"
-                : "#111827",
-            color: "#fff",
+            background: toastColors.background,
+            color: toastColors.color,
+            border: `1px solid ${toastColors.border}`,
             padding: "10px 14px",
             borderRadius: "8px",
             boxShadow: "0 6px 18px rgba(0,0,0,0.12)",

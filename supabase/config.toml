@@ -51,10 +51,9 @@ schema_paths = []
 
 [db.seed]
 # If enabled, seeds the database after migrations during a db reset.
-enabled = true
-# Specifies an ordered list of seed files to load during db reset.
-# Supports glob patterns relative to supabase directory: "./seeds/*.sql"
-sql_paths = ["./seed.sql"]
+enabled = false
+# The one-time academic fixture is versioned as a migration instead of a
+# recurring local reset seed.
 
 [realtime]
 enabled = true

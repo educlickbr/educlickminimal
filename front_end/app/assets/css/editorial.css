@@ -119,9 +119,9 @@
     --ed-success-container: #133929;
     --ed-on-success-container: #dcfce7;
 
-    --ed-warning: #fde68a;
-    --ed-warning-container: #3d2712;
-    --ed-on-warning-container: #fef3c7;
+    --ed-warning: #eeb949;
+    --ed-warning-container: color-mix(in srgb, #eeb949 18%, #181822);
+    --ed-on-warning-container: #eeb949;
 
     --ed-error: #fca5a5;
     --ed-error-solid: #c81e1e;
@@ -223,8 +223,24 @@
 }
 
 @media (min-width: 1024px) {
+    html:has(.ed-shell--locked),
+    body:has(.ed-shell--locked) {
+        height: 100vh;
+        height: 100dvh;
+        min-height: 0;
+        overflow: hidden;
+    }
+
+    .ed-shell--locked {
+        height: 100vh;
+        height: 100dvh;
+        min-height: 0;
+        overflow: hidden;
+    }
+
     .ed-workspace-grid {
         grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+        grid-template-rows: minmax(0, 1fr);
     }
 }
 

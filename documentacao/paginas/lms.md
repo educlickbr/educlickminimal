@@ -1,7 +1,7 @@
-# Arquitetura do LMS — EduClick (Repositório, Distribuição e Currículo)
+# Domínio LMS — EduClick (Repositório, Distribuição e Currículo)
 
-> Documento-pai da arquitetura do módulo LMS no EduClick.
-> Define o desacoplamento entre o planejamento pedagógico (**Blueprint / Distribuição**) e a execução temporal (**Operação / Currículo**), além do consumo pelo aluno e avaliação docente.
+> Documento centralizador do domínio LMS no EduClick.
+> Define o desacoplamento entre o planejamento pedagógico (**Blueprint / Distribuição**) e a execução temporal (**Operação / Currículo**), além do consumo pelo aluno e avaliação docente. Os contratos transversais continuam nos documentos de arquitetura referenciados abaixo.
 
 ---
 
@@ -20,9 +20,9 @@ Este é o documento-pai que consolida a visão técnica e conceitual do LMS. As 
   - [`plano-multientidade-permissoes.md`](../planos/a_fazer/plano-multientidade-permissoes.md) — Permissões por entidade e domínio (requisito antes da Fase 2.5 de relatórios).
 
 ### 2. Documentação de Páginas e Telas
-- [`programacao_atividades.md`](../paginas/programacao_atividades.md) — Tela administrativa central (Repositório, Distribuição e Currículo).
-- [`minhas_atividades.md`](../paginas/minhas_atividades.md) — Interface de consumo do aluno (`/minhas_atividades`).
-- [`portal-docente.md`](../paginas/portal-docente.md) — Portal do professor e fluxo de correção de entregas (`/portal-docente/entregas`).
+- [`programacao_atividades.md`](./programacao_atividades.md) — Tela administrativa central (Repositório, Distribuição e Currículo).
+- [`minhas_atividades.md`](./minhas_atividades.md) — Interface de consumo do aluno (`/minhas_atividades`).
+- [`portal-docente.md`](./portal-docente.md) — Portal do professor e fluxo de correção de entregas (`/portal-docente/entregas`).
 
 ### 3. Padrões de Recriação (Referência Externa)
 Especificações ponto a ponto de cada componente/dinâmica do LMS:
@@ -37,12 +37,12 @@ Especificações ponto a ponto de cada componente/dinâmica do LMS:
 - [`padrao_dashboard_docente.md`](../planos/referencia_externa/padrao_dashboard_docente.md) — Sidebar do portal docente.
 - [`padrao_animacao_yazi_niri.md`](../planos/referencia_externa/padrao_animacao_yazi_niri.md) — Animações e transições deslizantes YAZI/Niri.
 
-### 4. Arquitetura Complementar
-- [`banco_de_dados.md`](./banco_de_dados.md) — Convenções de nomenclatura, schemas e segurança Supabase.
-- [`servidor_ssr_bff.md`](./servidor_ssr_bff.md) — Camada BFF (`server/api/lms/`, `server/api/docente/`).
-- [`front_end.md`](./front_end.md) — Padrão de componentes, composables e orquestradores.
-- [`guia_refatoracao_desacoplamento.md`](./guia_refatoracao_desacoplamento.md) — Padrão de desacoplamento de modais e abas.
-- [`design_system.md`](./design_system.md) — Design System Editorial vigente (`base-02`/`wide-02`), tokens `--ed-*` e suporte claro/escuro (histórico legado em [`plano-tema-claro-escuro.md`](../planos/realizados/plano-tema-claro-escuro.md)).
+### 4. Contratos técnicos complementares
+- [`banco_de_dados.md`](../arquitetura/banco_de_dados.md) — Convenções de nomenclatura, schemas e segurança Supabase.
+- [`servidor_ssr_bff.md`](../arquitetura/servidor_ssr_bff.md) — Camada BFF (`server/api/lms/`, `server/api/docente/`).
+- [`front_end.md`](../arquitetura/front_end.md) — Padrão de componentes, composables e orquestradores.
+- [`guia_refatoracao_desacoplamento.md`](../arquitetura/guia_refatoracao_desacoplamento.md) — Padrão de desacoplamento de modais e abas.
+- [`design_system.md`](../arquitetura/design_system.md) — Design System Editorial vigente (`base-02`/`wide-02`), tokens `--ed-*` e suporte claro/escuro (histórico legado em [`plano-tema-claro-escuro.md`](../planos/realizados/plano-tema-claro-escuro.md)).
 
 ---
 

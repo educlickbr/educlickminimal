@@ -203,7 +203,7 @@ function statusVariant(
             >
                 <div class="flex items-center justify-between gap-4 pb-4 border-b" style="border-color: var(--ed-outline-variant)">
                     <div class="flex items-center gap-4">
-                        <div class="ed-skeleton w-12 h-12 rounded-full" />
+                        <div class="ed-skeleton w-14 h-16 rounded" />
                         <div class="flex flex-col gap-2">
                             <div class="ed-skeleton h-4 w-40" />
                             <div class="ed-skeleton h-3 w-52" />
@@ -553,9 +553,9 @@ function statusVariant(
 }
 
 .ed-avatar {
-    width: 48px;
-    height: 48px;
-    border-radius: 9999px;
+    width: 56px;
+    height: 64px;
+    border-radius: 2px;
     overflow: hidden;
     flex-shrink: 0;
     border: 1px solid var(--ed-outline-variant);

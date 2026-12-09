@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref } from "vue";
+import { computed, onBeforeUnmount, ref, watch } from "vue";
 import type { UseAtribuicaoReturn } from "~/composables/atribuicao/useAtribuicao";
 import AtribuicaoCicloCard from "~/components/atribuicao/AtribuicaoCicloCard.vue";
 import ModalAtribuirDocente from "~/components/atribuicao/ModalAtribuirDocente.vue";
@@ -42,6 +42,29 @@ const programaProxy = computed({
         props.ctx.programaSelecionado.value = val || null;
     },
 });
+
+// Mantém somente um ciclo aberto por vez. Assim os cabeçalhos dos demais
+// ciclos continuam visíveis e a rolagem fica restrita ao conteúdo aberto.
+const cicloExpandidoId = ref<string | null>(null);
+
+watch(
+    () => props.ctx.ciclos.value,
+    (ciclos) => {
+        const cicloAtualContinuaVisivel = ciclos.some(
+            (ciclo: any) => ciclo.id_ciclo === cicloExpandidoId.value,
+        );
+
+        if (!cicloAtualContinuaVisivel) {
+            cicloExpandidoId.value = ciclos[0]?.id_ciclo || null;
+        }
+    },
+    { immediate: true },
+);
+
+function alternarCiclo(idCiclo: string) {
+    cicloExpandidoId.value =
+        cicloExpandidoId.value === idCiclo ? null : idCiclo;
+}
 
 // ── Modal de atribuição ───────────────────────────────
 const showModal = ref(false);
@@ -225,18 +248,20 @@ onBeforeUnmount(() => {
             </p>
         </div>
 
-        <!-- ── Lista de Ciclos (rolagem interna no desktop) ── -->
+        <!-- ── Acordeão de ciclos (rolagem somente no ciclo aberto) ── -->
         <section
             v-else
             aria-label="Ciclos e componentes do programa"
-            class="flex-1 min-h-0 lg:overflow-y-auto ed-scrollbar flex flex-col gap-4 pr-0.5"
+            class="flex-1 min-h-0 lg:overflow-hidden flex flex-col gap-4 pr-0.5"
         >
             <AtribuicaoCicloCard
                 v-for="ciclo in ctx.ciclos.value"
                 :key="ciclo.id_ciclo"
                 :ciclo="ciclo"
+                :expanded="cicloExpandidoId === ciclo.id_ciclo"
                 @atribuir="abrirModal"
                 @remover="remover"
+                @toggle="alternarCiclo"
             />
         </section>
 

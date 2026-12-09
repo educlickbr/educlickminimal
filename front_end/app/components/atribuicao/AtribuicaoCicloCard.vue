@@ -1,13 +1,15 @@
 <script setup lang="ts">
 defineOptions({ inheritAttrs: false });
 
-defineProps<{
+const props = defineProps<{
     ciclo: any;
+    expanded?: boolean;
 }>();
 
 const emit = defineEmits<{
     (e: "atribuir", ciclo: any, comp: any): void;
     (e: "remover", idAtribuicao: string): void;
+    (e: "toggle", idCiclo: string): void;
 }>();
 
 function getDocenteNome(doc: any): string {
@@ -35,12 +37,23 @@ function formatDate(dateStr: string) {
 </script>
 
 <template>
-    <article class="ed-ciclo-card">
+    <article
+        class="ed-ciclo-card"
+        :class="{ 'ed-ciclo-card--expanded': props.expanded }"
+    >
         <!-- Barra de acento editorial da entidade -->
         <div class="ed-ciclo-accent" />
 
         <!-- Header do ciclo -->
-        <header class="ed-ciclo-header">
+        <button
+            type="button"
+            class="ed-ciclo-header"
+            :aria-expanded="props.expanded"
+            :aria-controls="
+                props.expanded ? `ciclo-${ciclo.id_ciclo}` : undefined
+            "
+            @click="emit('toggle', ciclo.id_ciclo)"
+        >
             <div class="ed-ciclo-icon">
                 <Icon name="ph:book-bookmark-bold" class="w-4 h-4" />
             </div>
@@ -65,101 +78,112 @@ function formatDate(dateStr: string) {
                     ciclo.componentes?.length !== 1 ? "s" : ""
                 }}
             </span>
-        </header>
+            <Icon
+                name="ph:caret-down-bold"
+                class="ed-ciclo-chevron w-4 h-4 shrink-0"
+                aria-hidden="true"
+            />
+        </button>
 
         <!-- Lista de Componentes -->
-        <div class="ed-componentes-list">
-            <div
-                v-for="comp in ciclo.componentes || []"
-                :key="comp.id_modulo_componente"
-                class="ed-comp-row"
-            >
-                <!-- Indicador lateral -->
-                <div class="ed-comp-level-bar" aria-hidden="true" />
+        <div
+            v-if="props.expanded"
+            :id="`ciclo-${ciclo.id_ciclo}`"
+            class="ed-componentes-viewport ed-scrollbar"
+        >
+            <div class="ed-componentes-list">
+                <div
+                    v-for="comp in ciclo.componentes || []"
+                    :key="comp.id_modulo_componente"
+                    class="ed-comp-row"
+                >
+                    <!-- Indicador lateral -->
+                    <div class="ed-comp-level-bar" aria-hidden="true" />
 
-                <!-- Informações do componente -->
-                <div class="ed-comp-info">
-                    <p class="ed-comp-nome">{{ comp.componente_nome }}</p>
-                    <p class="ed-comp-meta tabular-nums">
-                        <span v-if="comp.carga_horaria">
-                            {{ comp.carga_horaria }} min
-                        </span>
-                        <span
-                            v-if="
-                                comp.carga_horaria &&
-                                comp.obrigatorio !== undefined
-                            "
-                        >
-                            ·
-                        </span>
-                        <span
-                            v-if="comp.obrigatorio"
-                            class="font-medium"
-                            style="color: var(--ed-success)"
-                        >
-                            Obrigatório
-                        </span>
-                        <span
-                            v-else
-                            class="font-medium"
-                            style="color: var(--ed-warning)"
-                        >
-                            Eletivo
-                        </span>
-                    </p>
-                </div>
-
-                <!-- Docentes atribuídos -->
-                <div class="ed-comp-docentes">
-                    <template v-if="comp.docentes?.length">
-                        <div
-                            v-for="doc in comp.docentes"
-                            :key="doc.id_atribuicao"
-                            class="ed-doc-chip"
-                            :class="tipoConfig(doc.tipo).cls"
-                        >
-                            <span
-                                class="ed-doc-chip-dot"
-                                aria-hidden="true"
-                            />
-                            <span
-                                class="ed-doc-chip-nome"
-                                :title="getDocenteNome(doc)"
-                            >
-                                {{ getDocenteNome(doc) }}
+                    <!-- Informações do componente -->
+                    <div class="ed-comp-info">
+                        <p class="ed-comp-nome">{{ comp.componente_nome }}</p>
+                        <p class="ed-comp-meta tabular-nums">
+                            <span v-if="comp.carga_horaria">
+                                {{ comp.carga_horaria }} min
                             </span>
-                            <span class="ed-doc-chip-sep" aria-hidden="true">
+                            <span
+                                v-if="
+                                    comp.carga_horaria &&
+                                    comp.obrigatorio !== undefined
+                                "
+                            >
                                 ·
                             </span>
-                            <span class="ed-doc-chip-tipo ed-label-sm uppercase">
-                                {{ tipoConfig(doc.tipo).label }}
-                            </span>
-                            <button
-                                type="button"
-                                class="ed-doc-chip-remove"
-                                title="Remover atribuição"
-                                aria-label="Remover atribuição"
-                                @click="emit('remover', doc.id_atribuicao)"
+                            <span
+                                v-if="comp.obrigatorio"
+                                class="font-medium"
+                                style="color: var(--ed-success)"
                             >
-                                <Icon name="ph:x-bold" class="w-3 h-3" />
-                            </button>
-                        </div>
-                    </template>
-                    <span v-else class="ed-comp-sem-docente">
-                        Nenhum docente atribuído
-                    </span>
-                </div>
+                                Obrigatório
+                            </span>
+                            <span
+                                v-else
+                                class="font-medium"
+                                style="color: var(--ed-warning)"
+                            >
+                                Eletivo
+                            </span>
+                        </p>
+                    </div>
 
-                <!-- Botão atribuir -->
-                <div class="ed-comp-actions">
-                    <button
-                        type="button"
-                        class="ed-btn-atribuir ed-label-sm uppercase"
-                        @click="emit('atribuir', ciclo, comp)"
-                    >
-                        <Icon name="ph:plus-bold" class="w-3.5 h-3.5" />
-                        <span>Atribuir</span>
-                    </button>
+                    <!-- Docentes atribuídos -->
+                    <div class="ed-comp-docentes">
+                        <template v-if="comp.docentes?.length">
+                            <div
+                                v-for="doc in comp.docentes"
+                                :key="doc.id_atribuicao"
+                                class="ed-doc-chip"
+                                :class="tipoConfig(doc.tipo).cls"
+                            >
+                                <span
+                                    class="ed-doc-chip-dot"
+                                    aria-hidden="true"
+                                />
+                                <span
+                                    class="ed-doc-chip-nome"
+                                    :title="getDocenteNome(doc)"
+                                >
+                                    {{ getDocenteNome(doc) }}
+                                </span>
+                                <span class="ed-doc-chip-sep" aria-hidden="true">
+                                    ·
+                                </span>
+                                <span class="ed-doc-chip-tipo ed-label-sm uppercase">
+                                    {{ tipoConfig(doc.tipo).label }}
+                                </span>
+                                <button
+                                    type="button"
+                                    class="ed-doc-chip-remove"
+                                    title="Remover atribuição"
+                                    aria-label="Remover atribuição"
+                                    @click.stop="emit('remover', doc.id_atribuicao)"
+                                >
+                                    <Icon name="ph:x-bold" class="w-3 h-3" />
+                                </button>
+                            </div>
+                        </template>
+                        <span v-else class="ed-comp-sem-docente">
+                            Nenhum docente atribuído
+                        </span>
+                    </div>
+
+                    <!-- Botão atribuir -->
+                    <div class="ed-comp-actions">
+                        <button
+                            type="button"
+                            class="ed-btn-atribuir ed-label-sm uppercase"
+                            @click.stop="emit('atribuir', ciclo, comp)"
+                        >
+                            <Icon name="ph:plus-bold" class="w-3.5 h-3.5" />
+                            <span>Atribuir</span>
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -168,11 +192,19 @@ function formatDate(dateStr: string) {
 
 <style scoped>
 .ed-ciclo-card {
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    min-height: 0;
     background-color: var(--ed-card-bg);
     border: 1px solid var(--ed-outline-variant);
     border-radius: 4px;
     overflow: hidden;
     transition: border-color 120ms ease-out;
+}
+
+.ed-ciclo-card--expanded {
+    flex: 1 1 0%;
 }
 
 .ed-ciclo-card:hover {
@@ -185,12 +217,46 @@ function formatDate(dateStr: string) {
 }
 
 .ed-ciclo-header {
+    appearance: none;
+    width: 100%;
     display: flex;
     align-items: center;
     gap: 12px;
     padding: 14px 18px;
+    border: 0;
     border-bottom: 1px solid var(--ed-outline-variant);
     background-color: var(--ed-card-bg);
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.ed-ciclo-header:hover {
+    background-color: var(--ed-surface-low);
+}
+
+.ed-ciclo-header:focus-visible {
+    position: relative;
+    z-index: 1;
+    outline: 2px solid var(--ed-secondary);
+    outline-offset: -2px;
+}
+
+.ed-ciclo-chevron {
+    color: var(--ed-on-surface-variant);
+    transition: transform 120ms ease-out;
+}
+
+.ed-ciclo-card--expanded .ed-ciclo-chevron {
+    transform: rotate(180deg);
+}
+
+.ed-componentes-viewport {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
 }
 
 .ed-ciclo-icon {

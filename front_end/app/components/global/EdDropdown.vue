@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 
 export interface EdDropdownOption {
     value: string;
@@ -29,15 +29,23 @@ const emit = defineEmits<{
 
 const open = ref(false);
 const rootRef = ref<HTMLElement | null>(null);
+const triggerRef = ref<HTMLButtonElement | null>(null);
+const menuRef = ref<HTMLUListElement | null>(null);
+const menuStyle = ref<Record<string, string>>({});
+const teleportTarget = ref<HTMLElement | string>("body");
 
 const selectedLabel = computed(() => {
     const found = props.options.find((opt) => opt.value === props.modelValue);
     return found ? found.label : props.placeholder;
 });
 
-function toggle() {
+async function toggle() {
     if (props.disabled) return;
     open.value = !open.value;
+    if (open.value) {
+        await nextTick();
+        updateMenuPosition();
+    }
 }
 
 function close() {
@@ -47,6 +55,46 @@ function close() {
 function selectOption(value: string) {
     emit("update:modelValue", value);
     close();
+}
+
+function updateMenuPosition() {
+    if (!open.value || !triggerRef.value || !menuRef.value) return;
+
+    const triggerRect = triggerRef.value.getBoundingClientRect();
+    const viewportPadding = 8;
+    const menuNaturalHeight = menuRef.value.scrollHeight;
+    const availableBelow = Math.max(
+        0,
+        window.innerHeight - triggerRect.bottom - viewportPadding,
+    );
+    const availableAbove = Math.max(0, triggerRect.top - viewportPadding);
+    const opensAbove =
+        availableBelow < Math.min(menuNaturalHeight, 280) &&
+        availableAbove > availableBelow;
+    const availableSpace = opensAbove ? availableAbove : availableBelow;
+    const maxHeight = Math.max(
+        80,
+        Math.min(280, availableSpace || 280),
+    );
+    const renderedHeight = Math.min(menuNaturalHeight, maxHeight);
+    const left = Math.min(
+        Math.max(viewportPadding, triggerRect.left),
+        Math.max(viewportPadding, window.innerWidth - triggerRect.width - viewportPadding),
+    );
+
+    menuStyle.value = {
+        top: `${
+            opensAbove
+                ? Math.max(viewportPadding, triggerRect.top - renderedHeight - 4)
+                : triggerRect.bottom + 4
+        }px`,
+        left: `${left}px`,
+        width: `${Math.min(
+            triggerRect.width,
+            window.innerWidth - viewportPadding * 2,
+        )}px`,
+        maxHeight: `${maxHeight}px`,
+    };
 }
 
 function onDocumentClick(event: MouseEvent) {
@@ -64,13 +112,20 @@ function onKeydown(event: KeyboardEvent) {
 }
 
 onMounted(() => {
+    teleportTarget.value =
+        (rootRef.value?.closest(".ed-shell") as HTMLElement | null) ||
+        document.body;
     document.addEventListener("click", onDocumentClick);
     document.addEventListener("keydown", onKeydown);
+    window.addEventListener("resize", updateMenuPosition);
+    window.addEventListener("scroll", updateMenuPosition, true);
 });
 
 onBeforeUnmount(() => {
     document.removeEventListener("click", onDocumentClick);
     document.removeEventListener("keydown", onKeydown);
+    window.removeEventListener("resize", updateMenuPosition);
+    window.removeEventListener("scroll", updateMenuPosition, true);
 });
 </script>
 
@@ -86,6 +141,7 @@ onBeforeUnmount(() => {
         ]"
     >
         <button
+            ref="triggerRef"
             type="button"
             class="ed-dropdown-trigger ed-label-md uppercase"
             :aria-label="ariaLabel"
@@ -102,26 +158,31 @@ onBeforeUnmount(() => {
             />
         </button>
 
-        <ul
-            v-if="open"
-            role="listbox"
-            :aria-label="ariaLabel"
-            class="ed-dropdown-menu ed-scrollbar"
-        >
-            <li
-                v-for="opt in options"
-                :key="opt.value"
-                role="option"
-                :aria-selected="opt.value === modelValue"
-                class="ed-dropdown-option ed-label-md uppercase"
-                :class="{
-                    'ed-dropdown-option--selected': opt.value === modelValue,
-                }"
-                @click.stop="selectOption(opt.value)"
+        <Teleport :to="teleportTarget">
+            <ul
+                v-if="open"
+                ref="menuRef"
+                role="listbox"
+                :aria-label="ariaLabel"
+                class="ed-dropdown-menu ed-scrollbar"
+                :style="menuStyle"
+                @click.stop
             >
-                <span class="truncate">{{ opt.label }}</span>
-            </li>
-        </ul>
+                <li
+                    v-for="opt in options"
+                    :key="opt.value"
+                    role="option"
+                    :aria-selected="opt.value === modelValue"
+                    class="ed-dropdown-option ed-label-md uppercase"
+                    :class="{
+                        'ed-dropdown-option--selected': opt.value === modelValue,
+                    }"
+                    @click.stop="selectOption(opt.value)"
+                >
+                    <span class="truncate">{{ opt.label }}</span>
+                </li>
+            </ul>
+        </Teleport>
     </div>
 </template>
 
@@ -178,11 +239,8 @@ onBeforeUnmount(() => {
 }
 
 .ed-dropdown-menu {
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: calc(100% + 4px);
-    z-index: 40;
+    position: fixed;
+    z-index: 80;
     margin: 0;
     padding: 0;
     list-style: none;

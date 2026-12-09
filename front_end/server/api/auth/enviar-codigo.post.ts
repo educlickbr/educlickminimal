@@ -16,6 +16,27 @@ export default defineEventHandler(async (event) => {
         throw createError({ statusCode: 400, message: "Dados incompletos." });
     }
 
+    const requestedEmail = String(body.email).trim().toLowerCase();
+    const requestedUserId = String(body.id_user_expandido).trim().toLowerCase();
+
+    // O endpoint é público durante o onboarding. Confirma a relação
+    // e-mail -> user_expandido antes de gerar/entregar um código.
+    const { data: onboarding, error: onboardingError } = await (client as any).rpc(
+        "auth_verificar_email",
+        { p_email: requestedEmail },
+    );
+
+    if (
+        onboardingError ||
+        !onboarding?.pode_criar_conta ||
+        String(onboarding.id_user_expandido || "").toLowerCase() !== requestedUserId
+    ) {
+        throw createError({
+            statusCode: 403,
+            message: "O e-mail não corresponde a um pré-cadastro disponível.",
+        });
+    }
+
     // Gera código
     const { data, error } = await (client as any).rpc("aca_gerar_codigo_verificacao", {
         p_id_user_expandido: body.id_user_expandido,

@@ -44,6 +44,7 @@ async function handleLogout() {
 const route = useRoute();
 const pageSubtitle = computed(() => {
     if (route.path === "/formularios") return "Construtor de Formulários";
+    if (route.path === "/crm") return "CRM Comercial";
     if (route.path === "/docentes") return "Gestão de Docentes";
     if (route.path === "/processos") return "Processos Seletivos";
     if (route.path === "/academico_oferta") return "Oferta Acadêmica";
@@ -58,7 +59,7 @@ const themeAttr = computed(() => (store.isDark ? "dark" : "light"));
 
 <template>
     <div
-        class="ed-shell min-h-screen lg:h-screen lg:overflow-hidden flex flex-col"
+        class="ed-shell ed-shell--locked min-h-screen lg:h-screen lg:overflow-hidden flex flex-col"
         :data-ed-theme="themeAttr"
     >
         <!-- Gate de produto: sem acesso -->
@@ -241,7 +242,7 @@ const themeAttr = computed(() => (store.isDark ? "dark" : "light"));
         <!-- Footer -->
         <footer class="ed-footer mt-auto">
             <div
-                class="w-full px-4 sm:px-8 py-4 sm:py-5 flex items-center justify-between gap-2"
+                class="w-full px-4 sm:px-8 py-3 flex items-center justify-between gap-2"
             >
                 <span class="ed-label-sm uppercase tabular-nums">
                     © {{ new Date().getFullYear() }} EDUCLICK

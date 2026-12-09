@@ -124,7 +124,7 @@ Catálogo **constante no front + seed** (decisão 2026-08-21 — sem tabela `app
 | `academico` | `atribuicao` | `/atribuicao` |
 | `academico` | `programacao_atividades` | `/programacao_atividades` |
 | `academico` | `avaliacoes` | `/avaliacoes` |
-| `academico` | `diario_classe` | `/diario_classe` |
+| `academico` | `diario_classe` | `/gestao_frequencia` |
 | `comercial` | `produtos` | `/produtos` |
 | `comercial` | `gateway` | `/configuracoes/pagamento` |
 | `comercial` | `vendas` | `/vendas` |

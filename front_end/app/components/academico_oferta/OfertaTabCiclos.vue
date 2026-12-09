@@ -192,6 +192,17 @@ onMounted(() => fetchCiclos());
                         </span>
                     </div>
                 </div>
+
+                <div
+                    class="flex items-center justify-between gap-2"
+                    style="color: var(--ed-on-surface-variant)"
+                >
+                    <span class="ed-label-sm uppercase">AULA</span>
+                    <span class="ed-label-sm uppercase tabular-nums" style="color: var(--ed-on-surface)">
+                        {{ c.quantidade_periodos || 1 }}
+                        {{ (c.quantidade_periodos || 1) === 1 ? "PERÍODO" : "PERÍODOS" }}
+                    </span>
+                </div>
             </article>
         </div>
 
