@@ -23,10 +23,17 @@ export default defineEventHandler(async (event) => {
         });
     }
 
-    // Dispara webhook (fire-and-forget)
+    // Dispara o webhook e aguarda a entrega antes de responder.
     const webhookUrl = config.powerAutomateLinkWebhook;
-    if (webhookUrl) {
-        $fetch(webhookUrl, {
+    if (!webhookUrl) {
+        throw createError({
+            statusCode: 500,
+            message: "Serviço de convites não configurado.",
+        });
+    }
+
+    try {
+        await $fetch(webhookUrl, {
             method: "POST",
             body: {
                 email: body.email,
@@ -34,8 +41,13 @@ export default defineEventHandler(async (event) => {
                 link: body.link,
                 token: body.token,
             },
-        }).catch((err) => {
-            console.warn("[Power Automate] Falha ao disparar webhook:", err.message);
+        });
+    } catch (err: any) {
+        console.error("[Power Automate] Falha ao disparar webhook:", err);
+        throw createError({
+            statusCode: 502,
+            message: "Não foi possível enviar o convite.",
+            cause: err,
         });
     }
 

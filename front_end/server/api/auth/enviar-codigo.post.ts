@@ -48,18 +48,37 @@ export default defineEventHandler(async (event) => {
 
     const rpcResult = data as any;
 
-    // Dispara webhook
+    if (!rpcResult?.codigo) {
+        throw createError({
+            statusCode: 500,
+            message: "Não foi possível gerar o código de verificação.",
+        });
+    }
+
+    // Dispara o webhook e aguarda a entrega antes de responder.
     const webhookUrl = config.powerAutomateTokenCadastro;
-    if (webhookUrl && rpcResult?.codigo) {
-        $fetch(webhookUrl, {
+    if (!webhookUrl) {
+        throw createError({
+            statusCode: 500,
+            message: "Serviço de envio de código não configurado.",
+        });
+    }
+
+    try {
+        await $fetch(webhookUrl, {
             method: "POST",
             body: {
                 email: body.email,
                 nome: body.nome || "",
                 codigo: rpcResult.codigo,
             },
-        }).catch((err) => {
-            console.warn("[Power Automate] Falha webhook token:", err.message);
+        });
+    } catch (err: any) {
+        console.error("[Power Automate] Falha webhook token:", err);
+        throw createError({
+            statusCode: 502,
+            message: "Não foi possível enviar o código de verificação.",
+            cause: err,
         });
     }
 

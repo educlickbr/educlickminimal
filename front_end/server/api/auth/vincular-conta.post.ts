@@ -112,16 +112,21 @@ export default defineEventHandler(async (event) => {
 
         const origin = getRequestProtocol(event) + "://" + getRequestHost(event);
 
-        $fetch(conviteWebhook, {
-            method: "POST",
-            body: {
-                email: sessionEmail,
-                nome: ue?.nome_completo || "",
-                link: `${origin}/auth/login`,
-            },
-        }).catch((err) => {
-            console.warn("[Power Automate] Falha webhook convite:", err.message);
-        });
+        try {
+            await $fetch(conviteWebhook, {
+                method: "POST",
+                body: {
+                    email: sessionEmail,
+                    nome: ue?.nome_completo || "",
+                    link: `${origin}/auth/login`,
+                },
+            });
+        } catch (err) {
+            // A conta já foi vinculada; não desfazemos a operação por falha
+            // da notificação, mas aguardamos o webhook para evitar cancelamento
+            // prematuro da função serverless.
+            console.warn("[Power Automate] Falha webhook convite:", err);
+        }
     }
 
     return {
