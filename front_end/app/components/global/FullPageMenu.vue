@@ -478,7 +478,7 @@ onBeforeUnmount(() => {
             :class="
                 isStatic
                     ? 'min-h-screen relative'
-                    : 'fixed inset-0 z-[100] h-screen h-[100dvh] overflow-hidden'
+                    : 'fixed inset-0 z-[100] overflow-hidden'
             "
             :data-ed-theme="themeAttr"
             :role="isStatic ? 'region' : 'dialog'"
