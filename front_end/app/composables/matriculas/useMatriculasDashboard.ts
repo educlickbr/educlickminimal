@@ -38,6 +38,7 @@ export function useMatriculasDashboard(
 
     async function fetchDashboard(paramsInput?: {
         anoSemestre?: string;
+        idPrograma?: string;
         idTurma?: string;
     }) {
         loading.value = true;
@@ -47,6 +48,9 @@ export function useMatriculasDashboard(
             const params: Record<string, string> = {};
             if (paramsInput?.anoSemestre) {
                 params.ano_semestre = paramsInput.anoSemestre;
+            }
+            if (paramsInput?.idPrograma) {
+                params.id_programa = paramsInput.idPrograma;
             }
             if (paramsInput?.idTurma) {
                 params.id_turma = paramsInput.idTurma;

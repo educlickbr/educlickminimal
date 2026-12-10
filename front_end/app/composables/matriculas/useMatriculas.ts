@@ -1,5 +1,8 @@
-import { ref, computed } from "vue";
-import { getSemestresParaDrop } from "~/utils/anoSemestre";
+import { ref, computed, watch } from "vue";
+import {
+    getAnoSemestreAtual,
+    getSemestresParaDrop,
+} from "~/utils/anoSemestre";
 import type { useMatriculasCore } from "./useMatriculasCore";
 
 /**
@@ -13,7 +16,8 @@ export function useMatriculas(core: ReturnType<typeof useMatriculasCore>) {
     const fotos = ref<Record<string, string>>({});
 
     // ── Filtros ─────────────────────────────────────────────
-    const filtroAnoSemestre = ref<string>("");
+    const filtroAnoSemestre = ref<string>(getAnoSemestreAtual());
+    const filtroPrograma = ref<string>("");
     const filtroTurma = ref<string>("");
     const filtroBusca = ref("");
     const filtroStatus = ref<string>(""); // '' = todos, 'ativa', 'inativa'
@@ -31,28 +35,71 @@ export function useMatriculas(core: ReturnType<typeof useMatriculasCore>) {
     // página atualmente visível.
     const turmas = ref<any[]>([]);
     const opcoesTurmas = computed(() => {
-        return turmas.value.map((turma) => ({
-            id: String(turma.id),
-            nome: String(turma.nome_turma || "—"),
-            ano_semestre: turma.ano_semestre || "",
-        }));
-    });
-
-    // Programas: extraídos dos resultados (client-side, igual processos)
-    const opcoesProgramas = computed(() => {
+        const semestreSelecionado = filtroAnoSemestre.value;
         const vistos = new Set<string>();
-        return matriculas.value
-            .filter((m) => {
-                if (!m.id_programa || !m.programa_descricao) return false;
-                const key = String(m.id_programa);
-                if (vistos.has(key)) return false;
-                vistos.add(key);
+
+        return turmas.value
+            .filter(
+                (turma) =>
+                    !semestreSelecionado ||
+                    String(turma.ano_semestre || "") === semestreSelecionado,
+            )
+            .filter((turma) => {
+                const id = String(turma.id || "");
+                if (!id || vistos.has(id)) return false;
+                vistos.add(id);
                 return true;
             })
-            .map((m) => ({
-                id: String(m.id_programa),
-                nome: String(m.programa_descricao),
+            .map((turma) => ({
+                id: String(turma.id),
+                nome: String(turma.nome_turma || "—"),
+                ano_semestre: turma.ano_semestre || "",
             }));
+    });
+
+    // Programa e ciclo são filtros independentes. Ambos só recebem opções
+    // do semestre selecionado; nenhum deles obriga a seleção do outro.
+    const opcoesProgramas = computed(() => {
+        const semestreSelecionado = filtroAnoSemestre.value;
+        const vistos = new Set<string>();
+
+        return turmas.value
+            .filter(
+                (turma) =>
+                    !semestreSelecionado ||
+                    String(turma.ano_semestre || "") === semestreSelecionado,
+            )
+            .filter((turma) => {
+                const id = String(turma.id_programa || "");
+                if (!id || vistos.has(id)) return false;
+                vistos.add(id);
+                return true;
+            })
+            .map((turma) => ({
+                id: String(turma.id_programa),
+                nome: String(turma.programa_descricao || "—"),
+            }))
+            .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+    });
+
+    // Ao trocar o semestre, não mantemos um ciclo que pertence ao semestre
+    // anterior selecionado.
+    watch(filtroAnoSemestre, () => {
+        if (
+            filtroPrograma.value &&
+            !opcoesProgramas.value.some(
+                (programa) => programa.id === filtroPrograma.value,
+            )
+        ) {
+            filtroPrograma.value = "";
+        }
+
+        if (
+            filtroTurma.value &&
+            !opcoesTurmas.value.some((turma) => turma.id === filtroTurma.value)
+        ) {
+            filtroTurma.value = "";
+        }
     });
 
     const matriculasVisiveis = computed(() => matriculas.value);
@@ -67,6 +114,7 @@ export function useMatriculas(core: ReturnType<typeof useMatriculasCore>) {
                 limite: String(limite),
             };
             if (idArea && idArea !== "todas") params.id_area = idArea;
+            if (filtroPrograma.value) params.id_programa = filtroPrograma.value;
             if (filtroTurma.value) params.id_turma = filtroTurma.value;
             if (filtroAnoSemestre.value)
                 params.ano_semestre = filtroAnoSemestre.value;
@@ -183,7 +231,8 @@ export function useMatriculas(core: ReturnType<typeof useMatriculasCore>) {
 
     // ── Reset ───────────────────────────────────────────────
     function resetFiltros() {
-        filtroAnoSemestre.value = "";
+        filtroAnoSemestre.value = getAnoSemestreAtual();
+        filtroPrograma.value = "";
         filtroTurma.value = "";
         filtroBusca.value = "";
         filtroStatus.value = "";
@@ -195,6 +244,7 @@ export function useMatriculas(core: ReturnType<typeof useMatriculasCore>) {
         fotos,
         turmas,
         filtroAnoSemestre,
+        filtroPrograma,
         filtroTurma,
         filtroBusca,
         filtroStatus,

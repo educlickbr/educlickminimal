@@ -21,6 +21,7 @@ export function useMatriculasPage() {
     async function recarregarDashboard() {
         await dashboard.fetchDashboard({
             anoSemestre: lista.filtroAnoSemestre.value || undefined,
+            idPrograma: lista.filtroPrograma.value || undefined,
             idTurma: lista.filtroTurma.value || undefined,
         });
     }
@@ -47,6 +48,7 @@ export function useMatriculasPage() {
         [
             core.activeTab,
             lista.filtroAnoSemestre,
+            lista.filtroPrograma,
             lista.filtroTurma,
             lista.filtroBusca,
             lista.filtroStatus,
@@ -61,10 +63,13 @@ export function useMatriculasPage() {
         },
     );
 
-    watch([lista.filtroAnoSemestre, lista.filtroTurma], () => {
-        if (!initialized) return;
-        void recarregarDashboard();
-    });
+    watch(
+        [lista.filtroAnoSemestre, lista.filtroPrograma, lista.filtroTurma],
+        () => {
+            if (!initialized) return;
+            void recarregarDashboard();
+        },
+    );
 
     watch(lista.pagina, () => {
         if (initialized) void recarregar();

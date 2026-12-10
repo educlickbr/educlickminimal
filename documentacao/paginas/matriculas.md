@@ -6,7 +6,7 @@ Tela **administrativa** para gestão de matrículas de alunos nos programas acad
 
 - **Abas dinâmicas por Área** — carregadas via RPC, com filtro por área acadêmica
 - **Cards de alunos matriculados** — foto (ou avatar), nome, email, programa, turma, badges de status
-- **Filtros** — ano/semestre (algarismos romanos), turma via RPC, status (ativa/inativa/cancelada), busca por nome/email
+- **Filtros** — ano/semestre (algarismos romanos), programa, ciclo via RPC, status (ativa/inativa/cancelada), busca por nome/email
 - **Paginação** — 20 itens por página, scroll interno, paginação fixa no rodapé
 - **Modal de Detalhes** — exibe as respostas do formulário de matrícula preenchido pelo aluno, com abas por bloco e arquivos/fotos
 - **Modal de Inativação** — confirmação para inativar matrícula, com atualização reativa instantânea do badge no card
@@ -42,7 +42,8 @@ supabase/migrations/
 ├── 20260713000002_rpc_aca_get_matriculas_filtradas.sql    ← RPC listagem paginada
 ├── 20260713000003_rpc_aca_inativar_matricula.sql          ← RPC de inativar
 ├── 20260713000004_rpc_aca_get_turmas_para_matriculas.sql  ← RPC turmas para dropdown
-└── 20260713000005_fix_rpc_aca_get_matriculas_filtradas.sql ← fix ORDER BY
+├── 20260713000005_fix_rpc_aca_get_matriculas_filtradas.sql ← fix ORDER BY
+└── 20261209170000_matriculas_filtros_programa_ciclo.sql    ← filtros independentes
 ```
 
 ### Estrutura de diretórios
@@ -74,6 +75,8 @@ supabase/migrations/
 ├── 20260713000003_rpc_aca_inativar_matricula.sql
 ├── 20260713000004_rpc_aca_get_turmas_para_matriculas.sql
 ├── 20260713000005_fix_rpc_aca_get_matriculas_filtradas.sql
+├── 20261209160000_realign_cursos_livres_ciclos_semestres.sql
+├── 20261209170000_matriculas_filtros_programa_ciclo.sql
 └── 20261201130000_harden_matriculas_vertical.sql
 ```
 
@@ -92,8 +95,8 @@ GET /api/matriculas
 
 ### Matrículas (cards + paginação)
 ```
-GET /api/matriculas/lista?pagina=1&limite=20&id_area=Y&ano_semestre=26Is&id_turma=T&status=ativa&busca=Z
-  → RPC aca_get_matriculas_filtradas(p_id_entidade, p_id_area, p_ano_semestre, p_id_turma, p_busca, p_status, p_pagina, p_limite)
+GET /api/matriculas/lista?pagina=1&limite=20&id_area=Y&ano_semestre=26Is&id_programa=P&id_turma=T&status=ativa&busca=Z
+  → RPC aca_get_matriculas_filtradas(p_id_entidade, p_id_area, p_ano_semestre, p_id_programa, p_id_turma, p_busca, p_status, p_pagina, p_limite)
     → aca_matricula
       JOIN user_expandido (nome, email)
       JOIN aca_programa (descricao)
@@ -200,12 +203,18 @@ aca_matricula
 
 ### Ano/Semestre — convenção do banco (reusada de Processos)
 - Formato: `26Is` (ano 26, semestre I = 1º), `26IIs` (semestre II = 2º)
-- Utils `anoSemestre.ts`: `getAnoSemestreAtual()` → `"26Is"`, `getSemestresParaDrop(3)` → últimos 3 + atual + próximo
+- Utilitário compartilhado: `front_end/app/utils/anoSemestre.ts`
+- `getAnoSemestreAtual()` calcula o código a partir da data local: janeiro–junho → `I`, julho–dezembro → `II`.
+- `getSemestresParaDrop(3)` gera opções de navegação sem duplicar a regra de cálculo.
+- A página de Matrículas inicia no semestre atual, mas mantém `TODOS OS SEMESTRES` como opção explícita.
 
-### Turma
+### Programa e ciclo
 - Matrícula é vinculada ao **programa**, não à turma diretamente
-- A turma exibida no card é a **primeira turma** do programa (via `aca_ciclo_programa` ORDER BY `data_ini ASC LIMIT 1`)
-- O filtro de turma é **client-side** (filtra sobre dados já carregados), igual ao filtro de programa em Processos
+- O programa pode atravessar vários semestres e um ciclo pode ser compartilhado por vários programas.
+- Os filtros de programa e ciclo são independentes e opcionais.
+- O semestre é a única restrição das opções dos dois dropdowns.
+- Somente ciclo selecionado lista todos os programas vinculados àquele ciclo; somente programa lista todas as matrículas do programa; ambos selecionados formam a interseção.
+- O ciclo exibido no card é a primeira associação dentro do escopo selecionado (semestre/ciclo), ordenada por `data_ini`; o filtro de ciclo é server-side.
 
 ### Hierarquia de formulário (reusada de Processos)
 ```
@@ -240,9 +249,13 @@ Botão "Inativar" fica desabilitado se matrícula já estiver inativa ou cancela
 ### Filtros
 - **Área** → RPC (recarrega)
 - **Ano/Semestre** → RPC (recarrega)
-- **Turma** → client-side (filtro instantâneo sobre dados já carregados)
+- **Programa** → RPC (opcional, independente do ciclo)
+- **Ciclo** → RPC (opcional, independente do programa; opções restritas pelo semestre)
 - **Status** → RPC (recarrega)
 - **Busca** → RPC (recarrega, busca por nome_completo ILIKE ou email ILIKE)
+
+O KPI de ciclos conta ciclos vinculados ao escopo mesmo quando ainda não há
+matrículas; o KPI de matrículas permanece zero nesses casos.
 
 ---
 

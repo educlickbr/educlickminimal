@@ -73,6 +73,9 @@ export function useDiarioClasse() {
     const savingKey = ref<string | null>(null);
     const error = ref("");
     const initialized = ref(false);
+    const relatorio = ref<any | null>(null);
+    const relatorioLoading = ref(false);
+    const relatorioError = ref("");
 
     const cicloOptions = computed(() =>
         ciclos.value.map((ciclo) => ({
@@ -255,6 +258,31 @@ export function useDiarioClasse() {
         }
     }
 
+    async function carregarRelatorio(idMatricula: string) {
+        relatorioLoading.value = true;
+        relatorioError.value = "";
+        relatorio.value = null;
+        try {
+            const response = (await $fetch("/api/diario_classe/relatorio", {
+                params: {
+                    id_ciclo: cicloId.value,
+                    id_matricula: idMatricula,
+                },
+            })) as any;
+
+            if (!response?.success) {
+                throw new Error(response?.message || "Não foi possível carregar o relatório de frequência.");
+            }
+            relatorio.value = response;
+            return response;
+        } catch (cause: any) {
+            relatorioError.value = cause?.data?.message || cause?.message || "Não foi possível carregar o relatório de frequência.";
+            return null;
+        } finally {
+            relatorioLoading.value = false;
+        }
+    }
+
     async function init() {
         if (!initialized.value) await loadCatalogos();
         if (cicloId.value) await carregarPauta();
@@ -274,6 +302,9 @@ export function useDiarioClasse() {
         savingKey,
         error,
         initialized,
+        relatorio,
+        relatorioLoading,
+        relatorioError,
         cicloOptions,
         programaOptions,
         itens,
@@ -284,6 +315,7 @@ export function useDiarioClasse() {
         loadCatalogos,
         carregarPauta,
         salvarStatus,
+        carregarRelatorio,
         getInitial,
         formatDataBr,
         init,

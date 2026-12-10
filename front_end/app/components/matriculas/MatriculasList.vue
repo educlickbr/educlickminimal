@@ -19,6 +19,7 @@ const filtrosAbertosMobile = ref(false);
 const filtrosAtivosCount = computed(() => {
     let count = 0;
     if (ctx.filtroAnoSemestre.value) count += 1;
+    if (ctx.filtroPrograma.value) count += 1;
     if (ctx.filtroTurma.value) count += 1;
     if (ctx.filtroStatus.value) count += 1;
     return count;
@@ -32,8 +33,16 @@ const opcoesSemestreDropdown = computed(() => [
     })),
 ]);
 
+const opcoesProgramaDropdown = computed(() => [
+    { value: "", label: "TODOS OS PROGRAMAS" },
+    ...ctx.opcoesProgramas.value.map((programa: any) => ({
+        value: programa.id,
+        label: programa.nome,
+    })),
+]);
+
 const opcoesTurmaDropdown = computed(() => [
-    { value: "", label: "TODAS AS TURMAS" },
+    { value: "", label: "TODOS OS CICLOS" },
     ...ctx.opcoesTurmas.value.map((t: any) => ({
         value: t.id,
         label: t.ano_semestre ? `${t.nome} (${t.ano_semestre})` : t.nome,
@@ -118,9 +127,9 @@ function statusVariant(
                 </button>
             </div>
 
-            <!-- 3 Dropdowns (sempre visíveis em md+, recolhíveis no mobile) -->
+            <!-- Filtros independentes; o semestre restringe as opções de programa e ciclo. -->
             <div
-                class="ed-filter-grid grid-cols-1 md:grid-cols-3"
+                class="ed-filter-grid"
                 :class="filtrosAbertosMobile ? 'grid' : 'hidden md:grid'"
             >
                 <!-- Semestre -->
@@ -133,12 +142,22 @@ function statusVariant(
                     />
                 </div>
 
-                <!-- Turma -->
+                <!-- Programa -->
+                <div class="ed-select-cell">
+                    <EdDropdown
+                        v-model="ctx.filtroPrograma.value"
+                        :options="opcoesProgramaDropdown"
+                        aria-label="Filtrar por programa"
+                        variant="inline"
+                    />
+                </div>
+
+                <!-- Ciclo -->
                 <div class="ed-select-cell">
                     <EdDropdown
                         v-model="ctx.filtroTurma.value"
                         :options="opcoesTurmaDropdown"
-                        aria-label="Filtrar por turma"
+                        aria-label="Filtrar por ciclo"
                         variant="inline"
                     />
                 </div>
@@ -388,9 +407,20 @@ function statusVariant(
         border-top: none;
         border-bottom: 1px solid var(--ed-outline-variant);
         background-color: transparent;
-        width: fit-content;
+        width: 100%;
         max-width: 100%;
-        grid-template-columns: repeat(3, minmax(180px, 260px));
+        grid-template-columns: repeat(2, minmax(180px, 1fr));
+    }
+}
+
+@media (min-width: 1280px) {
+    .ed-filter-grid {
+        /* Semestre e status são compactos; programa e ciclo recebem o espaço. */
+        grid-template-columns:
+            minmax(128px, 0.75fr)
+            minmax(220px, 1.35fr)
+            minmax(220px, 1.35fr)
+            minmax(145px, 0.85fr);
     }
 }
 

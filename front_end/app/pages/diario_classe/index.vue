@@ -15,6 +15,8 @@ const abasGestao = [
 const abaAtiva = ref("diario");
 const periodoAtivo = ref("1");
 const observacaoInput = ref<HTMLTextAreaElement | null>(null);
+const relatorioAberto = ref(false);
+const relatorioAluno = ref<any | null>(null);
 let buscaTimer: ReturnType<typeof setTimeout> | null = null;
 
 const observacaoModal = ref<{
@@ -148,6 +150,12 @@ function selecionarStatus(item: any, periodo: any, status: string) {
 
     if (periodo.status === status) return;
     void diario.salvarStatus(item, periodo, status);
+}
+
+async function abrirRelatorioAluno(item: any) {
+    relatorioAluno.value = item;
+    relatorioAberto.value = true;
+    await diario.carregarRelatorio(item.id_matricula);
 }
 
 async function confirmarObservacao() {
@@ -445,76 +453,88 @@ onBeforeUnmount(() => {
                                     </div>
 
                                     <!-- Controles de Período (1 clique: P | F | J | A) -->
-                                    <div
-                                        class="diario-periods-wrap"
-                                        :class="{ 'diario-periods-wrap--multi': exibindoTodosPeriodos }"
-                                    >
+                                    <div class="diario-student-controls">
                                         <div
-                                            v-for="periodo in periodosVisiveis(item)"
-                                            :key="periodo.periodo"
-                                            class="diario-period-block"
+                                            class="diario-periods-wrap"
+                                            :class="{ 'diario-periods-wrap--multi': exibindoTodosPeriodos }"
                                         >
                                             <div
-                                                v-if="exibindoTodosPeriodos"
-                                                class="diario-period-head"
+                                                v-for="periodo in periodosVisiveis(item)"
+                                                :key="periodo.periodo"
+                                                class="diario-period-block"
                                             >
-                                                <span class="ed-label-sm uppercase">
-                                                    {{ periodoLabel(periodo.periodo) }}
-                                                </span>
-                                                <span
-                                                    v-if="!periodo.status"
-                                                    class="ed-label-sm uppercase diario-awaiting-tag"
-                                                >
-                                                    AGUARDANDO
-                                                </span>
-                                            </div>
-
-                                            <div class="diario-period-controls">
-                                                <button
-                                                    v-if="periodo.status === 'J' || periodo.status === 'A'"
-                                                    type="button"
-                                                    class="diario-note-btn"
-                                                    :title="periodo.observacao || 'Ver ou editar observação'"
-                                                    :aria-label="`Ver ou editar observação de ${item.nome_estudante} (${periodoLabel(periodo.periodo)})`"
-                                                    @click="abrirObservacao(item, periodo, periodo.status, true)"
-                                                >
-                                                    <Icon name="ph:note-pencil-bold" class="w-4 h-4" />
-                                                </button>
-                                                <div v-else class="diario-note-spacer" aria-hidden="true" />
-
                                                 <div
-                                                    role="group"
-                                                    :aria-label="`Frequência de ${item.nome_estudante} — ${periodoLabel(periodo.periodo)}`"
-                                                    class="diario-segmented"
-                                                    :class="{
-                                                        'diario-segmented--saving':
-                                                            diario.savingKey.value === statusKey(item, periodo),
-                                                    }"
+                                                    v-if="exibindoTodosPeriodos"
+                                                    class="diario-period-head"
                                                 >
-                                                    <button
-                                                        v-for="opt in statusButtons"
-                                                        :key="opt.value"
-                                                        type="button"
-                                                        class="diario-seg-btn"
-                                                        :class="[
-                                                            periodo.status === opt.value
-                                                                ? `diario-seg-btn--active-${opt.tone}`
-                                                                : '',
-                                                        ]"
-                                                        :aria-pressed="periodo.status === opt.value"
-                                                        :title="opt.title"
-                                                        :disabled="
-                                                            diario.savingKey.value === statusKey(item, periodo) ||
-                                                            item.status_matricula !== 'ativa'
-                                                        "
-                                                        @click="selecionarStatus(item, periodo, opt.value)"
+                                                    <span class="ed-label-sm uppercase">
+                                                        {{ periodoLabel(periodo.periodo) }}
+                                                    </span>
+                                                    <span
+                                                        v-if="!periodo.status"
+                                                        class="ed-label-sm uppercase diario-awaiting-tag"
                                                     >
-                                                        <span class="diario-seg-short">{{ opt.short }}</span>
-                                                        <span class="diario-seg-label">{{ opt.label }}</span>
+                                                        AGUARDANDO
+                                                    </span>
+                                                </div>
+
+                                                <div class="diario-period-controls">
+                                                    <button
+                                                        v-if="periodo.status === 'J' || periodo.status === 'A'"
+                                                        type="button"
+                                                        class="diario-note-btn"
+                                                        :title="periodo.observacao || 'Ver ou editar observação'"
+                                                        :aria-label="`Ver ou editar observação de ${item.nome_estudante} (${periodoLabel(periodo.periodo)})`"
+                                                        @click="abrirObservacao(item, periodo, periodo.status, true)"
+                                                    >
+                                                        <Icon name="ph:note-pencil-bold" class="w-4 h-4" />
                                                     </button>
+                                                    <div v-else class="diario-note-spacer" aria-hidden="true" />
+
+                                                    <div
+                                                        role="group"
+                                                        :aria-label="`Frequência de ${item.nome_estudante} — ${periodoLabel(periodo.periodo)}`"
+                                                        class="diario-segmented"
+                                                        :class="{
+                                                            'diario-segmented--saving':
+                                                                diario.savingKey.value === statusKey(item, periodo),
+                                                        }"
+                                                    >
+                                                        <button
+                                                            v-for="opt in statusButtons"
+                                                            :key="opt.value"
+                                                            type="button"
+                                                            class="diario-seg-btn"
+                                                            :class="[
+                                                                periodo.status === opt.value
+                                                                    ? `diario-seg-btn--active-${opt.tone}`
+                                                                    : '',
+                                                            ]"
+                                                            :aria-pressed="periodo.status === opt.value"
+                                                            :title="opt.title"
+                                                            :disabled="
+                                                                diario.savingKey.value === statusKey(item, periodo) ||
+                                                                item.status_matricula !== 'ativa'
+                                                            "
+                                                            @click="selecionarStatus(item, periodo, opt.value)"
+                                                        >
+                                                            <span class="diario-seg-short">{{ opt.short }}</span>
+                                                            <span class="diario-seg-label">{{ opt.label }}</span>
+                                                        </button>
+                                                    </div>
                                                 </div>
                                             </div>
                                         </div>
+
+                                        <button
+                                            type="button"
+                                            class="diario-report-btn"
+                                            :aria-label="`Visualizar relatório de faltas de ${item.nome_estudante || 'aluno'}`"
+                                            title="Visualizar relatório de faltas"
+                                            @click.stop="abrirRelatorioAluno(item)"
+                                        >
+                                            <Icon name="ph:chart-line-up-bold" class="w-4 h-4" />
+                                        </button>
                                     </div>
                                 </div>
                             </article>
@@ -591,6 +611,15 @@ onBeforeUnmount(() => {
                         </button>
                     </template>
                 </EdModal>
+
+                <DiarioClasseDiarioAlunoRelatorioModal
+                    v-model="relatorioAberto"
+                    :report="diario.relatorio.value"
+                    :student="relatorioAluno"
+                    :loading="diario.relatorioLoading.value"
+                    :error="diario.relatorioError.value"
+                    :format-date="diario.formatDataBr"
+                />
             </section>
         </template>
 
@@ -909,6 +938,50 @@ onBeforeUnmount(() => {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+.diario-student-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    flex: 0 0 auto;
+}
+
+.diario-report-btn {
+    width: 40px;
+    height: 40px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    color: var(--ed-secondary);
+    border: 1px solid var(--ed-outline-variant);
+    border-radius: 2px;
+    background: transparent;
+    cursor: pointer;
+}
+
+.diario-report-btn:hover {
+    color: var(--ed-on-surface);
+    background: var(--ed-surface-container);
+}
+
+@media (max-width: 767px) {
+    .diario-student-controls {
+        width: 100%;
+        align-items: stretch;
+    }
+
+    .diario-student-controls .diario-periods-wrap {
+        flex: 1 1 auto;
+    }
+
+    .diario-report-btn {
+        align-self: center;
+        width: 40px;
+        height: 44px;
+    }
 }
 
 .diario-student-email {
