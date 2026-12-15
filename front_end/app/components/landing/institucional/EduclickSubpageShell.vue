@@ -57,8 +57,8 @@ const activeItem = computed(
         props.page.items[0]!,
 );
 
-const accentBg = computed(() => {
-    switch (activeItem.value.accent) {
+function itemAccent(accent?: "lilac" | "lime" | "yellow") {
+    switch (accent) {
         case "lime":
             return "var(--ec-sage)";
         case "yellow":
@@ -66,7 +66,9 @@ const accentBg = computed(() => {
         default:
             return "var(--ec-lilac)";
     }
-});
+}
+
+const accentBg = computed(() => itemAccent(activeItem.value.accent));
 
 function handleClose() {
     if (props.asOverlay) {
@@ -163,43 +165,141 @@ function handleContatoClick() {
                         role="tablist"
                         :aria-label="`Tópicos de ${page.title}`"
                     >
-                        <button
+                        <div
                             v-for="item in page.items"
                             :key="item.letter"
-                            type="button"
-                            role="tab"
-                            :aria-selected="selectedLetter === item.letter"
-                            class="ed-circle-row"
-                            :class="{
-                                'ed-circle-row--on':
-                                    selectedLetter === item.letter,
-                            }"
-                            @click="selectedLetter = item.letter"
+                            class="flex flex-col"
                         >
-                            <span
-                                class="ed-letter-circle ed-home-mono"
+                            <button
+                                type="button"
+                                role="tab"
+                                :aria-selected="selectedLetter === item.letter"
+                                :aria-expanded="selectedLetter === item.letter"
+                                class="ed-circle-row"
                                 :class="{
-                                    'ed-letter-circle--on':
+                                    'ed-circle-row--on':
                                         selectedLetter === item.letter,
                                 }"
+                                @click="selectedLetter = item.letter"
                             >
-                                {{ item.letter }}
-                            </span>
-                            <div class="flex flex-col gap-1 text-left">
-                                <span class="ed-row-title">
-                                    {{ item.title }}
+                                <span
+                                    class="ed-letter-circle ed-home-mono"
+                                    :class="{
+                                        'ed-letter-circle--on':
+                                            selectedLetter === item.letter,
+                                    }"
+                                >
+                                    {{ item.letter }}
                                 </span>
-                                <span class="ed-row-summary">
-                                    {{ item.summary }}
-                                </span>
+                                <div class="flex flex-col gap-1 text-left flex-1 min-w-0">
+                                    <span class="ed-row-title">
+                                        {{ item.title }}
+                                    </span>
+                                    <span class="ed-row-summary">
+                                        {{ item.summary }}
+                                    </span>
+                                </div>
+                                <Icon
+                                    :name="
+                                        selectedLetter === item.letter
+                                            ? 'ph:caret-up-bold'
+                                            : 'ph:caret-down-bold'
+                                    "
+                                    class="w-4 h-4 shrink-0 mt-1 lg:hidden"
+                                    style="color: var(--ec-ink-muted)"
+                                />
+                            </button>
+
+                            <!-- Acordeão inline no Mobile (< lg): abre imediatamente abaixo do item tocado -->
+                            <div
+                                v-if="selectedLetter === item.letter"
+                                class="block lg:hidden mt-2 mb-1"
+                            >
+                                <div class="ed-context-card ed-context-card--mobile">
+                                    <div class="ed-context-card-head">
+                                        <span
+                                            class="ed-context-badge ed-home-mono"
+                                            :style="{
+                                                backgroundColor: itemAccent(
+                                                    item.accent,
+                                                ),
+                                            }"
+                                        >
+                                            {{ item.badge }}
+                                        </span>
+                                        <div
+                                            v-if="item.metricValue"
+                                            class="text-right"
+                                        >
+                                            <span
+                                                class="ed-home-serif text-lg leading-none block"
+                                            >
+                                                {{ item.metricValue }}
+                                            </span>
+                                            <span
+                                                class="ed-home-mono text-[10px] uppercase"
+                                                style="
+                                                    color: var(--ec-ink-muted);
+                                                "
+                                            >
+                                                {{ item.metricLabel }}
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    <p
+                                        class="text-sm leading-relaxed"
+                                        style="color: var(--ec-ink-soft)"
+                                    >
+                                        {{ item.detail }}
+                                    </p>
+
+                                    <ul class="ed-highlight-list">
+                                        <li
+                                            v-for="point in item.highlights"
+                                            :key="point"
+                                            class="ed-highlight-item"
+                                        >
+                                            <span
+                                                class="ed-highlight-dot"
+                                                :style="{
+                                                    backgroundColor: itemAccent(
+                                                        item.accent,
+                                                    ),
+                                                }"
+                                                aria-hidden="true"
+                                            />
+                                            <span>{{ point }}</span>
+                                        </li>
+                                    </ul>
+
+                                    <slot name="extra" :active-item="item" />
+
+                                    <div class="ed-context-foot">
+                                        <button
+                                            type="button"
+                                            class="ed-home-slash-btn"
+                                            @click="handleContatoClick"
+                                        >
+                                            <span
+                                                class="ed-home-slash-prefix"
+                                                aria-hidden="true"
+                                                >/</span
+                                            >
+                                            <span class="ed-home-slash-label">
+                                                Conversar sobre a minha instituição
+                                            </span>
+                                        </button>
+                                    </div>
+                                </div>
                             </div>
-                        </button>
+                        </div>
                     </div>
                 </div>
             </section>
 
-            <!-- Coluna Direita: Painel contextual do item selecionado -->
-            <section class="ed-sub-right" aria-live="polite">
+            <!-- Coluna Direita (Desktop lg+): Painel contextual do item selecionado -->
+            <section class="hidden lg:flex flex-col ed-sub-right" aria-live="polite">
                 <div class="ed-context-stage">
                     <div class="ed-callout-bar">
                         <span class="ed-callout-pill">
@@ -446,16 +546,17 @@ function handleContatoClick() {
     color: var(--ec-ink-soft);
 }
 
-.ed-sub-right {
-    display: flex;
-    flex-direction: column;
-}
-
 @media (min-width: 1024px) {
     .ed-sub-right {
         position: sticky;
         top: 32px;
     }
+}
+
+.ed-context-card--mobile {
+    padding: 18px;
+    gap: 14px;
+    box-shadow: 4px 4px 0 rgba(27, 28, 26, 0.08);
 }
 
 .ed-context-stage {

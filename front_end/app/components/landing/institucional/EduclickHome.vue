@@ -262,7 +262,7 @@ onBeforeUnmount(() => {
                     </nav>
                 </div>
 
-                <!-- Pilha vertical discreta na borda direita -->
+                <!-- Pilha de ícones (mobile: grade 2x2 alinhada à esquerda; desktop: barra vertical à direita) -->
                 <aside class="ed-rail-icons" aria-label="Acesso rápido">
                     <NuxtLink
                         to="/auth/login"
@@ -784,19 +784,13 @@ onBeforeUnmount(() => {
     transform: translateY(14px);
 }
 
-/* Faixa Superior em 4 colunas + pilha de ícones à direita */
+/* Faixa Superior: 2 colunas compactas no mobile (estilo editorial) e 4 no desktop */
 .ed-home-top {
     position: relative;
     display: grid;
-    grid-template-columns: 1fr;
-    gap: 24px;
-    padding-right: 48px;
-}
-
-@media (min-width: 768px) {
-    .ed-home-top {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+    gap: 14px 14px;
+    align-items: start;
 }
 
 @media (min-width: 1024px) {
@@ -813,13 +807,14 @@ onBeforeUnmount(() => {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 8px;
+    gap: 6px;
 }
 
 .ed-logo-rect {
-    min-width: 184px;
-    height: 76px;
-    padding: 16px 24px;
+    width: 100%;
+    max-width: 184px;
+    height: 64px;
+    padding: 12px 16px;
     background-color: var(--ec-sage);
     border: 1px solid var(--ec-line);
     display: inline-flex;
@@ -829,21 +824,42 @@ onBeforeUnmount(() => {
     transition: transform 150ms ease-out;
 }
 
+@media (min-width: 1024px) {
+    .ed-logo-rect {
+        min-width: 184px;
+        height: 76px;
+        padding: 16px 24px;
+    }
+}
+
 .ed-logo-rect:hover {
     transform: translateY(-2px);
 }
 
 .ed-logo-rect-img {
-    height: 30px;
+    height: 24px;
     width: auto;
     display: block;
     filter: brightness(0.14);
 }
 
+@media (min-width: 1024px) {
+    .ed-logo-rect-img {
+        height: 30px;
+    }
+}
+
 .ed-logo-caption {
-    font-size: 11px;
-    letter-spacing: 0.04em;
+    font-size: 10px;
+    letter-spacing: 0.03em;
     color: var(--ec-ink-soft);
+}
+
+@media (min-width: 1024px) {
+    .ed-logo-caption {
+        font-size: 11px;
+        letter-spacing: 0.04em;
+    }
 }
 
 /* Coluna 2: Tag stack */
@@ -851,25 +867,33 @@ onBeforeUnmount(() => {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 24px;
+    gap: 12px;
 }
 
-@media (max-width: 1023px) {
+@media (min-width: 1024px) {
     .ed-top-col2 {
-        gap: 16px;
+        gap: 24px;
     }
 }
 
 .ed-mini-slash {
-    width: 28px;
-    height: 28px;
+    width: 24px;
+    height: 24px;
     border: 1px solid var(--ec-line-violet);
     display: inline-flex;
     align-items: center;
     justify-content: center;
     font-family: var(--ec-font-mono);
-    font-size: 13px;
+    font-size: 12px;
     color: var(--ec-purple);
+}
+
+@media (min-width: 1024px) {
+    .ed-mini-slash {
+        width: 28px;
+        height: 28px;
+        font-size: 13px;
+    }
 }
 
 .ed-tag-stack {
@@ -882,11 +906,18 @@ onBeforeUnmount(() => {
 .ed-tag-block {
     display: inline-flex;
     align-items: center;
-    padding: 4px 9px;
-    font-size: 13px;
+    padding: 3px 7px;
+    font-size: 11px;
     font-weight: 500;
     line-height: 1.2;
     color: var(--ec-ink);
+}
+
+@media (min-width: 1024px) {
+    .ed-tag-block {
+        padding: 4px 9px;
+        font-size: 13px;
+    }
 }
 
 .ed-tag-block--lilac {
@@ -897,12 +928,13 @@ onBeforeUnmount(() => {
     background-color: var(--ec-sage);
 }
 
-/* Colunas 3 e 4: Título Colagem + Atalhos */
+/* Colunas 3 e 4: Título Colagem + Atalhos (no mobile fica na col 2 abaixo das tags) */
 .ed-top-col34 {
+    grid-column: 2;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 28px;
+    gap: 16px;
 }
 
 @media (min-width: 1024px) {
@@ -916,8 +948,8 @@ onBeforeUnmount(() => {
     margin: 0;
     display: flex;
     flex-direction: column;
-    gap: 6px;
-    font-size: clamp(44px, 5.2vw, 72px);
+    gap: 5px;
+    font-size: clamp(34px, 9.5vw, 72px);
     line-height: 0.96;
     color: var(--ec-ink);
 }
@@ -957,9 +989,9 @@ onBeforeUnmount(() => {
 
 .ed-top-links {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 16px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
 }
 
 @media (min-width: 1024px) {
@@ -975,15 +1007,25 @@ onBeforeUnmount(() => {
     }
 }
 
-/* Barra vertical de ícones (extrema direita) */
+/* Barra de ícones: no mobile fica embaixo do logo na col 1; no desktop barra vertical à direita */
 .ed-rail-icons {
-    position: absolute;
-    top: 0;
-    right: 0;
+    grid-column: 1;
+    grid-row: 2;
+    align-self: end;
+    justify-self: start;
     display: flex;
-    flex-direction: column;
+    flex-direction: row;
     border: 1px solid var(--ec-line-soft);
     background-color: rgba(255, 255, 255, 0.45);
+}
+
+@media (min-width: 1024px) {
+    .ed-rail-icons {
+        position: absolute;
+        top: 0;
+        right: 0;
+        flex-direction: column;
+    }
 }
 
 .ed-rail-btn {
@@ -995,7 +1037,7 @@ onBeforeUnmount(() => {
     color: var(--ec-ink-soft);
     background: transparent;
     border: none;
-    border-bottom: 1px solid var(--ec-line-soft);
+    border-right: 1px solid var(--ec-line-soft);
     text-decoration: none;
     cursor: pointer;
     transition:
@@ -1004,7 +1046,18 @@ onBeforeUnmount(() => {
 }
 
 .ed-rail-btn:last-child {
-    border-bottom: none;
+    border-right: none;
+}
+
+@media (min-width: 1024px) {
+    .ed-rail-btn {
+        border-right: none;
+        border-bottom: 1px solid var(--ec-line-soft);
+    }
+
+    .ed-rail-btn:last-child {
+        border-bottom: none;
+    }
 }
 
 .ed-rail-btn:hover {
@@ -1012,17 +1065,11 @@ onBeforeUnmount(() => {
     color: var(--ec-ink);
 }
 
-/* Os 4 Portais Inferiores */
+/* Os 4 Portais Inferiores: grade 2x2 no mobile (todos visíveis) e 4 colunas no desktop */
 .ed-home-portals {
     display: grid;
-    grid-template-columns: 1fr;
-    gap: 20px;
-}
-
-@media (min-width: 640px) {
-    .ed-home-portals {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
 }
 
 @media (min-width: 1024px) {
@@ -1035,7 +1082,7 @@ onBeforeUnmount(() => {
 .ed-portal-card {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 6px;
     text-align: left;
     padding: 0;
     background: transparent;
@@ -1044,14 +1091,27 @@ onBeforeUnmount(() => {
     cursor: pointer;
 }
 
+@media (min-width: 1024px) {
+    .ed-portal-card {
+        gap: 10px;
+    }
+}
+
 .ed-portal-heading {
     display: flex;
     align-items: baseline;
-    gap: 8px;
-    font-size: 21px;
+    gap: 5px;
+    font-size: 16px;
     line-height: 1.15;
     color: var(--ec-ink);
     transition: color 140ms ease-out;
+}
+
+@media (min-width: 1024px) {
+    .ed-portal-heading {
+        gap: 8px;
+        font-size: 21px;
+    }
 }
 
 .ed-portal-num {
@@ -1060,7 +1120,7 @@ onBeforeUnmount(() => {
 
 .ed-portal-frame {
     position: relative;
-    aspect-ratio: 1.12 / 1;
+    aspect-ratio: 1 / 1;
     width: 100%;
     border: 1px solid var(--ec-line);
     background-color: rgba(255, 255, 255, 0.35);
@@ -1072,6 +1132,12 @@ onBeforeUnmount(() => {
         background-color 180ms ease-out,
         transform 180ms ease-out,
         box-shadow 180ms ease-out;
+}
+
+@media (min-width: 1024px) {
+    .ed-portal-frame {
+        aspect-ratio: 1.12 / 1;
+    }
 }
 
 .ed-portal-card:hover .ed-portal-frame {
@@ -1103,55 +1169,96 @@ onBeforeUnmount(() => {
     position: relative;
     width: 100%;
     height: 100%;
-    padding: 16px;
+    padding: 8px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
 }
 
+@media (min-width: 640px) {
+    .ed-portal-dual-wrap {
+        padding: 16px;
+    }
+}
+
 .ed-mini-stage-win {
-    width: 86%;
+    width: 92%;
     border: 1px solid var(--ec-line);
     border-radius: 3px;
     background-color: #ffffff;
     overflow: hidden;
-    box-shadow: 3px 3px 0 rgba(27, 28, 26, 0.08);
+    box-shadow: 2px 2px 0 rgba(27, 28, 26, 0.08);
     transition: transform 220ms ease-out;
+}
+
+@media (min-width: 640px) {
+    .ed-mini-stage-win {
+        width: 86%;
+        box-shadow: 3px 3px 0 rgba(27, 28, 26, 0.08);
+    }
 }
 
 .ed-mini-stage-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 6px;
-    padding: 6px 8px;
+    gap: 4px;
+    padding: 4px 6px;
     border-bottom: 1px solid var(--ec-line-soft);
     background-color: var(--ec-surface);
 }
 
+@media (min-width: 640px) {
+    .ed-mini-stage-head {
+        gap: 6px;
+        padding: 6px 8px;
+    }
+}
+
 .ed-mini-live-pill {
-    padding: 1px 5px;
-    font-size: 8px;
+    padding: 1px 4px;
+    font-size: 7px;
     background-color: var(--ec-sage);
     color: var(--ec-sage-deep);
     border: 1px solid var(--ec-sage-deep);
     flex-shrink: 0;
 }
 
+@media (min-width: 640px) {
+    .ed-mini-live-pill {
+        padding: 1px 5px;
+        font-size: 8px;
+    }
+}
+
 .ed-mini-stage-body {
-    padding: 8px;
+    padding: 5px 6px;
     display: flex;
     flex-direction: column;
-    gap: 5px;
+    gap: 3px;
+}
+
+@media (min-width: 640px) {
+    .ed-mini-stage-body {
+        padding: 8px;
+        gap: 5px;
+    }
 }
 
 .ed-mini-btn {
-    padding: 3px 4px;
-    font-size: 8px;
+    padding: 2px 3px;
+    font-size: 7px;
     text-align: center;
     border: 1px solid var(--ec-line);
     background-color: #ffffff;
     color: var(--ec-ink);
+}
+
+@media (min-width: 640px) {
+    .ed-mini-btn {
+        padding: 3px 4px;
+        font-size: 8px;
+    }
 }
 
 .ed-mini-btn--dark {
@@ -1160,29 +1267,46 @@ onBeforeUnmount(() => {
 }
 
 .ed-mini-next {
-    padding: 3px 6px;
-    font-size: 8px;
+    padding: 2px 4px;
+    font-size: 7px;
     text-align: center;
     border: 1px dashed var(--ec-line-soft);
     color: var(--ec-ink-soft);
     background-color: var(--ec-bg);
 }
 
+@media (min-width: 640px) {
+    .ed-mini-next {
+        padding: 3px 6px;
+        font-size: 8px;
+    }
+}
+
 .ed-mini-audio-win {
     align-self: flex-end;
-    width: 78%;
-    margin-top: -18px;
+    width: 86%;
+    margin-top: -12px;
     position: relative;
     z-index: 2;
     border: 1px solid var(--ec-line);
     border-radius: 3px;
     background-color: #ffffff;
-    padding: 9px 10px;
+    padding: 6px 7px;
     display: flex;
     flex-direction: column;
-    gap: 7px;
-    box-shadow: 4px 4px 0 rgba(27, 28, 26, 0.14);
+    gap: 4px;
+    box-shadow: 3px 3px 0 rgba(27, 28, 26, 0.14);
     transition: transform 220ms ease-out;
+}
+
+@media (min-width: 640px) {
+    .ed-mini-audio-win {
+        width: 78%;
+        margin-top: -18px;
+        padding: 9px 10px;
+        gap: 7px;
+        box-shadow: 4px 4px 0 rgba(27, 28, 26, 0.14);
+    }
 }
 
 .ed-portal-card:hover .ed-mini-stage-win {
