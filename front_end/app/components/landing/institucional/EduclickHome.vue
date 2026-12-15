@@ -157,8 +157,8 @@ onBeforeUnmount(() => {
                             class="ed-logo-rect-img"
                         />
                     </button>
-                    <span class="ed-logo-caption ed-home-mono">
-                        um sistema vivo · casa/0
+                    <span class="ed-logo-caption ed-home-mono hidden lg:inline">
+                        por casa/0
                     </span>
                 </div>
 
@@ -293,7 +293,7 @@ onBeforeUnmount(() => {
                             href="https://casazero.studio"
                             target="_blank"
                             rel="noopener noreferrer"
-                            class="ed-home-slash-btn"
+                            class="ed-home-slash-btn ed-slash-desktop-only"
                         >
                             <span
                                 class="ed-home-slash-prefix"
@@ -979,7 +979,7 @@ onBeforeUnmount(() => {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 16px;
+    gap: 12px;
 }
 
 @media (min-width: 1024px) {
@@ -993,8 +993,8 @@ onBeforeUnmount(() => {
     margin: 0;
     display: flex;
     flex-direction: column;
-    gap: 5px;
-    font-size: clamp(34px, 9.5vw, 72px);
+    gap: 4px;
+    font-size: clamp(28px, 8vw, 72px);
     line-height: 0.96;
     color: var(--ec-ink);
 }
@@ -1037,6 +1037,12 @@ onBeforeUnmount(() => {
     flex-direction: column;
     align-items: flex-start;
     gap: 5px;
+}
+
+@media (max-width: 1023px) {
+    .ed-slash-desktop-only {
+        display: none;
+    }
 }
 
 @media (min-width: 1024px) {
@@ -1175,7 +1181,7 @@ onBeforeUnmount(() => {
     aspect-ratio: 1 / 1;
     width: 100%;
     border: 1px solid var(--ec-line);
-    background-color: rgba(255, 255, 255, 0.35);
+    background-color: var(--ec-bg-deep);
     overflow: hidden;
     display: flex;
     align-items: center;
@@ -1193,7 +1199,7 @@ onBeforeUnmount(() => {
 }
 
 .ed-portal-card:hover .ed-portal-frame {
-    background-color: rgba(255, 255, 255, 0.72);
+    background-color: var(--ec-card);
     transform: translateY(-3px);
     box-shadow: 4px 4px 0 var(--ec-ink);
 }
