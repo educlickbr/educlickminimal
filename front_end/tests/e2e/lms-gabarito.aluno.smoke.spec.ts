@@ -1,3 +1,5 @@
+/// <reference types="node" />
+
 import { test, expect, request } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { parseEnv } from 'node:util'
