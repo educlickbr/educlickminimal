@@ -14,16 +14,16 @@ const feedback = reactive<{ type: "success" | "error"; message: string }>({
 
 const nextStepsList = [
     {
-        code: "01 / CENÁRIO REAL",
-        text: "Entendemos sua estrutura acadêmica, regras de avaliação e processo de matrícula.",
+        code: "01. ESCUTA DO SEU MODELO",
+        text: "Entendemos se a sua operação é livre, PBL, seriada ou mista — e como funcionam seus eventos e espaços.",
     },
     {
-        code: "02 / DEMONSTRAÇÃO DIRETA",
-        text: "Mostramos o núcleo funcionando na prática e onde entra a adaptação da sua escola.",
+        code: "02. DEMONSTRAÇÃO NO SEU CENÁRIO",
+        text: "Mostramos os blocos do EduClick configurados para a sua realidade, sem apresentação genérica.",
     },
     {
-        code: "03 / PRÓXIMO PASSO CLARO",
-        text: "Plano objetivo de implantação sem amarras de longo prazo.",
+        code: "03. IMPLANTAÇÃO MODULAR",
+        text: "Você ativa o núcleo imediato e evoluímos juntos os fluxos específicos da sua instituição.",
     },
 ];
 
@@ -85,14 +85,16 @@ const submitLead = async () => {
                         class="ed-font-headline text-2xl sm:text-4xl leading-[1.12] mb-3"
                         style="color: var(--ed-on-surface)"
                     >
-                        Inicie o Contato
+                        Vamos desenhar a operação da sua escola ou centro
+                        cultural?
                     </h2>
                     <p
                         class="text-sm sm:text-base leading-relaxed"
                         style="color: var(--ed-on-surface-variant)"
                     >
-                        Conte qual é o cenário atual da sua escola. Vamos
-                        desenhar juntos o próximo passo.
+                        Conte como funciona o seu modelo pedagógico ou quais
+                        eventos e processos hoje dependem de planilhas
+                        paralelas.
                     </p>
                 </div>
 
@@ -129,13 +131,13 @@ const submitLead = async () => {
                             class="ed-label-sm uppercase"
                             style="color: var(--ed-secondary)"
                         >
-                            SOLICITAR DEMONSTRAÇÃO
+                            AGENDAR DEMONSTRAÇÃO
                         </span>
                         <span
                             class="ed-label-sm uppercase"
                             style="color: var(--ed-outline)"
                         >
-                            RESPOSTA RÁPIDA
+                            RESPOSTA DIRETA · CASA/0
                         </span>
                     </div>
 
@@ -152,7 +154,7 @@ const submitLead = async () => {
                                 id="personName"
                                 v-model.trim="form.personName"
                                 type="text"
-                                placeholder="Ex: Maria Silva"
+                                placeholder="Ex: Marina Costa"
                                 required
                                 class="ed-input"
                             />
@@ -164,13 +166,13 @@ const submitLead = async () => {
                                 class="ed-label-sm uppercase"
                                 style="color: var(--ed-on-surface-variant)"
                             >
-                                Nome da instituição
+                                Instituição, escola ou centro cultural
                             </label>
                             <input
                                 id="companyName"
                                 v-model.trim="form.companyName"
                                 type="text"
-                                placeholder="Ex: Escola Exemplo"
+                                placeholder="Ex: Escola Livre de Cinema, Centro Cultural..."
                                 required
                                 class="ed-input"
                             />
@@ -183,13 +185,13 @@ const submitLead = async () => {
                             class="ed-label-sm uppercase"
                             style="color: var(--ed-on-surface-variant)"
                         >
-                            E-mail para retorno
+                            E-mail ou WhatsApp
                         </label>
                         <input
                             id="email"
                             v-model.trim="form.email"
-                            type="email"
-                            placeholder="maria@escolaexemplo.com"
+                            type="text"
+                            placeholder="contato@instituicao.com.br ou (11) 99999-9999"
                             required
                             class="ed-input"
                         />
@@ -201,13 +203,13 @@ const submitLead = async () => {
                             class="ed-label-sm uppercase"
                             style="color: var(--ed-on-surface-variant)"
                         >
-                            Qual o cenário atual?
+                            O que você precisa organizar hoje?
                         </label>
                         <textarea
                             id="message"
                             v-model.trim="form.message"
                             rows="4"
-                            placeholder="Descreva brevemente como a escola opera hoje e o que precisa ser resolvido..."
+                            placeholder="Ex: turmas modulares, ensino PBL, eventos ao vivo, secretaria, estoque..."
                             required
                             class="ed-input ed-textarea"
                         />
@@ -236,7 +238,18 @@ const submitLead = async () => {
                             class="ed-btn-spinner"
                             aria-hidden="true"
                         />
-                        <span>{{ isSubmitting ? "Enviando..." : "Enviar" }}</span>
+                        <span>
+                            {{
+                                isSubmitting
+                                    ? "Enviando..."
+                                    : "Agendar demonstração"
+                            }}
+                        </span>
+                        <Icon
+                            v-if="!isSubmitting"
+                            name="ph:arrow-right-bold"
+                            class="w-4 h-4"
+                        />
                     </button>
                 </form>
             </div>

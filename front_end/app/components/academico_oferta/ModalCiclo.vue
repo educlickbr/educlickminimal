@@ -1,7 +1,12 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from "vue";
 import { useToast } from "~/composables/useToast";
+import type {
+    CicloEtapa,
+    SalvarCicloEtapaPayload,
+} from "~/composables/academico_oferta/useOfertaCiclos";
 import { getAnoSemestre, getAnoSemestreList } from "~/utils/anoSemestre";
+import CicloTabEtapas from "./ciclo/CicloTabEtapas.vue";
 import CicloTabProgramacao from "./ciclo/CicloTabProgramacao.vue";
 
 interface CicloCtx {
@@ -15,6 +20,15 @@ interface CicloCtx {
     fetchDiasConfig: (
         id_ciclo: string,
     ) => Promise<{ diasSemana: any[]; diasExtras: any[] }>;
+    fetchEtapas: (id_ciclo: string) => Promise<{
+        success: boolean;
+        itens: CicloEtapa[];
+        error?: string;
+    }>;
+    saveEtapa: (
+        payload: SalvarCicloEtapaPayload,
+        options?: { silentSuccessToast?: boolean; successMessage?: string },
+    ) => Promise<{ success: boolean; id?: string; error?: string }>;
 }
 
 const props = defineProps<{
@@ -187,8 +201,153 @@ const formExtra = reactive({
 const simulacaoData = ref<any>(null);
 const loadingSimulacao = ref(false);
 
+// ── Etapas do ciclo (independentes do calendário) ────────
+const savedCicloId = computed(() => props.cicloId || null);
+const etapas = ref<CicloEtapa[]>([]);
+const loadingEtapas = ref(false);
+const etapasError = ref<string | null>(null);
+const savingEtapa = ref(false);
+const togglingEtapaId = ref<string | null>(null);
+const editingEtapaId = ref<string | null>(null);
+const formEtapa = reactive({
+    nome: "",
+    descricao: "",
+    data_inicio: "",
+    data_fim: "",
+    ordem: 1,
+    ativo: true,
+});
+
+function proximaOrdemEtapa(): number {
+    if (etapas.value.length === 0) return 1;
+    const maior = Math.max(
+        ...etapas.value.map((e) => (Number.isFinite(Number(e.ordem)) ? Number(e.ordem) : 0)),
+    );
+    return maior + 1;
+}
+
+function resetFormEtapa() {
+    editingEtapaId.value = null;
+    formEtapa.nome = "";
+    formEtapa.descricao = "";
+    formEtapa.data_inicio = "";
+    formEtapa.data_fim = "";
+    formEtapa.ordem = proximaOrdemEtapa();
+    formEtapa.ativo = true;
+}
+
+async function carregarEtapas(idCiclo: string) {
+    loadingEtapas.value = true;
+    etapasError.value = null;
+    try {
+        const res = await props.cicloCtx.fetchEtapas(idCiclo);
+        if (res.success) {
+            etapas.value = res.itens;
+            if (!editingEtapaId.value) {
+                formEtapa.ordem = proximaOrdemEtapa();
+            }
+        } else {
+            etapas.value = [];
+            etapasError.value =
+                res.error || "Não foi possível carregar as etapas do ciclo.";
+        }
+    } finally {
+        loadingEtapas.value = false;
+    }
+}
+
+function handleEditEtapa(etapa: CicloEtapa) {
+    editingEtapaId.value = etapa.id;
+    formEtapa.nome = etapa.nome || "";
+    formEtapa.descricao = etapa.descricao || "";
+    formEtapa.data_inicio = etapa.data_inicio || "";
+    formEtapa.data_fim = etapa.data_fim || "";
+    formEtapa.ordem = Number.isFinite(Number(etapa.ordem)) ? Number(etapa.ordem) : 0;
+    formEtapa.ativo = etapa.ativo ?? true;
+}
+
+async function handleSaveEtapa() {
+    if (!savedCicloId.value) {
+        return toast.showToast("Salve o ciclo antes de cadastrar etapas.", {
+            type: "error",
+        });
+    }
+    const nomeLimpo = formEtapa.nome.trim();
+    if (!nomeLimpo || !formEtapa.data_inicio || !formEtapa.data_fim) {
+        return toast.showToast("Nome, data de início e data de fim são obrigatórios.", {
+            type: "error",
+        });
+    }
+    if (formEtapa.data_inicio > formEtapa.data_fim) {
+        return toast.showToast(
+            "A data de início não pode ser posterior à data de fim.",
+            { type: "error" },
+        );
+    }
+    const ordemNum = Number(formEtapa.ordem);
+    if (Number.isNaN(ordemNum) || ordemNum < 0) {
+        return toast.showToast("A ordem deve ser maior ou igual a zero.", {
+            type: "error",
+        });
+    }
+
+    savingEtapa.value = true;
+    try {
+        const res = await props.cicloCtx.saveEtapa({
+            id: editingEtapaId.value,
+            id_ciclo: savedCicloId.value,
+            nome: nomeLimpo,
+            descricao: formEtapa.descricao.trim() || null,
+            data_inicio: formEtapa.data_inicio,
+            data_fim: formEtapa.data_fim,
+            ordem: Math.floor(ordemNum),
+            ativo: editingEtapaId.value ? formEtapa.ativo : true,
+        });
+        if (res.success) {
+            await carregarEtapas(savedCicloId.value);
+            resetFormEtapa();
+        }
+    } finally {
+        savingEtapa.value = false;
+    }
+}
+
+async function handleToggleEtapaAtivo(etapa: CicloEtapa) {
+    if (!savedCicloId.value) return;
+    togglingEtapaId.value = etapa.id;
+    try {
+        const novoAtivo = !etapa.ativo;
+        const res = await props.cicloCtx.saveEtapa(
+            {
+                id: etapa.id,
+                id_ciclo: savedCicloId.value,
+                nome: etapa.nome,
+                descricao: etapa.descricao ?? null,
+                data_inicio: etapa.data_inicio,
+                data_fim: etapa.data_fim,
+                ordem: etapa.ordem ?? 0,
+                ativo: novoAtivo,
+            },
+            {
+                successMessage: novoAtivo
+                    ? "Etapa reativada com sucesso!"
+                    : "Etapa desativada com sucesso!",
+            },
+        );
+        if (res.success) {
+            if (editingEtapaId.value === etapa.id) {
+                formEtapa.ativo = novoAtivo;
+            }
+            await carregarEtapas(savedCicloId.value);
+        }
+    } finally {
+        togglingEtapaId.value = null;
+    }
+}
+
 const tabsWithCounts = computed(() => {
     const totalDias = diasSemana.value.length + diasExtras.value.length;
+    const totalEtapas = etapas.value.length;
     return [
         { key: "geral", label: "Dados Iniciais" },
         {
@@ -197,6 +356,10 @@ const tabsWithCounts = computed(() => {
                 totalDias > 0
                     ? `Programação do Ciclo (${totalDias})`
                     : "Programação do Ciclo",
+        },
+        {
+            key: "etapas",
+            label: totalEtapas > 0 ? `Etapas (${totalEtapas})` : "Etapas",
         },
     ];
 });
@@ -336,6 +499,9 @@ watch(
         if (val) {
             activeTab.value = "geral";
             simulacaoData.value = null;
+            etapas.value = [];
+            etapasError.value = null;
+            resetFormEtapa();
             if (props.initialData && props.cicloId) {
                 formGeral.id_modulo =
                     props.initialData.id_modulo || props.idModulo || null;
@@ -346,9 +512,10 @@ watch(
                 formGeral.quantidade_periodos = Number(
                     props.initialData.quantidade_periodos || 1,
                 );
-                const config = await props.cicloCtx.fetchDiasConfig(
-                    props.cicloId,
-                );
+                const [config] = await Promise.all([
+                    props.cicloCtx.fetchDiasConfig(props.cicloId),
+                    carregarEtapas(props.cicloId),
+                ]);
                 diasSemana.value = config.diasSemana;
                 diasExtras.value = config.diasExtras;
                 await simularCalendario({ silent: true });
@@ -499,6 +666,25 @@ watch(
             @simular-calendario="simularCalendario"
             @add-dia-extra="addDiaExtra"
             @remove-dia-extra="removeDiaExtra"
+        />
+
+        <!-- TAB ETAPAS -->
+        <CicloTabEtapas
+            v-if="activeTab === 'etapas'"
+            :saved-ciclo-id="savedCicloId"
+            :etapas="etapas"
+            :loading-etapas="loadingEtapas"
+            :etapas-error="etapasError"
+            :saving-etapa="savingEtapa"
+            :toggling-etapa-id="togglingEtapaId"
+            :editing-etapa-id="editingEtapaId"
+            :form-etapa="formEtapa"
+            @save-etapa="handleSaveEtapa"
+            @reset-etapa="resetFormEtapa"
+            @edit-etapa="handleEditEtapa"
+            @toggle-etapa-ativo="handleToggleEtapaAtivo"
+            @retry-fetch="savedCicloId && carregarEtapas(savedCicloId)"
+            @go-to-tab="activeTab = $event"
         />
 
         <template #footer>

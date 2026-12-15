@@ -6,11 +6,10 @@ const store = useAppStore();
 const mobileOpen = ref(false);
 
 const navLinks = [
-    { id: "dor", label: "O problema" },
-    { id: "core", label: "Como funciona" },
-    { id: "funcionalidades", label: "Funcionalidades" },
-    { id: "diferencial", label: "Diferencial" },
-    { id: "contato", label: "Contato" },
+    { id: "arquitetura", label: "Arquitetura" },
+    { id: "vitrine", label: "Eventos Ao Vivo" },
+    { id: "modulos", label: "Módulos" },
+    { id: "diferencial", label: "casa/0" },
 ];
 
 function scrollTo(id: string, focusInput = false) {
@@ -62,16 +61,17 @@ onBeforeUnmount(() => {
                         src="/educlick_logo.png"
                         alt="EduClick"
                         class="ed-logo-img h-7 sm:h-8 w-auto"
+                        :class="{ 'ed-logo-img--light': !store.isDark }"
                     />
                 </button>
                 <span
                     class="hidden xl:inline-flex ed-label-sm uppercase ed-header-tag"
                 >
-                    SISTEMA ACADÊMICO
+                    ESCOLAS LIVRES · CULTURA
                 </span>
             </div>
 
-            <!-- Navegação Desktop -->
+            <!-- Navegação Desktop (estilo editorial com prefixo /) -->
             <nav
                 aria-label="Seções da página"
                 class="hidden lg:flex items-center gap-6"
@@ -80,10 +80,11 @@ onBeforeUnmount(() => {
                     v-for="link in navLinks"
                     :key="link.id"
                     type="button"
-                    class="ed-nav-link ed-label-sm uppercase"
+                    class="ed-nav-link ed-label-sm inline-flex items-center gap-1.5"
                     @click="scrollTo(link.id)"
                 >
-                    {{ link.label }}
+                    <span class="ed-nav-slash" aria-hidden="true">/</span>
+                    <span class="uppercase">{{ link.label }}</span>
                 </button>
             </nav>
 
@@ -154,7 +155,10 @@ onBeforeUnmount(() => {
                         class="ed-mob-link ed-label-sm uppercase"
                         @click="scrollTo(link.id)"
                     >
-                        <span>{{ link.label }}</span>
+                        <span class="inline-flex items-center gap-1.5">
+                            <span class="ed-nav-slash" aria-hidden="true">/</span>
+                            <span>{{ link.label }}</span>
+                        </span>
                         <Icon
                             name="ph:arrow-right-bold"
                             class="w-3.5 h-3.5"
@@ -193,7 +197,7 @@ onBeforeUnmount(() => {
     border-bottom: 1px solid var(--ed-header-border);
 }
 
-.ed-shell[data-ed-theme="light"] .ed-logo-img {
+.ed-logo-img--light {
     filter: brightness(0.14);
 }
 
@@ -212,8 +216,13 @@ onBeforeUnmount(() => {
     transition: color 140ms ease-out;
 }
 
-.ed-nav-link:hover {
+.ed-nav-slash {
     color: var(--ed-secondary);
+    font-weight: 600;
+}
+
+.ed-nav-link:hover {
+    color: var(--ed-on-surface);
 }
 
 .ed-mobile-panel {

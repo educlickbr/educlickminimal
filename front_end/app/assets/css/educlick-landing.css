@@ -1,0 +1,176 @@
+/* ==========================================================================
+   EDUCLICK — CAPA & PÁGINAS EDITORIAIS (REVISTA CULT · ROXO & SÁLVIA)
+   Escopado estritamente em .ed-home para não interferir no .ed-shell interno
+   ========================================================================== */
+
+.ed-home {
+    --ec-bg: #faf9f5;
+    --ec-bg-deep: #f0eee7;
+    --ec-surface: #f5f3ec;
+    --ec-card: #ffffff;
+    --ec-ink: #1b1c1a;
+    --ec-ink-soft: #494b46;
+    --ec-ink-muted: #757770;
+    --ec-line: #1b1c1a;
+    --ec-line-soft: #cfc9bc;
+    --ec-line-violet: #9e96e8;
+
+    /* Paleta Editorial EduClick + casa/0 (Roxo + Verde Botânico/Sálvia + Terracota) */
+    --ec-purple: #4e45d5;
+    --ec-purple-dark: #352ea3;
+    --ec-lilac: #d6d2fa;
+    --ec-lilac-soft: #e5e3fc;
+
+    --ec-sage: #cbe5d6;
+    --ec-sage-deep: #2e7d5b;
+    --ec-sage-mid: #a4ceb6;
+    --ec-sage-dark: #8bbf9f;
+    --ec-lime: #cbe5d6;
+
+    --ec-yellow: #e08e52;
+    --ec-yellow-hover: #cf7d40;
+    --ec-coral: #df7d74;
+    --ec-apricot: #e8b07d;
+    --ec-slate: #dcd7cc;
+
+    --ec-font-serif: "Newsreader", "Instrument Serif", Georgia, "Times New Roman", serif;
+    --ec-font-sans: "Geist", system-ui, -apple-system, sans-serif;
+    --ec-font-mono: "Geist Mono", ui-monospace, SFMono-Regular, monospace;
+
+    background-color: var(--ec-bg);
+    color: var(--ec-ink);
+    font-family: var(--ec-font-sans);
+    -webkit-font-smoothing: antialiased;
+    min-height: 100dvh;
+}
+
+.ed-home-serif {
+    font-family: var(--ec-font-serif);
+    font-weight: 400;
+    letter-spacing: -0.02em;
+}
+
+.ed-home-mono {
+    font-family: var(--ec-font-mono);
+}
+
+/* Botões editoriais com divisor "/" */
+.ed-home-slash-btn {
+    display: inline-flex;
+    align-items: stretch;
+    border: 1px solid var(--ec-line-violet);
+    background-color: rgba(255, 255, 255, 0.72);
+    color: var(--ec-ink);
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1;
+    transition:
+        background-color 140ms ease-out,
+        border-color 140ms ease-out,
+        transform 140ms ease-out;
+    cursor: pointer;
+}
+
+.ed-home-slash-btn:hover {
+    background-color: var(--ec-lilac-soft);
+    border-color: var(--ec-purple);
+    transform: translateY(-1px);
+}
+
+.ed-home-slash-prefix {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    padding: 9px 0;
+    border-right: 1px solid var(--ec-line-violet);
+    font-family: var(--ec-font-mono);
+    font-size: 13px;
+    color: var(--ec-purple);
+}
+
+.ed-home-slash-label {
+    display: inline-flex;
+    align-items: center;
+    padding: 9px 18px;
+    color: var(--ec-purple-dark);
+    font-weight: 500;
+}
+
+/* Botão fechar/voltar quadrado (terracota editorial) */
+.ed-home-close-btn {
+    width: 46px;
+    height: 46px;
+    background-color: var(--ec-yellow);
+    color: var(--ec-ink);
+    border: 1px solid var(--ec-ink);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+        transform 130ms ease-out,
+        background-color 130ms ease-out;
+}
+
+.ed-home-close-btn:hover {
+    background-color: var(--ec-yellow-hover);
+    transform: scale(1.03);
+}
+
+/* Input limpo na página de contato */
+.ed-home-input {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 11px 14px;
+    background-color: #ffffff;
+    border: 1px solid var(--ec-line);
+    color: var(--ec-ink);
+    font-family: var(--ec-font-sans);
+    font-size: 14px;
+    outline: none;
+    transition: border-color 140ms ease-out, box-shadow 140ms ease-out;
+}
+
+.ed-home-input:focus {
+    border-color: var(--ec-purple);
+    box-shadow: 0 0 0 2px rgba(78, 69, 213, 0.2);
+}
+
+.ed-home-input::placeholder {
+    color: var(--ec-ink-muted);
+}
+
+.ed-home-submit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px 22px;
+    background-color: var(--ec-ink);
+    color: #ffffff;
+    border: 1px solid var(--ec-ink);
+    font-family: var(--ec-font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    transition:
+        background-color 140ms ease-out,
+        color 140ms ease-out,
+        border-color 140ms ease-out;
+}
+
+.ed-home-submit:hover:not(:disabled) {
+    background-color: var(--ec-purple);
+    border-color: var(--ec-purple);
+    color: #ffffff;
+}
+
+.ed-home-submit:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}

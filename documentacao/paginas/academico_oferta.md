@@ -663,14 +663,14 @@ user click "Excluir" → confirmDelete(id)
 
 ### Padrão de Modal
 
+Os modais desta página usam o primitivo editorial **`<EdModal>`** (detalhado em [`documentacao/arquitetura/design_system.md`](../arquitetura/design_system.md)):
+
 ```
-- ModalOverlay (rgba(0,0,0,0.85), sem backdrop-blur)
-- ModalPanel (--sm, --md, ou --lg)
-  - ModalAccentBar (violet)
-  - ModalHeader (ícone + título + subtítulo + close btn)
-  - ModalTabs (se houver abas internas)
-  - Conteúdo scrollável
-  - ModalFooter (cancelar + salvar ou step navigation)
+- <EdModal size="sm|md|lg" :tall="boolean">
+  - Header (eyebrow em Geist Mono + título Raleway + subtítulo + botão fechar .ed-icon-btn)
+  - <EdTabs compact /> (quando houver abas internas)
+  - Corpo rolável (.ed-modal-body.ed-scrollbar) com seções numeradas (.ed-subpanel)
+  - #footer (status + botões .ed-btn-secondary / .ed-btn-primary)
 ```
 
 ### Padrão de Load States Componentes de Lista

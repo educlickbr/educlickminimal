@@ -180,6 +180,7 @@ BEGIN
             FROM public.aca_diario d
             WHERE d.id_entidade = p_id_entidade
               AND d.id_ciclo = v_selected_cycle
+              AND d.id_matricula = b.id_matricula
               AND NOT EXISTS (
                   SELECT 1 FROM dias_calendario dc WHERE dc.data_aula = d.data_aula
               )

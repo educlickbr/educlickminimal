@@ -124,6 +124,7 @@ Legenda:
 | `/academico_calendario` | `base-02` | 🔒 | `pages/academico_calendario/index.vue` |
 | `/calendario-salas` | `base-02` | 🔒 | `pages/calendario-salas/index.vue` |
 | `/atribuicao` | `base-02` | 🔒 | `pages/atribuicao/index.vue` |
+| `/diario_classe` | `base-02` | 🔒 | `pages/diario_classe/index.vue` |
 | `/programacao_atividades` | `base-02` | 🔒 | `pages/programacao_atividades/index.vue` |
 | `/produtos` | `base-02` | 🔒 | `pages/produtos/index.vue` |
 | `/configuracoes/pagamento` | `base-02` | 🔒 | `pages/configuracoes/pagamento.vue` |
@@ -234,7 +235,7 @@ Funções **puras e testáveis**, sem estado:
 
 ## 7. Design System — Contrato Visual Editorial
 
-> **⚠️ O contrato visual vigente do projeto foi consolidado em [`documentacao/arquitetura/design_system.md`](./design_system.md) (e no guia rápido [`.agents/skills/padrao-design-ui/SKILL.md`](../../.agents/skills/padrao-design-ui/SKILL.md)).**  
+> **⚠️ O contrato visual vigente do projeto foi consolidado em [`documentacao/arquitetura/design_system.md`](./design_system.md) (roteado a partir de [`.agents/skills/projeto-educlick/SKILL.md`](../../.agents/skills/projeto-educlick/SKILL.md)).**  
 > As especificações antigas em `#0a0a0c`, `rounded-xl` e `<select>` nativo de `base.vue` foram descontinuadas nas rotas migradas e permanecem apenas enquanto as 10 páginas públicas restantes não são convertidas.
 
 ### Síntese do Padrão Vigente (`editorial.css`)

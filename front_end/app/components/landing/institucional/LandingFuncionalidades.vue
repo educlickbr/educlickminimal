@@ -1,30 +1,57 @@
 <script setup lang="ts">
-const features = [
+const modules = [
     {
-        code: "MÓDULO 01",
-        title: "Diário de Classe Inteligente",
+        code: "MÓDULO 01 · PEDAGÓGICO ATIVO",
+        title: "Ensino Não-Hierárquico & PBL",
         description:
-            "Frequência integrada. Aluno enviou atestado? O sistema processa e automatiza abonos — menos trabalho manual pra secretaria.",
-        icon: "ph:clipboard-text-bold",
-        tag: "Automação",
+            "Formação dinâmica de grupos de trabalho, trilhas flexíveis e registros de avaliação formativa sem depender de notas seriadas rígidas.",
+        icon: "ph:git-fork-bold",
+        tag: "PBL & Trilhas Livres",
         variant: "success" as const,
     },
     {
-        code: "MÓDULO 02",
-        title: "Processo Seletivo & Matrícula Digital",
+        code: "MÓDULO 02 · PALCO & PRODUÇÃO",
+        title: "Gestão e Mesa de Evento Ao Vivo",
         description:
-            "Da inscrição ao contrato e documentos. Fluxo completo pro aluno, painel de controle centralizado pra sua equipe.",
-        icon: "ph:files-bold",
-        tag: "Ponta a ponta",
+            "Monte a programação na esteira, escale colaboradores por turno, controle o tempo de cada etapa com recálculo automático e dispare músicas e efeitos sonoros com fade direto no navegador.",
+        icon: "ph:sliders-horizontal-bold",
+        tag: "Cronômetro & Disparo de Áudio",
         variant: "warning" as const,
     },
     {
-        code: "MÓDULO 03",
-        title: "Gestão de Espaços e Calendários",
+        code: "MÓDULO 03 · CULTURA & FESTIVAIS",
+        title: "Estoque, Brindes & Tarefas de Evento",
         description:
-            "Calendário escolar + salas integrados. Sem choque de horários, com visibilidade em tempo real.",
+            "Organize festas, mostras e vendas de produtos ou brindes da instituição com controle de estoque, insumos e distribuição de tarefas da equipe integrada.",
+        icon: "ph:package-bold",
+        tag: "Operação de Eventos",
+        variant: "neutral" as const,
+    },
+    {
+        code: "MÓDULO 04 · ROTINA ACADÊMICA",
+        title: "Diário de Classe Inteligente",
+        description:
+            "Chamada rápida com geolocalização, envio de atestados pelo aluno e processamento automático de abonos sem retrabalho manual para a secretaria.",
+        icon: "ph:clipboard-text-bold",
+        tag: "Automação de Frequência",
+        variant: "success" as const,
+    },
+    {
+        code: "MÓDULO 05 · ADMISSÃO & RECEITA",
+        title: "Processos Seletivos, Editais & Checkout",
+        description:
+            "Formulários dinâmicos, envio de documentos, bancas de avaliação, assinatura de contratos e cobrança à vista, parcelada ou recorrente.",
+        icon: "ph:files-bold",
+        tag: "Ponta a Ponta",
+        variant: "warning" as const,
+    },
+    {
+        code: "MÓDULO 06 · INFRAESTRUTURA",
+        title: "Espaços, Salas & Escala Docente",
+        description:
+            "Reserva de salas, estúdios e equipamentos sem choque de horário, com atribuição de professores titulares, substitutos e auxiliares.",
         icon: "ph:calendar-bold",
-        tag: "Integração",
+        tag: "Zero Conflito",
         variant: "neutral" as const,
     },
 ];
@@ -32,7 +59,7 @@ const features = [
 
 <template>
     <section
-        id="funcionalidades"
+        id="modulos"
         class="px-4 sm:px-8 py-16 sm:py-24 border-b"
         style="
             background-color: var(--ed-surface-low);
@@ -41,42 +68,55 @@ const features = [
     >
         <div class="max-w-7xl mx-auto flex flex-col gap-10 sm:gap-12">
             <!-- Header -->
-            <div class="max-w-3xl">
+            <div
+                class="flex flex-col md:flex-row md:items-end justify-between gap-4"
+            >
+                <div class="max-w-3xl">
+                    <span
+                        class="ed-label-sm uppercase inline-block mb-3"
+                        style="color: var(--ed-secondary)"
+                    >
+                        03 / TUDO INTEGRADO
+                    </span>
+                    <h2
+                        class="ed-font-headline text-2xl sm:text-4xl leading-[1.12]"
+                        style="color: var(--ed-on-surface)"
+                    >
+                        O essencial da secretaria. O extraordinário da operação
+                        cultural.
+                    </h2>
+                </div>
                 <span
-                    class="ed-label-sm uppercase inline-block mb-3"
-                    style="color: var(--ed-secondary)"
+                    class="ed-label-sm uppercase shrink-0"
+                    style="color: var(--ed-outline)"
                 >
-                    03 / FUNCIONALIDADES
+                    6 MÓDULOS CONECTADOS
                 </span>
-                <h2
-                    class="ed-font-headline text-2xl sm:text-4xl leading-[1.12]"
-                    style="color: var(--ed-on-surface)"
-                >
-                    Tudo que você precisa, pronto para usar
-                </h2>
             </div>
 
-            <!-- Cards -->
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6">
+            <!-- Grid 3x2 -->
+            <div
+                class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6"
+            >
                 <article
-                    v-for="feat in features"
-                    :key="feat.code"
+                    v-for="mod in modules"
+                    :key="mod.code"
                     class="ed-feat-card"
                 >
                     <div class="flex flex-col gap-4 flex-1 p-6">
                         <div class="flex items-center justify-between gap-3">
                             <div class="ed-feat-icon">
                                 <Icon
-                                    :name="feat.icon"
+                                    :name="mod.icon"
                                     class="w-5 h-5"
                                     style="color: var(--ed-secondary)"
                                 />
                             </div>
                             <span
-                                class="ed-label-sm uppercase"
+                                class="ed-label-sm uppercase text-right"
                                 style="color: var(--ed-outline)"
                             >
-                                {{ feat.code }}
+                                {{ mod.code }}
                             </span>
                         </div>
 
@@ -84,21 +124,21 @@ const features = [
                             class="ed-font-headline text-lg leading-snug"
                             style="color: var(--ed-on-surface)"
                         >
-                            {{ feat.title }}
+                            {{ mod.title }}
                         </h3>
 
                         <p
                             class="text-sm leading-relaxed"
                             style="color: var(--ed-on-surface-variant)"
                         >
-                            {{ feat.description }}
+                            {{ mod.description }}
                         </p>
                     </div>
 
                     <div class="ed-feat-foot px-6 py-3.5">
                         <EdStatusPill
-                            :label="feat.tag"
-                            :variant="feat.variant"
+                            :label="mod.tag"
+                            :variant="mod.variant"
                         />
                     </div>
                 </article>

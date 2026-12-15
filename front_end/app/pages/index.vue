@@ -2,6 +2,7 @@
 import { useAppStore } from "../../stores/app";
 import LandingEnsiEnsiLanding from "~/components/landing/ensi/EnsiLanding.vue";
 import "~/assets/css/editorial.css";
+import "~/assets/css/educlick-landing.css";
 
 definePageMeta({
     layout: false,
@@ -17,7 +18,7 @@ useHead({
         },
         {
             rel: "stylesheet",
-            href: "https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Geist:wght@400;500;600;700&family=Raleway:wght@700;800&display=swap",
+            href: "https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Geist:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=Raleway:wght@700;800&display=swap",
         },
     ],
 });
@@ -67,6 +68,12 @@ onMounted(async () => {
             showLanding.value = false;
         } else {
             showLanding.value = true;
+            // Landing institucional EduClick inicia em Light Editorial por padrão
+            // caso o visitante ainda não tenha escolhido tema manualmente.
+            if (!isEnsi.value && !localStorage.getItem("theme")) {
+                store.isDark = false;
+                document.documentElement.setAttribute("data-theme", "light");
+            }
         }
     } catch (err) {
         console.error("[index] Erro na inicialização:", err);
@@ -100,23 +107,8 @@ onMounted(async () => {
             <LandingEnsiEnsiLanding />
         </div>
 
-        <!-- Landing Institucional EduClick no Design System Editorial -->
-        <div
-            v-else
-            class="ed-shell min-h-screen flex flex-col overflow-x-hidden"
-            :data-ed-theme="themeAttr"
-        >
-            <LandingInstitucionalLandingHeader />
-            <main class="flex-1">
-                <LandingInstitucionalLandingHero />
-                <LandingInstitucionalLandingDor />
-                <LandingInstitucionalLandingCore />
-                <LandingInstitucionalLandingFuncionalidades />
-                <LandingInstitucionalLandingDiferencial />
-                <LandingInstitucionalLandingFormulario />
-            </main>
-            <LandingInstitucionalLandingFooter />
-        </div>
+        <!-- Capa Institucional EduClick -->
+        <LandingInstitucionalEduclickHome v-else />
     </div>
 </template>
 

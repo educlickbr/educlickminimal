@@ -1,70 +1,100 @@
 <template>
     <section
-        id="dor"
+        id="problema"
         class="px-4 sm:px-8 py-16 sm:py-24 border-b"
         style="
             background-color: var(--ed-surface-low);
             border-color: var(--ed-outline-variant);
         "
     >
-        <div class="max-w-7xl mx-auto">
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch">
-                <!-- Coluna Esquerda: O Problema -->
-                <div class="lg:col-span-6 flex flex-col justify-between gap-6">
-                    <div>
-                        <span
-                            class="ed-label-sm uppercase inline-block mb-3"
-                            style="color: var(--ed-secondary)"
-                        >
-                            01 / O PROBLEMA
-                        </span>
-                        <h2
-                            class="ed-font-headline text-2xl sm:text-4xl leading-[1.12]"
-                            style="color: var(--ed-on-surface)"
-                        >
-                            Por que os sistemas prontos deixam sua equipe na mão?
-                        </h2>
-                    </div>
+        <div class="max-w-7xl mx-auto flex flex-col gap-10">
+            <!-- Header -->
+            <div class="max-w-3xl">
+                <span
+                    class="ed-label-sm uppercase inline-block mb-3"
+                    style="color: var(--ed-secondary)"
+                >
+                    01 / POR QUE OS ERPS TRAVAM
+                </span>
+                <h2
+                    class="ed-font-headline text-2xl sm:text-4xl leading-[1.12]"
+                    style="color: var(--ed-on-surface)"
+                >
+                    Sistemas escolares foram feitos para caixas fechadas. A sua
+                    instituição, não.
+                </h2>
+            </div>
 
-                    <div class="ed-dor-card">
-                        <p
-                            class="text-sm sm:text-base leading-relaxed mb-4"
-                            style="color: var(--ed-on-surface-variant)"
-                        >
-                            A maioria dos sistemas educacionais força sua escola
-                            a se encaixar em um
-                            <strong
-                                class="font-semibold"
-                                style="color: var(--ed-on-surface)"
+            <div
+                class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch"
+            >
+                <!-- Coluna Esquerda: O Apartamento Alugado -->
+                <div class="lg:col-span-6 flex">
+                    <div class="ed-dor-card flex-1 flex flex-col justify-between">
+                        <div>
+                            <div
+                                class="flex items-center justify-between gap-3 mb-5"
                             >
-                                modelo fechado
-                            </strong>
-                            . Seu modelo pedagógico muda, o sistema não acompanha.
-                        </p>
-                        <p
-                            class="text-sm sm:text-base leading-relaxed"
-                            style="color: var(--ed-on-surface-variant)"
-                        >
-                            Resultado? Sua equipe cria planilhas paralelas,
-                            retrabalho e ruído entre dois registros da mesma
-                            informação.
-                        </p>
+                                <span
+                                    class="ed-label-sm uppercase"
+                                    style="color: var(--ed-outline)"
+                                >
+                                    O SAAS TRADICIONAL
+                                </span>
+                                <EdStatusPill
+                                    label="O Apartamento Alugado"
+                                    variant="neutral"
+                                />
+                            </div>
 
-                        <div class="mt-6 flex flex-wrap gap-2">
+                            <p
+                                class="text-sm sm:text-base leading-relaxed mb-4"
+                                style="color: var(--ed-on-surface-variant)"
+                            >
+                                A maioria dos ERPs educacionais exige ensino
+                                seriado, nota bimestral e paredes rígidas de
+                                alvenaria. Quando a sua escola de dança, música,
+                                cinema, artes ou centro cultural trabalha com
+                                <strong
+                                    class="font-semibold"
+                                    style="color: var(--ed-on-surface)"
+                                >
+                                    Aprendizagem Baseada em Problemas (PBL)
+                                </strong>
+                                , grupos dinâmicos, avaliação não-hierárquica ou
+                                realiza mostras, festas e eventos culturais, o
+                                sistema te abandona.
+                            </p>
+
+                            <p
+                                class="text-sm sm:text-base leading-relaxed"
+                                style="color: var(--ed-on-surface-variant)"
+                            >
+                                A equipe volta para o Excel, o cronômetro no
+                                celular e o controle manual de estoque —
+                                pagando por um software que não acompanha a vida
+                                real do espaço.
+                            </p>
+                        </div>
+
+                        <div class="mt-6 pt-5 border-t flex flex-wrap gap-2" style="border-color: var(--ed-outline-variant)">
                             <EdStatusPill
-                                label="Planilhas paralelas"
+                                label="Ensino seriado engessado"
                                 variant="danger"
                             />
-                            <EdStatusPill label="Retrabalho" variant="warning" />
                             <EdStatusPill
-                                label="Dupla informação"
+                                label="Planilhas paralelas"
+                                variant="warning"
+                            />
+                            <EdStatusPill
+                                label="Eventos fora do sistema"
                                 variant="neutral"
                             />
                         </div>
                     </div>
                 </div>
 
-                <!-- Coluna Direita: A Virada de Chave -->
+                <!-- Coluna Direita: A Casa de Paredes Modulares -->
                 <div class="lg:col-span-6 flex">
                     <div class="ed-virada-card flex-1">
                         <div class="ed-virada-topbar" aria-hidden="true" />
@@ -72,7 +102,7 @@
                         <div class="flex items-center justify-between gap-3 mb-5">
                             <div class="ed-virada-icon">
                                 <Icon
-                                    name="ph:lightbulb-filament-bold"
+                                    name="ph:squares-four-bold"
                                     class="w-5 h-5"
                                     style="color: var(--ed-secondary)"
                                 />
@@ -81,7 +111,7 @@
                                 class="ed-label-sm uppercase"
                                 style="color: var(--ed-secondary)"
                             >
-                                A VIRADA EDUCLICK
+                                A CASA DE PAREDES MODULARES
                             </span>
                         </div>
 
@@ -89,20 +119,23 @@
                             class="ed-font-headline text-xl sm:text-2xl leading-snug mb-3"
                             style="color: var(--ed-on-surface)"
                         >
-                            O Educlick resolve o que é comum a toda escola, mas
-                            foi feito para ser
+                            O núcleo já vem pronto para morar no dia 1.
                             <span style="color: var(--ed-secondary)">
-                                adaptado
+                                As paredes se movem
                             </span>
-                            exatamente onde sua operação é única.
+                            conforme a sua operação.
                         </h3>
 
                         <p
                             class="text-sm leading-relaxed mb-6"
                             style="color: var(--ed-on-surface-variant)"
                         >
-                            Não é só mais um sistema. É uma base sólida que
-                            cresce com você.
+                            No EduClick, o básico acadêmico funciona de fábrica,
+                            mas a estrutura é feita de blocos reutilizáveis.
+                            Você reorganiza trilhas, cria fluxos próprios de
+                            avaliação e opera eventos culturais inteiros sem
+                            precisar deformar a rotina da equipe para caber no
+                            software.
                         </p>
 
                         <!-- Tabela comparativa sintética -->
@@ -112,13 +145,13 @@
                                     class="ed-label-sm uppercase"
                                     style="color: var(--ed-on-surface-variant)"
                                 >
-                                    FLUXO PEDAGÓGICO
+                                    MODELO PEDAGÓGICO
                                 </span>
                                 <span
-                                    class="text-xs font-semibold"
+                                    class="text-xs font-semibold text-right"
                                     style="color: var(--ed-on-surface)"
                                 >
-                                    Regras próprias sem gambiarra
+                                    Não-hierárquico, PBL ou seriado tradicional
                                 </span>
                             </div>
                             <div class="ed-compare-row">
@@ -126,13 +159,29 @@
                                     class="ed-label-sm uppercase"
                                     style="color: var(--ed-on-surface-variant)"
                                 >
-                                    DADOS CENTRALIZADOS
+                                    OPERAÇÃO CULTURAL
                                 </span>
                                 <span
-                                    class="text-xs font-semibold"
+                                    class="text-xs font-semibold text-right"
                                     style="color: var(--ed-on-surface)"
                                 >
-                                    Zero planilha paralela
+                                    Do palco ao estoque de brindes no mesmo
+                                    lugar
+                                </span>
+                            </div>
+                            <div class="ed-compare-row">
+                                <span
+                                    class="ed-label-sm uppercase"
+                                    style="color: var(--ed-on-surface-variant)"
+                                >
+                                    FEITO PARA
+                                </span>
+                                <span
+                                    class="text-xs font-semibold text-right"
+                                    style="color: var(--ed-secondary)"
+                                >
+                                    Escolas livres, artes, dança, música, cinema
+                                    &amp; centros culturais
                                 </span>
                             </div>
                         </div>
@@ -145,10 +194,9 @@
 
 <style scoped>
 .ed-dor-card {
-    padding: 24px;
-    border-radius: 4px;
+    padding: 24px 28px;
     border: 1px solid var(--ed-outline-variant);
-    border-left: 3px solid var(--ed-error);
+    border-radius: 4px;
     background-color: var(--ed-card-bg);
 }
 
@@ -156,9 +204,9 @@
     position: relative;
     display: flex;
     flex-direction: column;
-    padding: 28px 24px 24px;
-    border-radius: 4px;
+    padding: 24px 28px;
     border: 1px solid var(--ed-aside-border);
+    border-radius: 4px;
     background-color: var(--ed-card-bg);
     overflow: hidden;
 }
@@ -173,10 +221,10 @@
 }
 
 .ed-virada-icon {
-    width: 40px;
-    height: 40px;
+    width: 38px;
+    height: 38px;
     border-radius: 4px;
-    border: 1px solid var(--ed-secondary);
+    border: 1px solid var(--ed-outline-variant);
     background-color: var(--ed-secondary-container);
     display: flex;
     align-items: center;
@@ -186,16 +234,15 @@
 .ed-compare-grid {
     border: 1px solid var(--ed-outline-variant);
     border-radius: 4px;
-    background-color: var(--ed-surface-low);
     overflow: hidden;
+    background-color: var(--ed-surface-lowest);
 }
 
 .ed-compare-row {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: 12px;
     padding: 10px 14px;
     border-bottom: 1px solid var(--ed-outline-variant);
 }

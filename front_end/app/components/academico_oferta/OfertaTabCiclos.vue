@@ -27,6 +27,8 @@ const {
     simularCalendario,
     handleSaveCiclo,
     fetchDiasConfig,
+    fetchEtapas,
+    saveEtapa,
 } = useOfertaCiclos({ getEntidadeAtivaId, garantirEntidade, toast });
 
 onMounted(() => fetchCiclos());
@@ -216,6 +218,8 @@ onMounted(() => fetchCiclos());
                 simularCalendario,
                 handleSaveCiclo,
                 fetchDiasConfig,
+                fetchEtapas,
+                saveEtapa,
             }"
             @saved="handleSaved"
         />

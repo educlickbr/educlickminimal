@@ -23,16 +23,16 @@ function scrollToContact() {
                     class="ed-label-sm uppercase inline-block mb-4"
                     style="color: var(--ed-secondary)"
                 >
-                    04 / O DIFERENCIAL
+                    04 / SUSTENTADO PELA CASA/0
                 </span>
 
                 <h2
                     class="ed-font-headline text-2xl sm:text-4xl lg:text-5xl leading-[1.08] mb-6"
                     style="color: var(--ed-on-surface)"
                 >
-                    O básico pronto.
+                    O núcleo pronto no dia 1.
                     <span style="color: var(--ed-secondary)">
-                        O resto? Do seu jeito.
+                        O específico moldado ao seu fluxo.
                     </span>
                 </h2>
 
@@ -40,13 +40,18 @@ function scrollToContact() {
                     class="text-sm sm:text-base lg:text-lg leading-relaxed max-w-3xl mx-auto mb-8"
                     style="color: var(--ed-on-surface-variant)"
                 >
-                    O Educlick não é só mais um software de prateleira. É uma
-                    base sólida e pronta construída com anos de experiência em
-                    gestão escolar. A diferença entre contratar alguém para
-                    desenhar tudo do zero e escolher o Educlick é simples: aqui
-                    você parte de algo que já funciona, e desenvolve apenas o que
-                    é específico da sua operação. Menos tempo perdido com o
-                    óbvio, mais energia no que realmente diferencia sua escola.
+                    O EduClick não é uma caixa-preta abandonada depois da venda.
+                    Ele é mantido e evoluído pela engenharia de processos da
+                    <strong
+                        class="font-semibold"
+                        style="color: var(--ed-on-surface)"
+                    >
+                        casa/0
+                    </strong>
+                    — nascida dentro da coordenação de uma escola livre. Você
+                    começa com toda a base funcionando imediatamente e conta com
+                    evolução contínua para adaptar regras, relatórios e fluxos
+                    conforme a sua escola ou centro cultural cresce e muda.
                 </p>
 
                 <div class="flex flex-col items-center gap-4">
@@ -55,7 +60,9 @@ function scrollToContact() {
                         class="ed-btn-primary inline-flex items-center gap-2 px-7 py-3.5 text-xs sm:text-sm uppercase ed-label-md"
                         @click="scrollToContact"
                     >
-                        <span>Quero conhecer o Educlick</span>
+                        <span>
+                            Agendar uma conversa sobre a minha instituição
+                        </span>
                         <Icon name="ph:arrow-down-bold" class="w-4 h-4" />
                     </button>
 
@@ -63,7 +70,8 @@ function scrollToContact() {
                         class="ed-label-sm uppercase"
                         style="color: var(--ed-outline)"
                     >
-                        Sem contrato de longo prazo · Sem surpresas
+                        Sem licença por aluno · Sem contrato engessado ·
+                        Evolução contínua
                     </span>
                 </div>
             </div>

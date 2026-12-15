@@ -6,6 +6,43 @@
 import { ref } from "vue";
 import { useAppStore } from "~~/stores/app";
 
+export interface CicloEtapa {
+  id: string;
+  id_entidade: string;
+  id_ciclo: string;
+  nome: string;
+  descricao?: string | null;
+  data_inicio: string;
+  data_fim: string;
+  ordem: number;
+  ativo: boolean;
+  criado_por?: string;
+  criado_em?: string;
+  modificado_por?: string | null;
+  modificado_em?: string;
+}
+
+export interface SalvarCicloEtapaPayload {
+  id?: string | null;
+  id_ciclo: string;
+  nome: string;
+  descricao?: string | null;
+  data_inicio: string;
+  data_fim: string;
+  ordem?: number;
+  ativo?: boolean;
+}
+
+function extrairMensagemErro(err: any, fallback: string): string {
+  return (
+    err?.data?.message ||
+    err?.data?.statusMessage ||
+    err?.statusMessage ||
+    err?.message ||
+    fallback
+  );
+}
+
 export function useOfertaCiclos(deps: {
   getEntidadeAtivaId: () => string | null;
   garantirEntidade: () => Promise<string>;
@@ -210,6 +247,73 @@ export function useOfertaCiclos(deps: {
     }
   }
 
+  // ── Etapas do ciclo ──────────────────────────────────────
+  async function fetchEtapas(id_ciclo: string): Promise<{
+    success: boolean;
+    itens: CicloEtapa[];
+    error?: string;
+  }> {
+    try {
+      const id_entidade = await deps.garantirEntidade();
+      const res = (await $fetch("/api/academico_oferta/ciclos/etapas", {
+        params: { id_ciclo, id_entidade },
+      })) as any;
+      return {
+        success: true,
+        itens: Array.isArray(res?.itens) ? (res.itens as CicloEtapa[]) : [],
+      };
+    } catch (e: any) {
+      return {
+        success: false,
+        itens: [],
+        error: extrairMensagemErro(e, "Não foi possível carregar as etapas do ciclo."),
+      };
+    }
+  }
+
+  async function saveEtapa(
+    payload: SalvarCicloEtapaPayload,
+    options?: { silentSuccessToast?: boolean; successMessage?: string },
+  ): Promise<{ success: boolean; id?: string; error?: string }> {
+    try {
+      const id_entidade = await deps.garantirEntidade();
+      const res = (await $fetch("/api/academico_oferta/ciclos/etapas", {
+        method: "POST",
+        body: {
+          id_entidade,
+          id_ciclo: payload.id_ciclo,
+          id: payload.id || null,
+          nome: payload.nome,
+          descricao: payload.descricao ?? null,
+          data_inicio: payload.data_inicio,
+          data_fim: payload.data_fim,
+          ordem: payload.ordem ?? 0,
+          ativo: payload.ativo ?? true,
+        },
+      })) as any;
+
+      if (!res?.success || !res?.id) {
+        const msg = res?.message || "Erro ao salvar etapa do ciclo.";
+        deps.toast.showToast(msg, { type: "error" });
+        return { success: false, error: msg };
+      }
+
+      if (!options?.silentSuccessToast) {
+        deps.toast.showToast(
+          options?.successMessage ||
+            (payload.id ? "Etapa atualizada com sucesso!" : "Etapa criada com sucesso!"),
+          { type: "success" },
+        );
+      }
+
+      return { success: true, id: res.id };
+    } catch (e: any) {
+      const msg = extrairMensagemErro(e, "Erro ao salvar etapa do ciclo.");
+      deps.toast.showToast(msg, { type: "error" });
+      return { success: false, error: msg };
+    }
+  }
+
   return {
     ciclos,
     modulosDisponiveis,
@@ -229,5 +333,7 @@ export function useOfertaCiclos(deps: {
     simularCalendario,
     handleSaveCiclo,
     fetchDiasConfig,
+    fetchEtapas,
+    saveEtapa,
   };
 }
