@@ -62,7 +62,7 @@
     background-color: rgba(255, 255, 255, 0.72);
     color: var(--ec-ink);
     text-decoration: none;
-    font-size: 13px;
+    font-size: 11.5px;
     font-weight: 500;
     line-height: 1;
     transition:
@@ -82,20 +82,36 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 32px;
-    padding: 9px 0;
+    width: 24px;
+    padding: 6px 0;
     border-right: 1px solid var(--ec-line-violet);
     font-family: var(--ec-font-mono);
-    font-size: 13px;
+    font-size: 11.5px;
     color: var(--ec-purple);
 }
 
 .ed-home-slash-label {
     display: inline-flex;
     align-items: center;
-    padding: 9px 18px;
+    padding: 6px 12px;
     color: var(--ec-purple-dark);
     font-weight: 500;
+}
+
+@media (min-width: 1024px) {
+    .ed-home-slash-btn {
+        font-size: 13px;
+    }
+
+    .ed-home-slash-prefix {
+        width: 32px;
+        padding: 9px 0;
+        font-size: 13px;
+    }
+
+    .ed-home-slash-label {
+        padding: 9px 18px;
+    }
 }
 
 /* Botão fechar/voltar quadrado (terracota editorial) */

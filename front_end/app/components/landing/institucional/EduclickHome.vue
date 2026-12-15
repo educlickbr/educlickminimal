@@ -78,9 +78,22 @@ function onKeydown(event: KeyboardEvent) {
     }
 }
 
+// Rotação suave da linha de nicho no mobile (a cada 3s, sempre 1 linha para não deslocar o layout)
+const mobileNicheIndex = ref(0);
+const mobileNiches = [
+    "escolas livres",
+    "institutos culturais",
+    "ensino ativo · PBL",
+    "escolas técnicas",
+];
+const currentMobileNiche = computed(
+    () => mobileNiches[mobileNicheIndex.value % mobileNiches.length] ?? mobileNiches[0]!,
+);
+
 // Quadradinhos animados atrás das letras (estética editorial EduClick + casa/0)
 const blinkStep = ref(0);
 let blinkTimer: ReturnType<typeof setInterval> | null = null;
+let nicheTimer: ReturnType<typeof setInterval> | null = null;
 
 const highlightPalettes = [
     ["var(--ec-sage)", "var(--ec-lilac)", "var(--ec-yellow)", "var(--ec-sage-mid)"],
@@ -100,6 +113,10 @@ onMounted(() => {
     blinkTimer = setInterval(() => {
         blinkStep.value = (blinkStep.value + 1) % highlightPalettes.length;
     }, 1400);
+    nicheTimer = setInterval(() => {
+        mobileNicheIndex.value =
+            (mobileNicheIndex.value + 1) % mobileNiches.length;
+    }, 3000);
     window.addEventListener("popstate", onPopstate);
     window.addEventListener("keydown", onKeydown);
 });
@@ -108,6 +125,10 @@ onBeforeUnmount(() => {
     if (blinkTimer) {
         clearInterval(blinkTimer);
         blinkTimer = null;
+    }
+    if (nicheTimer) {
+        clearInterval(nicheTimer);
+        nicheTimer = null;
     }
     window.removeEventListener("popstate", onPopstate);
     window.removeEventListener("keydown", onKeydown);
@@ -144,7 +165,29 @@ onBeforeUnmount(() => {
                 <!-- Coluna 2: Explicação curtíssima em blocos de cor -->
                 <div class="ed-top-col2">
                     <span class="ed-mini-slash" aria-hidden="true">/</span>
-                    <div class="ed-tag-stack">
+
+                    <!-- Mobile (< lg): 2 linhas compactas rotacionando a cada 3s sem quebrar altura -->
+                    <div class="flex flex-col items-start gap-[3px] lg:hidden">
+                        <div class="flex items-stretch">
+                            <span class="ed-tag-block ed-tag-block--lilac">
+                                Um
+                            </span>
+                            <span class="ed-tag-block ed-tag-block--sage">
+                                sistema vivo
+                            </span>
+                        </div>
+                        <div class="flex items-stretch">
+                            <span class="ed-tag-block ed-tag-block--lilac">
+                                /
+                            </span>
+                            <span class="ed-tag-block ed-tag-block--sage whitespace-nowrap">
+                                {{ currentMobileNiche }}
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Desktop (lg+): lista completa -->
+                    <div class="hidden lg:flex flex-col items-start gap-[3px]">
                         <div class="flex items-stretch">
                             <span class="ed-tag-block ed-tag-block--lilac">
                                 Um
@@ -262,7 +305,7 @@ onBeforeUnmount(() => {
                     </nav>
                 </div>
 
-                <!-- Pilha de ícones (mobile: grade 2x2 alinhada à esquerda; desktop: barra vertical à direita) -->
+                <!-- Pilha de ícones (mobile: compacto à esquerda; desktop: barra vertical à direita) -->
                 <aside class="ed-rail-icons" aria-label="Acesso rápido">
                     <NuxtLink
                         to="/auth/login"
@@ -270,7 +313,7 @@ onBeforeUnmount(() => {
                         title="Entrar no sistema"
                         aria-label="Entrar no sistema"
                     >
-                        <Icon name="ph:sign-in-bold" class="w-4 h-4" />
+                        <Icon name="ph:sign-in-bold" class="w-3.5 h-3.5 lg:w-4 lg:h-4" />
                     </NuxtLink>
                     <button
                         type="button"
@@ -279,7 +322,7 @@ onBeforeUnmount(() => {
                         aria-label="Contato"
                         @click="openContato"
                     >
-                        <Icon name="ph:chat-circle-text-bold" class="w-4 h-4" />
+                        <Icon name="ph:chat-circle-text-bold" class="w-3.5 h-3.5 lg:w-4 lg:h-4" />
                     </button>
                     <a
                         href="https://casazero.studio"
@@ -289,7 +332,7 @@ onBeforeUnmount(() => {
                         title="casa/0"
                         aria-label="casa/0"
                     >
-                        <Icon name="ph:squares-four-bold" class="w-4 h-4" />
+                        <Icon name="ph:squares-four-bold" class="w-3.5 h-3.5 lg:w-4 lg:h-4" />
                     </a>
                 </aside>
             </header>
@@ -742,12 +785,12 @@ onBeforeUnmount(() => {
     width: 100%;
     max-width: 1480px;
     margin: 0 auto;
-    padding: 20px 24px 28px;
+    padding: 16px 18px 22px;
     flex: 1;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    gap: 28px;
+    gap: 18px;
 }
 
 @media (min-width: 1024px) {
@@ -811,10 +854,9 @@ onBeforeUnmount(() => {
 }
 
 .ed-logo-rect {
-    width: 100%;
-    max-width: 184px;
-    height: 64px;
-    padding: 12px 16px;
+    width: auto;
+    height: auto;
+    padding: 12px 14px;
     background-color: var(--ec-sage);
     border: 1px solid var(--ec-line);
     display: inline-flex;
@@ -837,14 +879,17 @@ onBeforeUnmount(() => {
 }
 
 .ed-logo-rect-img {
-    height: 24px;
-    width: auto;
+    width: 96px;
+    height: auto;
+    max-width: 100%;
+    object-fit: contain;
     display: block;
     filter: brightness(0.14);
 }
 
 @media (min-width: 1024px) {
     .ed-logo-rect-img {
+        width: auto;
         height: 30px;
     }
 }
@@ -991,7 +1036,7 @@ onBeforeUnmount(() => {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 8px;
+    gap: 5px;
 }
 
 @media (min-width: 1024px) {
@@ -1007,7 +1052,7 @@ onBeforeUnmount(() => {
     }
 }
 
-/* Barra de ícones: no mobile fica embaixo do logo na col 1; no desktop barra vertical à direita */
+/* Barra de ícones: no mobile compacta embaixo do logo na col 1; no desktop barra vertical à direita */
 .ed-rail-icons {
     grid-column: 1;
     grid-row: 2;
@@ -1029,8 +1074,8 @@ onBeforeUnmount(() => {
 }
 
 .ed-rail-btn {
-    width: 34px;
-    height: 34px;
+    width: 28px;
+    height: 28px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -1043,6 +1088,13 @@ onBeforeUnmount(() => {
     transition:
         background-color 130ms ease-out,
         color 130ms ease-out;
+}
+
+@media (min-width: 1024px) {
+    .ed-rail-btn {
+        width: 34px;
+        height: 34px;
+    }
 }
 
 .ed-rail-btn:last-child {
