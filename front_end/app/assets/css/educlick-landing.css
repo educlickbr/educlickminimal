@@ -15,17 +15,20 @@
     --ec-line-soft: #cfc9bc;
     --ec-line-violet: #9e96e8;
 
-    /* Paleta Editorial EduClick + casa/0 (Roxo + Verde Botânico/Sálvia + Terracota) */
+    /* Paleta Editorial EduClick + casa/0 (Roxo EduClick do Login como protagonista + Sálvia como secundária + Terracota) */
     --ec-purple: #4e45d5;
     --ec-purple-dark: #352ea3;
-    --ec-lilac: #d6d2fa;
-    --ec-lilac-soft: #e5e3fc;
 
-    --ec-sage: #cbe5d6;
-    --ec-sage-deep: #2e7d5b;
-    --ec-sage-mid: #a4ceb6;
-    --ec-sage-dark: #8bbf9f;
-    --ec-lime: #cbe5d6;
+    /* Protagonista (logo, faixas principais, blocos de base): variação do roxo do login */
+    --ec-sage: #ddd9fa;
+    --ec-sage-deep: #4e45d5;
+    --ec-sage-mid: #c5bff6;
+    --ec-sage-dark: #aca4f0;
+    --ec-lime: #ddd9fa;
+
+    /* Cor secundária (prefixos /, rótulo Gestão escolar, destaque complementar): verde sálvia */
+    --ec-lilac: #cbe5d6;
+    --ec-lilac-soft: #e3f2e9;
 
     --ec-yellow: #e08e52;
     --ec-yellow-hover: #cf7d40;

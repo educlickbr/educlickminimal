@@ -170,10 +170,10 @@ onBeforeUnmount(() => {
                     <div class="flex flex-col items-start gap-[3px] lg:hidden">
                         <div class="flex items-stretch">
                             <span class="ed-tag-block ed-tag-block--lilac">
-                                Um
+                                Gestão escolar
                             </span>
                             <span class="ed-tag-block ed-tag-block--sage">
-                                sistema vivo
+                                viva
                             </span>
                         </div>
                         <div class="flex items-stretch">
@@ -190,10 +190,10 @@ onBeforeUnmount(() => {
                     <div class="hidden lg:flex flex-col items-start gap-[3px]">
                         <div class="flex items-stretch">
                             <span class="ed-tag-block ed-tag-block--lilac">
-                                Um
+                                Gestão escolar
                             </span>
                             <span class="ed-tag-block ed-tag-block--sage">
-                                sistema vivo
+                                viva
                             </span>
                         </div>
                         <div class="flex items-stretch">
