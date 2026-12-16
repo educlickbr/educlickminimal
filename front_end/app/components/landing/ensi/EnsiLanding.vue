@@ -23,9 +23,9 @@ onMounted(async () => {
 </script>
 
 <template>
-    <div class="landing-ensi-container bg-background text-text min-h-screen font-sans antialiased overflow-x-hidden">
+    <div class="ensi-landing min-h-screen flex flex-col">
         <LandingHeader :logo="logoFechado" />
-        <main>
+        <main class="flex-1">
             <LandingHero />
             <LandingSobre />
             <LandingCursos />
@@ -38,5 +38,8 @@ onMounted(async () => {
 </template>
 
 <style scoped>
-/* Container principal da Landing Page ENSI */
+.ensi-landing {
+    background-color: var(--ed-surface);
+    color: var(--ed-on-surface);
+}
 </style>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * LandingCursos.vue - Vitrine Dinâmica de Cursos & Ofertas da ENSI
+ * LandingCursos.vue - Vitrine Dinâmica de Cursos & Ofertas da ENSI (.ed-shell)
  *
  * Busca dinamicamente os programas, áreas e ofertas do BFF público (/api/public/*),
  * com filtro por área, suporte a paginação/setas (máx. 4 cursos por visualização)
@@ -29,7 +29,7 @@ async function fetchCursosData() {
     try {
         const { aplicarTemaDaEntidadePublica } = useTemaEntidade();
         const resTema = await aplicarTemaDaEntidadePublica();
-        
+
         const idEnt = resTema.success ? resTema.entidade?.id : null;
         idEntidadeResolved.value = idEnt ?? null;
 
@@ -116,180 +116,282 @@ function formatValor(centavos: number): string {
 </script>
 
 <template>
-    <section id="cursos" class="py-20 md:py-28 px-5 md:px-16 bg-background relative border-t border-divider">
-        <div class="max-w-6xl mx-auto space-y-10">
-            
+    <section id="cursos" class="ensi-section">
+        <div class="max-w-7xl mx-auto px-4 sm:px-8 py-16 sm:py-24 space-y-10">
             <!-- Cabeçalho da Seção -->
             <div class="flex flex-col md:flex-row md:items-end justify-between gap-6">
                 <div class="space-y-3 max-w-2xl">
-                    <span class="text-[10px] font-black uppercase tracking-[0.2em] text-primary bg-primary/10 border border-primary/20 px-3 py-1.5 rounded-md inline-block">
+                    <span class="ensi-badge ed-label-sm uppercase inline-block px-3 py-1">
                         Cursos & Ofertas
                     </span>
-                    <h2 class="text-3xl md:text-4xl font-black text-text tracking-tight">
+                    <h2 class="ed-font-headline text-3xl sm:text-4xl tracking-tight ensi-title">
                         Formação continuada e especializada na área da saúde
                     </h2>
                 </div>
                 <div class="flex items-center gap-3 self-start md:self-auto">
                     <button
+                        type="button"
                         @click="scrollToContato"
-                        class="bg-div-15 border border-divider text-text hover:border-primary/40 font-black text-xs uppercase tracking-widest px-5 py-3 rounded-xl transition-all cursor-pointer"
+                        class="ed-btn-secondary px-5 py-2.5 ed-label-sm uppercase"
                     >
-                        Falar com Consultor
+                        Falar com consultor
                     </button>
                 </div>
             </div>
 
-            <!-- Seletor de Áreas (Navegação por Abas/Pills) + Controles de Navegação por Setas -->
-            <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pt-2 pb-4 border-b border-divider">
-                
+            <!-- Seletor de Áreas + Paginação -->
+            <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-4 ensi-divider-b">
                 <!-- Pills das Áreas -->
                 <div class="flex items-center gap-2 overflow-x-auto w-full sm:w-auto pb-2 sm:pb-0 scrollbar-none">
                     <button
+                        type="button"
                         @click="selectArea(null)"
-                        :class="[
-                            'px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all border shrink-0 cursor-pointer',
-                            !activeArea
-                                ? 'bg-primary text-white border-primary shadow-md shadow-primary/20'
-                                : 'bg-div-15 text-secondary border-divider hover:text-text hover:border-primary/30'
-                        ]"
+                        class="ensi-tab ed-label-sm uppercase shrink-0"
+                        :class="{ 'ensi-tab--active': !activeArea }"
                     >
-                        Todas as Áreas
+                        Todas as áreas
                     </button>
                     <button
                         v-for="a in areas"
                         :key="a.id"
+                        type="button"
                         @click="selectArea(a.id)"
-                        :class="[
-                            'px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all border shrink-0 cursor-pointer',
-                            activeArea === a.id
-                                ? 'bg-primary text-white border-primary shadow-md shadow-primary/20'
-                                : 'bg-div-15 text-secondary border-divider hover:text-text hover:border-primary/30'
-                        ]"
+                        class="ensi-tab ed-label-sm uppercase shrink-0"
+                        :class="{ 'ensi-tab--active': activeArea === a.id }"
                     >
                         {{ a.nome_area }}
                     </button>
                 </div>
 
-                <!-- Setas de Avançar/Voltar caso tenha mais de 4 cursos -->
+                <!-- Setas de Avançar/Voltar -->
                 <div v-if="filteredProgramas.length > PAGE_SIZE" class="flex items-center gap-3 shrink-0 self-end sm:self-auto">
-                    <span class="text-[10px] font-black uppercase tracking-widest text-secondary">
+                    <span class="ed-label-sm uppercase ensi-muted tabular-nums">
                         Página {{ currentPage + 1 }} de {{ totalPages }}
                     </span>
-                    <div class="flex items-center gap-1">
+                    <div class="flex items-center gap-1.5">
                         <button
+                            type="button"
                             @click="prevPage"
                             :disabled="currentPage === 0"
-                            class="w-9 h-9 rounded-xl bg-div-15 border border-divider flex items-center justify-center text-text hover:border-primary/40 disabled:opacity-30 disabled:pointer-events-none transition-all cursor-pointer"
+                            class="ed-icon-btn"
                             title="Página anterior"
+                            aria-label="Página anterior"
                         >
-                            <Icon name="ph:caret-left-bold" class="w-4 h-4 text-primary" />
+                            <Icon name="ph:caret-left-bold" class="w-4 h-4" />
                         </button>
                         <button
+                            type="button"
                             @click="nextPage"
                             :disabled="currentPage >= totalPages - 1"
-                            class="w-9 h-9 rounded-xl bg-div-15 border border-divider flex items-center justify-center text-text hover:border-primary/40 disabled:opacity-30 disabled:pointer-events-none transition-all cursor-pointer"
+                            class="ed-icon-btn"
                             title="Próxima página"
+                            aria-label="Próxima página"
                         >
-                            <Icon name="ph:caret-right-bold" class="w-4 h-4 text-primary" />
+                            <Icon name="ph:caret-right-bold" class="w-4 h-4" />
                         </button>
                     </div>
                 </div>
-
             </div>
 
-            <!-- Estado de Carregamento (Skeleton) -->
+            <!-- Skeleton -->
             <div v-if="loading" class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div v-for="i in 4" :key="i" class="bg-div-15 border border-divider rounded-2xl h-64 animate-pulse"></div>
+                <div v-for="i in 4" :key="i" class="ensi-skeleton h-60 animate-pulse"></div>
             </div>
 
-            <!-- Estado Vazio (Sem ofertas de curso no momento) -->
+            <!-- Estado Vazio -->
             <div
                 v-else-if="filteredProgramas.length === 0"
-                class="bg-div-15 border border-divider rounded-3xl p-12 text-center space-y-4 my-6"
+                class="ensi-empty p-10 sm:p-12 text-center space-y-4"
             >
-                <div class="w-16 h-16 rounded-full bg-primary/10 border border-primary/20 text-primary flex items-center justify-center mx-auto">
-                    <Icon name="ph:folder-open-light" class="w-8 h-8" />
+                <div class="ensi-icon-box w-14 h-14 flex items-center justify-center mx-auto">
+                    <Icon name="ph:folder-open-bold" class="w-6 h-6" />
                 </div>
-                <h3 class="text-xl font-black text-text">Sem ofertas de curso no momento</h3>
-                <p class="text-xs font-bold text-secondary max-w-md mx-auto">
+                <h3 class="ed-font-headline text-xl ensi-title">
+                    Sem ofertas de curso no momento
+                </h3>
+                <p class="text-sm sm:text-base ensi-muted max-w-md mx-auto">
                     Não encontramos turmas abertas para a área selecionada. Tente selecionar outra área ou volte mais tarde.
                 </p>
                 <button
                     v-if="activeArea"
+                    type="button"
                     @click="selectArea(null)"
-                    class="text-xs font-black uppercase tracking-wider text-primary hover:underline pt-2 cursor-pointer"
+                    class="ed-btn-secondary px-4 py-2 ed-label-sm uppercase"
                 >
                     Ver todas as áreas
                 </button>
             </div>
 
-            <!-- Grid Dinâmico de Cursos (Formato ENSI Card) -->
+            <!-- Grid Dinâmico de Cursos -->
             <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div
                     v-for="prog in displayedProgramas"
                     :key="prog.id_processo_seletivo || prog.id"
-                    class="bg-div-15 border border-divider rounded-2xl p-7 hover:border-primary/40 transition-all flex flex-col justify-between space-y-6 group shadow-sm"
+                    class="ensi-course-card p-6 sm:p-7 flex flex-col justify-between gap-6 group"
                 >
                     <div class="space-y-4">
                         <div class="flex items-center justify-between gap-2 flex-wrap">
-                            <span class="text-[9px] font-black uppercase tracking-widest text-primary bg-primary/10 border border-primary/20 px-3 py-1.5 rounded-full">
-                                {{ prog.nome_area || 'Saúde Integrada' }}
+                            <span class="ensi-badge ed-label-sm uppercase px-2.5 py-1">
+                                {{ prog.nome_area || "Saúde integrada" }}
                             </span>
                             <span
                                 v-if="ofertasPorPrograma[prog.id]"
-                                :class="[
-                                    'text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full border',
-                                    ofertasPorPrograma[prog.id].valor_centavos > 0
-                                        ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-400'
-                                        : 'bg-emerald-500/10 border-emerald-500/25 text-emerald-400'
-                                ]"
+                                class="ensi-price-badge ed-label-sm uppercase px-2.5 py-1 tabular-nums"
                             >
                                 {{ formatValor(ofertasPorPrograma[prog.id].valor_centavos) }}
                             </span>
-                            <span v-else class="text-[9px] font-black uppercase tracking-widest text-secondary/60 bg-div-30 border border-divider px-3 py-1.5 rounded-full">
-                                Inscrições Abertas
+                            <span v-else class="ensi-status-badge ed-label-sm uppercase px-2.5 py-1">
+                                Inscrições abertas
                             </span>
                         </div>
 
-                        <h3 class="text-xl font-black text-text group-hover:text-primary transition-colors leading-snug">
+                        <h3 class="ed-font-headline text-xl leading-snug ensi-title ensi-course-title">
                             {{ prog.nome_display || prog.nome }}
                         </h3>
 
-                        <p class="text-xs font-bold text-secondary/80 leading-relaxed line-clamp-2">
-                            {{ prog.descricao || 'Capacitação completa e atualizada com o corpo docente da ENSI.' }}
+                        <p class="text-sm leading-relaxed ensi-muted line-clamp-2">
+                            {{ prog.descricao || "Capacitação completa e atualizada com o corpo docente da ENSI." }}
                         </p>
                     </div>
 
-                    <div class="pt-5 border-t border-divider flex items-center justify-between gap-4">
-                        <div class="flex items-center gap-3 text-[10px] font-bold text-secondary">
-                            <span class="flex items-center gap-1.5">
-                                <Icon name="ph:clock-bold" class="w-3.5 h-3.5 text-primary" />
-                                {{ prog.carga_horaria_total_horas ? prog.carga_horaria_total_horas + 'h' : 'Carga Completa' }}
+                    <div class="pt-5 ensi-divider-t flex items-center justify-between gap-4">
+                        <div class="flex items-center gap-3 text-xs font-medium ensi-muted flex-wrap">
+                            <span class="inline-flex items-center gap-1.5">
+                                <Icon name="ph:clock-bold" class="w-4 h-4 ensi-accent" />
+                                {{ prog.carga_horaria_total_horas ? prog.carga_horaria_total_horas + "h" : "Carga completa" }}
                             </span>
-                            <span>•</span>
-                            <span class="flex items-center gap-1.5">
-                                <Icon name="ph:monitor-bold" class="w-3.5 h-3.5 text-primary" />
+                            <span aria-hidden="true">·</span>
+                            <span class="inline-flex items-center gap-1.5">
+                                <Icon name="ph:monitor-bold" class="w-4 h-4 ensi-accent" />
                                 Presencial / EAD
                             </span>
                         </div>
 
-                        <!-- Botão Saiba Mais -> Direciona para a página /oferta -->
                         <NuxtLink
-                            :to="`/oferta`"
-                            class="text-xs font-black uppercase tracking-wider text-primary hover:text-text transition-colors flex items-center gap-1 shrink-0"
+                            to="/oferta"
+                            class="ensi-link ed-label-sm uppercase inline-flex items-center gap-1 shrink-0 no-underline"
                         >
-                            <span>Saiba Mais</span>
+                            <span>Saiba mais</span>
                             <Icon name="ph:caret-right-bold" class="w-4 h-4" />
                         </NuxtLink>
                     </div>
                 </div>
             </div>
-
         </div>
     </section>
 </template>
 
 <style scoped>
+.ensi-section {
+    background-color: var(--ed-surface);
+    border-top: 1px solid var(--ed-outline-variant);
+}
+
+.ensi-badge {
+    background-color: var(--ed-secondary-container);
+    color: var(--ed-on-secondary-container);
+    border-radius: 2px;
+}
+
+.ensi-price-badge {
+    background-color: var(--ed-success-container);
+    color: var(--ed-on-success-container);
+    border-radius: 2px;
+}
+
+.ensi-status-badge {
+    background-color: var(--ed-surface-container);
+    color: var(--ed-on-surface-variant);
+    border-radius: 2px;
+}
+
+.ensi-title {
+    color: var(--ed-on-surface);
+}
+
+.ensi-muted {
+    color: var(--ed-on-surface-variant);
+}
+
+.ensi-accent {
+    color: var(--ed-secondary);
+}
+
+.ensi-divider-b {
+    border-bottom: 1px solid var(--ed-outline-variant);
+}
+
+.ensi-divider-t {
+    border-top: 1px solid var(--ed-outline-variant);
+}
+
+.ensi-tab {
+    padding: 8px 14px;
+    border-radius: 2px;
+    border: 1px solid var(--ed-outline-variant);
+    background-color: var(--ed-card-bg);
+    color: var(--ed-on-surface-variant);
+    cursor: pointer;
+    transition: border-color 120ms ease-out, background-color 120ms ease-out, color 120ms ease-out;
+}
+
+.ensi-tab:hover {
+    border-color: var(--ed-border-strong);
+    color: var(--ed-on-surface);
+}
+
+.ensi-tab--active {
+    background-color: var(--ed-primary);
+    border-color: var(--ed-primary);
+    color: var(--ed-on-primary);
+}
+
+.ensi-tab--active:hover {
+    color: var(--ed-on-primary);
+}
+
+.ensi-skeleton {
+    background-color: var(--ed-surface-container);
+    border: 1px solid var(--ed-outline-variant);
+    border-radius: 4px;
+}
+
+.ensi-empty {
+    background-color: var(--ed-card-bg);
+    border: 1px solid var(--ed-outline-variant);
+    border-radius: 4px;
+}
+
+.ensi-icon-box {
+    background-color: var(--ed-secondary-container);
+    color: var(--ed-on-secondary-container);
+    border-radius: 4px;
+}
+
+.ensi-course-card {
+    background-color: var(--ed-card-bg);
+    border: 1px solid var(--ed-outline-variant);
+    border-radius: 4px;
+    transition: border-color 140ms ease-out;
+}
+
+.ensi-course-card:hover {
+    border-color: var(--ed-border-strong);
+}
+
+.ensi-course-card:hover .ensi-course-title {
+    color: var(--ed-secondary);
+}
+
+.ensi-link {
+    color: var(--ed-secondary);
+    transition: color 120ms ease-out;
+}
+
+.ensi-link:hover {
+    color: var(--ed-on-surface);
+}
+
 .scrollbar-none::-webkit-scrollbar {
     display: none;
 }

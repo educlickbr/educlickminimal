@@ -7,7 +7,7 @@ Página **pública** da entidade **ENSI (Escola Nacional de Saúde Integrada)**.
 A página aplica o tema claro por padrão (`data-theme="light"`), o branding com a cor primária laranja (`#DF8B35`) e secundária (`#F7BC3A`), e apresenta a proposta pedagógica de Saúde Integrada, áreas de atuação, contatos reais e vitrine dinâmica de cursos integrada com o BFF público.
 
 **Rota:** `/`  
-**Layout:** `false` *(variante ENSI mantida intencionalmente neste visual até ajustes específicos; a landing institucional EduClick usa o Design System Editorial em `components/landing/institucional/` — ver [`design_system.md`](../arquitetura/design_system.md))*  
+**Layout:** `false` *(Design System Editorial `.ed-shell` com `:data-ed-theme="themeAttr"` — ver [`design_system.md`](../arquitetura/design_system.md))*  
 **Arquivos:**  
 - [`front_end/app/pages/index.vue`](file:///home/eikmeier/Documentos/dev/nuxt/educlickminimal/front_end/app/pages/index.vue) (Roteador multientidade)
 - [`front_end/app/components/landing/ensi/EnsiLanding.vue`](file:///home/eikmeier/Documentos/dev/nuxt/educlickminimal/front_end/app/components/landing/ensi/EnsiLanding.vue) (Container principal)
@@ -78,13 +78,19 @@ front_end/app/pages/index.vue
 ---
 
 ## Regras de Design System Cumpridas
-- **Accent Bars & Botões Sólidos:** Utilizam `var(--color-primary)` em cor sólida (laranja da ENSI), sem gradientes fixos.
-- **Dual-Theme & Tokens:** Uso estrito de `bg-background`, `text-text`, `text-secondary`, `bg-div-15`, `border-divider` e `var(--color-primary)`.
+- **Design System Editorial (`.ed-shell`):** Tokens `--ed-surface`, `--ed-surface-low`, `--ed-card-bg`, `--ed-on-surface`, `--ed-on-surface-variant`, `--ed-outline-variant`, `--ed-border-strong` e acento dinâmico `--ed-secondary` herdado de `var(--color-primary)` (`#DF8B35`).
+- **Dual-Theme nativo (Light Editorial & Dark Azulado):** Alternador Claro/Escuro no header e tratamento da logo para versão branca no modo escuro (`ensi-logo--dark`).
+- **Geometria e Tipografia:** Bordas `2px`/`4px`, sem blurs/gradientes decorativos, tipografia `.ed-font-headline`, `.ed-label-sm` e `.ed-label-md`.
 - **Logos Dinâmicos:** Header usa `branding.logo_fechado` e Footer usa `branding.logo_aberto`.
 
 ---
 
 ## Histórico de Atualizações
+
+### 2026-12-15 — Migração para Design System Editorial (`.ed-shell`) e Adequações de Copy
+- Migrada toda a landing ENSI (`components/landing/ensi/` e wrapper `isEnsi` em `pages/index.vue`) para o Design System Editorial (`.ed-shell`), alinhando a landing ao AVA interno e às telas `/auth/*`.
+- Adicionado alternador Claro/Escuro, menu mobile drawer no header e versão branca da logo no modo escuro.
+- Aplicadas as adequações de copy do documento de Martin (História/Propósito sem caixas de profissões, *Docentes de excelência*, *Certificação ENSI*, *Excelência que transforma trajetórias profissionais.*, FAQ com cartão de crédito, *CANAIS OFICIAIS DE ATENDIMENTO* em caixa alta e ícone de WhatsApp).
 
 ### 2026-08-27 — Construção Inicial da Landing Page ENSI
 - Criada a estrutura modular em `components/landing/ensi/`.

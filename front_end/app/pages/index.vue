@@ -99,10 +99,11 @@ onMounted(async () => {
             :isStatic="true"
         />
 
-        <!-- Tenant Ensi preservado integralmente conforme solicitado -->
+        <!-- Tenant ENSI — Design System Editorial (.ed-shell) -->
         <div
             v-else-if="isEnsi"
-            class="bg-background min-h-screen text-text font-sans antialiased overflow-x-hidden"
+            class="ed-shell min-h-screen overflow-x-hidden"
+            :data-ed-theme="themeAttr"
         >
             <LandingEnsiEnsiLanding />
         </div>
