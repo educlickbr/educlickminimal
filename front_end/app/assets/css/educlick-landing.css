@@ -40,8 +40,18 @@
     --ec-font-sans: "Geist", system-ui, -apple-system, sans-serif;
     --ec-font-mono: "Geist Mono", ui-monospace, SFMono-Regular, monospace;
 
+    /* Overrides locais das variáveis globais de campo do style.css */
+    --field-bg: #faf9f5;
+    --field-bg-hover: #ffffff;
+    --field-border: #c6c1b4;
+    --field-border-focus: #4e45d5;
+    --field-text: #1b1c1a;
+    --field-placeholder: #757770;
+    --field-shadow-focus: 0 0 0 1px #4e45d5, 0 0 0 3px rgba(78, 69, 213, 0.16);
+
     background-color: var(--ec-bg);
     color: var(--ec-ink);
+    color-scheme: light;
     font-family: var(--ec-font-sans);
     -webkit-font-smoothing: antialiased;
     min-height: 100dvh;
@@ -139,28 +149,41 @@
     transform: scale(1.03);
 }
 
-/* Input limpo na página de contato */
-.ed-home-input {
+/* Input limpo em 3 estágios (repouso / hover / selecionado) sobrescrevendo o reset global de style.css */
+.ed-home .ed-home-input {
     display: block;
     width: 100%;
     box-sizing: border-box;
     padding: 11px 14px;
-    background-color: #ffffff;
-    border: 1px solid var(--ec-line);
-    color: var(--ec-ink);
+    background-color: #faf9f5 !important;
+    border: 1px solid #c6c1b4 !important;
+    border-radius: 2px;
+    color: var(--ec-ink) !important;
     font-family: var(--ec-font-sans);
     font-size: 14px;
-    outline: none;
-    transition: border-color 140ms ease-out, box-shadow 140ms ease-out;
+    outline: none !important;
+    transition:
+        border-color 140ms ease-out,
+        background-color 140ms ease-out,
+        box-shadow 140ms ease-out;
 }
 
-.ed-home-input:focus {
-    border-color: var(--ec-purple);
-    box-shadow: 0 0 0 2px rgba(78, 69, 213, 0.2);
+.ed-home .ed-home-input:hover {
+    background-color: #ffffff !important;
+    border-color: var(--ec-ink) !important;
 }
 
-.ed-home-input::placeholder {
-    color: var(--ec-ink-muted);
+.ed-home .ed-home-input:focus,
+.ed-home .ed-home-input:focus-visible {
+    background-color: #ffffff !important;
+    border-color: var(--ec-purple) !important;
+    box-shadow:
+        0 0 0 1px var(--ec-purple),
+        0 0 0 3px rgba(78, 69, 213, 0.16) !important;
+}
+
+.ed-home .ed-home-input::placeholder {
+    color: var(--ec-ink-muted) !important;
 }
 
 .ed-home-submit {
