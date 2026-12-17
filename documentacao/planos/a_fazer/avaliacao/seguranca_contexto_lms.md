@@ -1,6 +1,6 @@
 # LMS — Segurança e contexto para avaliação
 
-**Status em 14/12/2026:** diagnóstico e testes; correções não concluídas nem aplicadas. O objetivo é viabilizar o módulo de avaliação sem perder contratos existentes. A migration `20261211190000_avaliacao_estrutura_inicial.sql` representa proposta superada e não deve ser aplicada sem revisão do estado remoto e da modelagem.
+**Status em 15/12/2026:** as migrations `20261215170000_lms_avaliacao_completa_restringir.sql` e `20261215190000_lms_gabarito_contexto.sql` foram aplicadas no projeto de testes. O gabarito foi separado e a aplicação passou a acompanhar a submissão. O frontend correspondente está alterado localmente e precisa ser disponibilizado junto ao banco. Uma submissão histórica não pôde ser vinculada sem ambiguidade e permanece pendente. O [SQL anterior de avaliação](20261211190000_avaliacao_estrutura_inicial.sql) está fora da esteira, como referência, e não deve ser aplicado sem revisão da modelagem.
 
 ## Decisões de produto
 
@@ -9,7 +9,7 @@
 - O mesmo questionário aplicado em cursos distintos pode ser respondido separadamente em cada contexto. Preservar separação mesmo quando o mesmo aluno possuir múltiplas matrículas; não presumir que conteúdo sozinho identifica a aplicação.
 - Uma policy por operação por tabela é a direção preferencial, com helpers para lógica compartilhada e medição de desempenho. `SELECT`, `INSERT`, `UPDATE` e `DELETE` têm contratos distintos; `UPDATE` precisa proteger linha anterior e nova. RPC não substitui RLS quando o acesso direto é possível.
 
-## Evidências e limitações
+## Evidências e limitações anteriores à correção
 
 - Em 14/12/2026, projeto MCP conferido contra `supabase/.temp/project-ref` do EduClick. Uma primeira consulta REST com token expirado foi descartada como inconclusiva. Em seguida, um teste com login isolado, token não expirado, identidade acadêmica verificada e leitura de controle bem-sucedida obteve uma linha por `select=correta`; confirma exposição para a conta de aluno de teste, sem mostrar os valores. Não demonstra o alcance para todos os alunos ou avaliações.
 - No banco consultado, as policies de estudante em `lms_pergunta` e `lms_resposta_possivel` usam papel e vínculo à entidade; não expressam individualmente elegibilidade por matrícula/ciclo. A RPC `lms_get_avaliacao_para_aluno` omite o campo `correta`, mas isso não protege o acesso direto à tabela.
@@ -18,7 +18,7 @@
 - As RPCs administrativas e de correção automática usam `correta`. Revogar simplesmente a coluna pode quebrar edição docente, detalhe da entrega e autocorreção; os papéis da aplicação compartilham o papel PostgreSQL `authenticated`. A solução precisa proteger gabarito sem fornecer um oráculo de respostas, preservar edição e correção, e justificar qualquer `SECURITY DEFINER` autenticado e com `search_path` protegido.
 - Uma tentativa de teste SQL `SET LOCAL ROLE authenticated` via MCP foi negada pelo banco; não houve alteração. Testes autenticados devem usar uma conta de teste por canal apropriado. Consultas de catálogo e o teste REST não substituem testes de cenários completos.
 
-## Correção a especificar e implementar
+## Escopo da correção e itens de acompanhamento
 
 1. Identificar a aplicação operacional desde a listagem e carregá-la até detalhe, início, persistência da submissão, envio, prazo, tentativas e consultas. Validar entidade, programa, matrícula e escopo no banco; bloquear ambiguidades sem escolher arbitrariamente. Estudar migração preservando submissões históricas, evitando backfill especulativo e regressões de consumidores.
 2. Proteger o gabarito no acesso direto e manter opções de resposta visíveis na prova, gerenciamento docente e cálculo automático. Examinar separação de segredo e limites de privilégios; conferir todas as RPCs consumidoras e testes negativos. Não confiar somente em remoção do campo no JSON ou no desconhecimento do ID.
@@ -28,7 +28,7 @@
 
 ## Aceitação
 
-- [ ] Conta de aluno não obtém `correta` por acesso direto; consegue ver alternativas sem gabarito e responder prova; docente autorizado continua criando e corrigindo e autoavaliação continua calculando.
+- [x] Conta de aluno não obtém `correta` por acesso direto; consegue ver alternativas sem gabarito e responder prova; docente autorizado consegue criar e editar avaliação; autoavaliação continua calculando. Validados em prova temporária removida após os testes.
 - [ ] Aluno não consegue atualizar `nota_total`, comentário de correção, autoria ou situação diretamente e não consegue acessar respostas de outra matrícula.
 - [ ] Mesmo questionário em dois programas: o aluno de ambos realiza uma tentativa independente em cada matrícula; prazos, resultados, tentativas e progresso respeitam a aplicação selecionada. Cobrir conteúdo repetido em escopos do mesmo programa, aplicação ambígua e legado.
 - [ ] Outro usuário/entidade ou aplicação não atribuída não consegue iniciar, obter detalhe, enviar ou recuperar anexos; aluno elegível continua conseguindo cumprir o fluxo.
@@ -36,4 +36,35 @@
 
 ## Playwright
 
-`@playwright/test` 1.65.1 e Chromium estão instalados. Teste novo `front_end/tests/e2e/lms-gabarito.aluno.smoke.spec.ts` usa login isolado, leitura REST e não grava resposta. Traços, vídeo e screenshots estão desabilitados nesse teste porque ele usa sessão autenticada. O teste valida expiração, identidade e alternativa de controle antes de interpretar uma negativa; credenciais são fornecidas por ambiente e não são impressas. Após descartar sessão expirada, a execução com token novo **falhou no critério de segurança**, ao encontrar uma linha com gabarito visível; esse é o resultado esperado enquanto o problema persistir. Um resultado verde não substitui testes de todos os papéis e contextos.
+`@playwright/test` 1.65.1 e Chromium estão instalados. `front_end/tests/e2e/lms-gabarito.aluno.smoke.spec.ts` usa login isolado e leitura REST; traços, vídeo e screenshots estão desabilitados. A verificação passou após a migration, inclusive com prova temporária em andamento. Se a coluna antiga existir e nenhuma alternativa estiver visível, o teste marca esse cenário como inconclusivo em vez de assumir que o gabarito está protegido. Um resultado verde não substitui testes de todos os papéis e contextos.
+
+### Conferência adicional em 15/12/2026
+
+- As definições das RPCs foram consultadas diretamente no projeto remoto com `pg_get_functiondef`; qualquer alteração deve partir novamente da definição remota vigente e preservar o restante do corpo, pois o banco pode mudar antes da execução.
+- `lms_get_avaliacao_completa` é executável por `authenticated` e inclui `correta` no resultado, sem uma verificação explícita de papel na função. No teste autenticado de aluno, entretanto, retornou HTTP 400 e erro PostgreSQL `42703`: a definição ordena por `sub.criado_em`, mas a subconsulta não projeta essa coluna. O teste não demonstrou vazamento por essa RPC, pois ela falhou antes de retornar dados. Corrigir a coluna exige proteger o acesso ao gabarito no mesmo trabalho; um erro incidental não é autorização.
+- As policies vigentes de `lms_submissao_avaliacao` permitem ao estudante inserir e atualizar linhas da própria matrícula. Verificar os privilégios por coluna e as demais proteções antes de concluir quais campos são efetivamente alteráveis; não basta proteger apenas as alternativas.
+- Foi adicionado teste de leitura da RPC administrativa por aluno; ele falha enquanto houver erro inesperado ou retorno do campo `correta`. O teste não registra o valor do gabarito nem o token.
+- Naquela conferência nenhuma migration de segurança havia sido criada ou aplicada. Posteriormente as migrations `20261215170000_lms_avaliacao_completa_restringir.sql` e `20261215190000_lms_gabarito_contexto.sql` foram aplicadas em 15/12/2026. O SQL antigo de avaliação foi retirado da esteira na mesma data.
+
+### Autorização e conferência seguinte
+
+- O usuário confirmou que este projeto contém apenas dados de teste; o cliente está em outro projeto. A separação do gabarito em nova tabela foi autorizada. Mesmo assim, os identificadores e respostas existentes devem ser preservados quando possível, e o fork do cliente não pode ser presumido como atualizado.
+- A restrição remota `lms_submissao_avaliacao_id_conteudo_id_matricula_tentativa_key` é `UNIQUE (id_conteudo, id_matricula, tentativa)`. Logo, acrescentar uma referência à aplicação sem rever também a restrição, o contador de tentativas, as consultas e o progresso não resolve aplicações distintas na mesma matrícula.
+- As funções remotas que mencionam `lms_resposta_possivel` são `lms_aluno_autorizar_arquivo`, `lms_finalizar_submissao_avaliacao`, `lms_get_avaliacao_completa`, `lms_get_avaliacao_para_aluno`, `lms_get_entrega_detalhe` e `lms_upsert_avaliacao_completa`; nem todas usam a coluna `correta`, mas todas devem ser consideradas na análise de regressão.
+- O teste de leitura direta também aceita erro SQL de coluna inexistente (`42703`), cenário esperado se a coluna antiga for removida, sem aceitar erros arbitrários como prova de segurança.
+
+### Rascunho e validação isolada
+
+- Foi preparado o [rascunho SQL de gabarito protegido](rascunho_lms_gabarito_protegido.sql), fora da esteira e não aplicado. PostgreSQL temporário com tabelas e papéis fictícios validou bloqueio de gabarito e alteração direta de nota por aluno, correção automática, consulta e edição docente e rejeição transacional de pergunta de outra prova. Esses testes não reproduzem todas as policies e os dados reais.
+- O banco remoto de testes contém dois pares conteúdo/matrícula com mais de uma aplicação ativa compatível e uma submissão histórica com dois vínculos candidatos. O rascunho bloqueia ambiguidades; aplicá-lo antes de transportar a aplicação selecionada pela listagem e tela impediria esses casos de iniciar a prova. Não preencher vínculos históricos por escolha arbitrária.
+- Após a validação do rascunho, foi implementada e aplicada a migration `20261215190000_lms_gabarito_contexto.sql`. A listagem e a tela local transportam a aplicação, e a RLS das perguntas exige submissão própria em andamento. Em prova temporária no remoto, o aluno iniciou, consultou perguntas, não leu gabarito nem alterou nota, entregou e obteve correção automática; também respondeu duas aplicações com tentativas independentes. Uma conta docente consultou e editou o gabarito. Os dados temporários foram removidos.
+- A submissão histórica ambígua foi preservada sem vínculo; novas tentativas para o mesmo conteúdo e matrícula ficam bloqueadas até a identificação do contexto. As verificações por usuário e programa não substituem homologação completa da interface e dos fluxos de anexos e retomada. Os testes SQL isolados estão em `tests/lms_contexto/`.
+- Pendência anterior preservada na RPC remota `lms_upsert_avaliacao_completa`: ao editar, ela apaga as perguntas antigas e as recria; as respostas apontam para perguntas com `ON DELETE CASCADE`. Assim, editar avaliação já respondida pode apagar respostas existentes. O teste docente remoto usou avaliação temporária sem respostas; impedir perda de histórico requer correção específica antes de editar provas respondidas.
+
+### Avaliação permanente de teste
+
+- Em 15/12/2026, `supabase/seeds/lms_gabarito_aluno_teste.sql` foi executado manualmente no projeto de testes, fora da esteira de migrations. Ele cria a avaliação identificada como teste no programa Formação de Roteiro FULL: duas questões, cinco pontos cada e correção automática.
+- A conta `aluno@educlick.com.br` possui matrícula ativa no programa. Login e listagem da avaliação foram conferidos com a conta autenticada; antes do teste manual, não havia submissão. A execução dupla do seed em PostgreSQL descartável não duplicou registros.
+- O motor permite novas tentativas para essa aplicação, mas a interface atual exibe a avaliação entregue após a primeira conclusão; não presumir que ela ofereça uma nova tentativa sem validar ou ajustar a tela.
+- Em 16/12/2026, a matrícula de `aluno@educlick.com.br` continuava com status `ativa`, embora os ciclos do programa terminassem em 11/05 e 23/09/2026. A avaliação de teste, vinculada ao programa, estava ativa e sem janela de disponibilidade ou prazo. A listagem de programas inicialmente voltava vazia porque a RLS de `aca_curso` só permitia acesso a gestores. A migration `20261216090000_rls_curso_aluno_matriculado.sql` foi aplicada após teste isolado e permite ao aluno ler o curso de programa em que possui matrícula, preservando as regras de escrita de gestor. Com a conta de teste, a listagem do curso, a estrutura e a avaliação disponível foram novamente conferidas. A ausência de uma regra geral de encerramento de acesso ao fim do ciclo é comportamento atual, não uma decisão de produto concluída.
+- Em seguida, a pedido do usuário, `supabase/seeds/lms_estender_ciclo_teste.sql` estendeu o ciclo `Jornada do herói -26IIs` até 31/12/2026. O vínculo é exclusivo do programa de teste e as 16 aulas permaneceram com as datas originais, entre agosto e setembro; o período estendido não cria aulas novas. O seed foi testado duas vezes em banco isolado e aplicado uma vez no remoto. Curso e prova continuam aparecendo para a conta de teste.

@@ -140,4 +140,4 @@ O usuário pode preparar uma atividade e configurar sua disponibilização condi
 5. Propor nova modelagem de dados e testes com os cenários acima; definir RLS e constraints, políticas de versionamento, publicidade dos resultados e persistência/cache antes de criar migrations.
 6. Definir cortes de entrega com o usuário: o alvo é atender aos cenários escolhidos; equipes, integrações e condições complexas exigem capacidades próprias e não estão implementadas.
 
-**Migration anterior:** `20261211190000_avaliacao_estrutura_inicial.sql` reflete proposta superada (etapa com peso e resultado único). Não aplicar até revisar. Estado de aplicação remota não foi verificado nesta análise. Não editar migration já aplicada; verificar histórico antes de qualquer ação.
+**SQL anterior:** [20261211190000_avaliacao_estrutura_inicial.sql](20261211190000_avaliacao_estrutura_inicial.sql) reflete proposta superada (etapa com peso e resultado único). Foi retirado da esteira e preservado como referência; não aplicar sem revisão. Sua versão não constava no histórico remoto consultado em 15/12/2026.

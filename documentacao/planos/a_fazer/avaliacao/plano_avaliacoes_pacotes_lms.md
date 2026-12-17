@@ -1,6 +1,6 @@
 # Plano — Pacotes de avaliação integrados ao LMS
 
-> **Revisão de domínio em andamento:** este plano registra uma hipótese anterior de média e tabelas e não deve ser usado isoladamente para implementar. Os cenários e decisões mais recentes estão em [Análise de cenários avaliativos](analise_cenarios_avaliacao_lms.md). A migration `20261211190000_avaliacao_estrutura_inicial.sql` reflete o desenho anterior e **não deve ser aplicada** enquanto a modelagem é revista. Não há confirmação nesta análise de que ela tenha sido aplicada remotamente.
+> **Revisão de domínio em andamento:** este plano registra uma hipótese anterior de média e tabelas e não deve ser usado isoladamente para implementar. Os cenários e decisões mais recentes estão em [Análise de cenários avaliativos](analise_cenarios_avaliacao_lms.md). O [SQL anterior](20261211190000_avaliacao_estrutura_inicial.sql) foi retirado da esteira e mantido como referência; não deve ser aplicado sem revisão. Em 15/12/2026, sua versão não constava no histórico remoto consultado.
 
 > **Decisão de condições:** a análise vinculada registra E/OU aninhados, estados atendido/não atendido/pendente e proposta de projeção de frequência. Dados pendentes só impedem a decisão quando forem necessários para resolver a expressão composta; frequência parcial não equivale automaticamente a insuficiência final.
 
@@ -9,6 +9,13 @@
 > **Segurança LMS — pré-requisito:** a verificação de 14/12/2026 confirmou acesso direto de uma conta de aluno de teste ao campo do gabarito. A identificação precisa da aplicação e a proteção das submissões também requerem correção. Ver [Segurança e contexto do LMS](seguranca_contexto_lms.md). Nenhuma dessas correções deve ser considerada aplicada até passar nos testes e ser confirmada no banco certo.
 
 > **Direção atual do módulo:** pacote reutilizável; grupos com etapa acadêmica opcional; resultados por componente/ciclo/programa sem média geral obrigatória; soma, média e substituição sobre alvos definidos; E/OU com pendência; dependência condicional, revisão de notas e reprocessamento. Equipes e entrega coletiva exigem evolução do LMS. Os cenários mais recentes prevalecem sobre a hipótese de média única abaixo; o modelo físico ainda precisa ser redesenhado.
+
+> **Pré-requisito de contexto do LMS:** antes de publicar o pacote para o aluno,
+> aplicar as decisões de herança módulo → ciclo, conteúdo exclusivo de ciclo,
+> navegação sem exposição do módulo administrativo e carregamento consistente
+> descritas no [Plano de refatoração do contexto do aluno no LMS](../lms_refatoracao_contexto_ciclo_navegacao.md).
+> A avaliação deve se ancorar no ciclo da matrícula e não depender de uma
+> ocorrência de calendário para ser localizada.
 
 **Status:** planejamento; nenhuma implementação ou aplicação de migration realizada.
 
@@ -26,6 +33,7 @@
 ## Referências e diagnóstico inicial
 
 - [LMS](../../../paginas/lms.md), [Minhas Atividades](../../../paginas/minhas_atividades.md), [Portal docente](../../../paginas/portal-docente.md) e [LMS fase 2](../lms_fase_2.md).
+- [Refatoração do contexto do aluno no LMS](../lms_refatoracao_contexto_ciclo_navegacao.md) — herança do módulo, conteúdo exclusivo do ciclo, visão simplificada do aluno, aulas sem calendário e estados de carregamento.
 - Arquitetura: [briefing](../../../arquitetura/briefing_do_sistema.md), [banco](../../../arquitetura/banco_de_dados.md), [permissões](../../../arquitetura/permissoes.md), [servidor](../../../arquitetura/servidor_ssr_bff.md), [frontend](../../../arquitetura/front_end.md), [design](../../../arquitetura/design_system.md) e [desacoplamento](../../../arquitetura/guia_refatoracao_desacoplamento.md).
 - Na revisão local, `lms_avaliacao` pertence a um conteúdo; o fluxo de aluno mantém submissão e nota por matrícula, conteúdo e tentativa. A correção docente registra nota por entrega; a correção automática soma os pontos das alternativas corretas. Conferir contratos atuais e estado remoto antes de implementar.
 - O currículo operacional atual trabalha com programa e escopos, incluindo componente, ciclo e calendário: conferir a versão vigente em `20261005100000_fix_curriculo_operacional_por_escopo.sql` e posteriores. Identificar o semestre por sua relação acadêmica real, não por suposição de equivalência com ciclo.
@@ -50,9 +58,9 @@ Os nomes são exemplos de organização. A configuração do grupo não implica 
 
 ### Pacote e aplicação
 
-- Nome, descrição, entidade, programa, semestre e, quando aplicável, ciclo; validar relações, permissões e vigência. Os escopos de cada item precisam ser compatíveis com o pacote e com a matrícula.
+- Nome, descrição, entidade, programa, semestre e ciclos aplicáveis; validar relações, permissões e vigência. Um pacote pode ser associado a mais de um ciclo, mas cada aplicação do aluno continua sendo resolvida no ciclo da matrícula. O módulo pode ser a origem de herança do questionário, mas não substitui o ciclo como público da aplicação. Os escopos de cada item precisam ser compatíveis com o pacote e com a matrícula.
 - Importar **referência**, não copiar perguntas, respostas ou nota. Definir explicitamente qual aplicação operacional e qual submissão pertencem ao pacote, inclusive ao reutilizar o mesmo questionário em outra oferta ou semestre. Não misturar dados nem gerar submissões duplicadas.
-- Identificar cada item, sua função, grupo, peso quando regular, escopo, questionário, aplicação e regra de escolha de tentativa. Não pressupor que o vínculo ao pacote, por si só, publique conteúdo ao aluno.
+- Identificar cada item, sua função, grupo, peso quando regular, escopo, questionário, aplicação e regra de escolha de tentativa. Diferenciar conteúdo herdado do módulo de conteúdo injetado apenas no ciclo. Não pressupor que o vínculo ao pacote, por si só, publique conteúdo ao aluno.
 - Permitir rascunho, validação e publicação/ativação do pacote; impedir referências inválidas, pesos negativos, somas sem denominador e alvos incompatíveis. Preservar histórico quando houver submissões ou resultados; definir bloqueio/versionamento antes de permitir alterações relevantes.
 
 ### Pesos e cálculo base

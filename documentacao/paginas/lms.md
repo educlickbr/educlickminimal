@@ -18,6 +18,7 @@ Este é o documento-pai que consolida a visão técnica e conceitual do LMS. As 
   - [`testes_lms_fase_2.md`](../planos/a_fazer/testes_lms_fase_2.md) — Roteiro executável de testes do LMS Fase 2.
 - **Próximas Frentes:**
   - [`plano-multientidade-permissoes.md`](../planos/a_fazer/plano-multientidade-permissoes.md) — Permissões por entidade e domínio (requisito antes da Fase 2.5 de relatórios).
+  - [`lms_refatoracao_contexto_ciclo_navegacao.md`](../planos/a_fazer/lms_refatoracao_contexto_ciclo_navegacao.md) — Refatoração do contexto do aluno: blueprint no módulo, herança para o ciclo, conteúdo exclusivo de ciclo, aulas sem calendário e navegação simplificada. É pré-requisito da avaliação.
 
 ### 2. Documentação de Páginas e Telas
 - [`programacao_atividades.md`](./programacao_atividades.md) — Tela administrativa central (Repositório, Distribuição e Currículo).

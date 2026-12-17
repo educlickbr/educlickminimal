@@ -50,4 +50,4 @@ Redistribuir pontos proporcionalmente aos pesos originais pode produzir o mesmo 
 
 O LMS local guarda respostas e notas de submissão, mas as migrations históricas indicam substituição de perguntas no salvamento e exclusão em cascata de respostas. Confirmar o estado efetivo e proteger respostas antes de habilitar revisão em avaliações respondidas. Correção por questão, revisão do aluno, simulação global e propagação de notas ainda precisam de diagnóstico e implementação; não são afirmadas como prontas.
 
-A migration `20261211190000_avaliacao_estrutura_inicial.sql` continua superada e não deve ser aplicada sem revisão. Seu estado remoto não foi verificado.
+O [SQL anterior de avaliação](20261211190000_avaliacao_estrutura_inicial.sql) está fora da esteira como referência e continua superado. Sua versão não constava no histórico remoto consultado em 15/12/2026; não deve ser aplicado sem revisão.

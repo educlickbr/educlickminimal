@@ -1,0 +1,21 @@
+RESET ROLE;
+INSERT INTO public.aca_matricula VALUES ('00000000-0000-0000-0000-000000000011','00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000006','00000000-0000-0000-0000-000000000007');
+INSERT INTO public.lms_conteudo_operacional (id,id_conteudo,id_entidade,id_programa,ativo,tentativas_permitidas) VALUES ('00000000-0000-0000-0000-000000000012','00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000007',true,1);
+SET ROLE authenticated;
+SET test.papel = 'aluno';
+DO $$ DECLARE x jsonb; s1 uuid; s2 uuid; BEGIN
+ x := public.lms_get_conteudos_do_aluno('00000000-0000-0000-0000-000000000007','00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000011','programa','00000000-0000-0000-0000-000000000007');
+ IF jsonb_array_length(x->'conteudos') <> 2 THEN RAISE EXCEPTION 'listagem não separou aplicações: %',x; END IF;
+ IF (SELECT count(*) FROM public.lms_pergunta) <> 0 THEN RAISE EXCEPTION 'pergunta acessível antes de iniciar'; END IF;
+ x := public.lms_iniciar_submissao_avaliacao_contextual('00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000011','00000000-0000-0000-0000-000000000009');
+ IF (x->>'success')::boolean IS NOT TRUE THEN RAISE EXCEPTION 'primeira aplicação não iniciou: %',x; END IF;
+ s1 := (x->>'id')::uuid;
+ IF (SELECT count(*) FROM public.lms_pergunta) <> 1 THEN RAISE EXCEPTION 'pergunta autorizada indisponível'; END IF;
+ x := public.lms_finalizar_submissao_avaliacao(s1,'00000000-0000-0000-0000-000000000001','[{"id_pergunta":"00000000-0000-0000-0000-000000000004","id_resposta_possivel":"00000000-0000-0000-0000-000000000005"}]');
+ IF (x->>'success')::boolean IS NOT TRUE THEN RAISE EXCEPTION 'finalização falhou: %',x; END IF;
+ IF (SELECT count(*) FROM public.lms_pergunta) <> 0 THEN RAISE EXCEPTION 'pergunta permaneceu acessível após entrega'; END IF;
+ x := public.lms_iniciar_submissao_avaliacao_contextual('00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000011','00000000-0000-0000-0000-000000000012');
+ IF (x->>'success')::boolean IS NOT TRUE OR (x->>'tentativa')::int <> 1 THEN RAISE EXCEPTION 'segunda aplicação não independente: %',x; END IF;
+ s2 := (x->>'id')::uuid;
+ IF s1 = s2 THEN RAISE EXCEPTION 'submissões repetidas'; END IF;
+END $$;

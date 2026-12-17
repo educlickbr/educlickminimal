@@ -23,7 +23,7 @@ app/pages/minhas_atividades/index.vue                        ← orquestrador: i
 app/components/minhas_atividades/
 ├── MinhasAtividadesPage.vue                                 ← contexto do curso: visão central (Menu/Resumo) ⇄ detalhe + drawers mobile
 ├── MinhasAtividadesSidebar.vue                              ← Painel (dashboard): Como funciona, Por tipo, Status, Por escopo (filtros clicáveis)
-├── ConteudoArvore.vue                                       ← árvore por escopo (Programa → Componentes → Módulos/Ciclos → Aulas), slot #header-right
+├── ConteudoArvore.vue                                       ← árvore por escopo (Programa → Componentes → Ciclos → Aulas), slot #header-right
 ├── ConteudoLista.vue                                        ← resumo: seções agrupadas com badges de status (reusa ConteudoLinha)
 ├── ConteudoLinha.vue                                        ← linha com tipo + badges (✓ ⏰ ✕ R E nota)
 ├── VisaoToggle.vue                                          ← botões Menu | Resumo (header da visão central, grande e recolhida)
@@ -34,8 +34,9 @@ app/composables/programacao_atividades/
 └── useMinhasAtividades.ts                                   ← programas, estrutura lazy, pré-carrega escopos, visão central, filtros, submissões, timer
 server/api/minhas_atividades/
 ├── programas.get.ts                                         ← programas do aluno (matrículas ativas)
-├── estrutura.get.ts                                         ← estrutura do programa (reusa RPC do admin)
+├── estrutura.get.ts                                         ← estrutura do aluno por matrícula/ciclo
 ├── conteudos.get.ts                                         ← conteúdos de um escopo + status + rascunho + submissões
+├── conteudos-lote.post.ts                                   ← pré-carrega múltiplos escopos em uma consulta autenticada
 ├── avaliacao.get.ts                                         ← perguntas SEM gabarito + flags (ambiente_seguro/autoavaliacao)
 ├── progresso.post.ts                                        ← marca material como visto via RPC invoker
 ├── atividade.post.ts                                        ← rascunho/entrega de atividade
@@ -71,15 +72,32 @@ GET /api/minhas_atividades/programas?id_entidade=X
 
 ### Estrutura do programa (árvore / visão Menu)
 ```
-GET /api/minhas_atividades/estrutura?id_programa=X&id_entidade=Y
-  → RPC lms_get_curriculo_estrutura (mesma do admin — não expõe dados sensíveis)
+GET /api/minhas_atividades/estrutura?id_programa=X&id_entidade=Y&id_matricula=Z
+  → RPC lms_get_curriculo_estrutura_aluno (matrícula → programa → ciclos → módulo)
   → retorna { programa, area, componentes[], modulos[], ciclos[], aulas[] }
+  → módulos são metadados; a navegação do aluno usa ciclos e aulas
 ```
 
 ### Conteúdos de um escopo (pré-carregado ao entrar no curso)
+
+Ao entrar no curso, o frontend envia os escopos em lotes de até 100 para
+`POST /api/minhas_atividades/conteudos-lote`. O BFF valida sessão e entidade e
+chama `lms_get_conteudos_do_aluno_lote_contexto`, que usa `SECURITY INVOKER`,
+valida a matrícula e mantém a RLS. O retorno é agrupado por chave de escopo. A RPC e o
+endpoint individuais abaixo usam o mesmo contrato de contexto para carregamento
+pontual; uma falha do lote não cai silenciosamente na RPC legada. Os contadores
+continuam considerando todos os escopos, e respostas de um curso anterior são
+descartadas ao trocar de programa.
+
+Na conferência de 16/12/2026 com o aluno de teste e 25 escopos, a página passou
+de 25 chamadas individuais para uma chamada em lote; esta respondeu em cerca de
+2,5 s no navegador. O lote foi comparado com a RPC individual para os 25
+escopos e retornou os mesmos dados. É uma amostra pequena, não um teste de carga
+nem uma projeção para milhares de alunos.
+
 ```
 GET /api/minhas_atividades/conteudos?id_programa=X&id_entidade=Y&id_matricula=Z&escopo_tipo=programa|componente|modulo|ciclo|calendario&escopo_id=W
-  → RPC lms_get_conteudos_do_aluno(...)
+  → RPC lms_get_conteudos_do_aluno_contexto(...)
     → programa/ciclo/calendario: lms_conteudo_operacional
     → area/componente/modulo: lms_distribuicao + LEFT JOIN operacional
     → LEFT JOIN submissões (última tentativa — inclui texto/arquivo do rascunho) + progresso
@@ -133,8 +151,9 @@ POST /api/minhas_atividades/avaliacao/finalizar { id_submissao, id_entidade, res
 | Método | Endpoint | Pipeline |
 |---|---|---|
 | `GET` | `/api/minhas_atividades/programas` | → RPC `lms_get_programas_do_aluno` |
-| `GET` | `/api/minhas_atividades/estrutura` | → RPC `lms_get_curriculo_estrutura` (reuso admin) |
-| `GET` | `/api/minhas_atividades/conteudos` | → RPC `lms_get_conteudos_do_aluno` |
+| `GET` | `/api/minhas_atividades/estrutura` | → RPC `lms_get_curriculo_estrutura_aluno` (matrícula/ciclo) |
+| `GET` | `/api/minhas_atividades/conteudos` | → RPC `lms_get_conteudos_do_aluno_contexto` |
+| `POST` | `/api/minhas_atividades/conteudos-lote` | → RPC `lms_get_conteudos_do_aluno_lote_contexto` (até 200 escopos por chamada) |
 | `GET` | `/api/minhas_atividades/avaliacao` | → RPC `lms_get_avaliacao_para_aluno` (sem gabarito + flags) |
 | `POST` | `/api/minhas_atividades/progresso` | → RPC `lms_aluno_marcar_progresso` |
 | `GET/POST` | `/api/minhas_atividades/arquivos/{sign,upload,delete}` | → RPCs de autorização/registro/remoção + R2 |
