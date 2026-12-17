@@ -92,6 +92,8 @@ const currentMobileNiche = computed(
 
 // Quadradinhos animados atrás das letras (estética editorial EduClick + casa/0)
 const blinkStep = ref(0);
+const hoveredLetter = ref<number | null>(null);
+const letterBoost = ref<Record<number, number>>({});
 let blinkTimer: ReturnType<typeof setInterval> | null = null;
 let nicheTimer: ReturnType<typeof setInterval> | null = null;
 
@@ -103,10 +105,20 @@ const highlightPalettes = [
 ];
 
 function squareColor(slot: number): string {
+    const offset = letterBoost.value[slot] ?? 0;
     const palette =
-        highlightPalettes[blinkStep.value % highlightPalettes.length] ??
+        highlightPalettes[(blinkStep.value + offset) % highlightPalettes.length] ??
         highlightPalettes[0]!;
     return palette[slot % palette.length] ?? "var(--ec-yellow)";
+}
+
+function nudgeLetter(slot: number) {
+    hoveredLetter.value = slot;
+    letterBoost.value[slot] = ((letterBoost.value[slot] ?? 0) + 1) % 4;
+}
+
+function splitChars(text: string): string[] {
+    return Array.from(text);
 }
 
 onMounted(() => {
@@ -137,6 +149,9 @@ onBeforeUnmount(() => {
 
 <template>
     <div class="ed-home ed-home-cover">
+        <!-- Fundo 3D pontilhado (sala de aula / estúdio cultural) + linhas-guia + grão -->
+        <LandingInstitucionalEduclickBgClassroom />
+
         <div
             class="ed-home-canvas"
             :aria-hidden="Boolean(activeOverlay)"
@@ -238,39 +253,73 @@ onBeforeUnmount(() => {
                         aria-label="Do seu jeito"
                     >
                         <span class="ed-collage-line">
-                            <span class="ed-letter-box ed-letter-box--slate">D</span>
                             <span
-                                class="ed-letter-box ed-letter-box--blink"
+                                class="ed-letter-box ed-letter-box--slate ed-letter-interactive"
+                                @mouseenter="nudgeLetter(10)"
+                            >
+                                D
+                            </span>
+                            <span
+                                class="ed-letter-box ed-letter-box--blink ed-letter-interactive"
                                 :style="{ backgroundColor: squareColor(0) }"
+                                @mouseenter="nudgeLetter(0)"
                             >
                                 o
                             </span>
                             <span class="ed-letter-space" />
-                            <span class="ed-letter-box ed-letter-box--slate">s</span>
                             <span
-                                class="ed-letter-box ed-letter-box--blink"
+                                class="ed-letter-box ed-letter-box--slate ed-letter-interactive"
+                                @mouseenter="nudgeLetter(11)"
+                            >
+                                s
+                            </span>
+                            <span
+                                class="ed-letter-box ed-letter-box--blink ed-letter-interactive"
                                 :style="{ backgroundColor: squareColor(1) }"
+                                @mouseenter="nudgeLetter(1)"
                             >
                                 e
                             </span>
-                            <span class="ed-letter-box ed-letter-box--slate">u</span>
+                            <span
+                                class="ed-letter-box ed-letter-box--slate ed-letter-interactive"
+                                @mouseenter="nudgeLetter(12)"
+                            >
+                                u
+                            </span>
                         </span>
                         <span class="ed-collage-line">
-                            <span class="ed-letter-box ed-letter-box--outline">j</span>
                             <span
-                                class="ed-letter-box ed-letter-box--blink"
+                                class="ed-letter-box ed-letter-box--outline ed-letter-interactive"
+                                @mouseenter="nudgeLetter(13)"
+                            >
+                                j
+                            </span>
+                            <span
+                                class="ed-letter-box ed-letter-box--blink ed-letter-interactive"
                                 :style="{ backgroundColor: squareColor(2) }"
+                                @mouseenter="nudgeLetter(2)"
                             >
                                 e
                             </span>
-                            <span class="ed-letter-box ed-letter-box--slate">i</span>
                             <span
-                                class="ed-letter-box ed-letter-box--blink"
+                                class="ed-letter-box ed-letter-box--slate ed-letter-interactive"
+                                @mouseenter="nudgeLetter(14)"
+                            >
+                                i
+                            </span>
+                            <span
+                                class="ed-letter-box ed-letter-box--blink ed-letter-interactive"
                                 :style="{ backgroundColor: squareColor(3) }"
+                                @mouseenter="nudgeLetter(3)"
                             >
                                 t
                             </span>
-                            <span class="ed-letter-box ed-letter-box--slate">o</span>
+                            <span
+                                class="ed-letter-box ed-letter-box--slate ed-letter-interactive"
+                                @mouseenter="nudgeLetter(15)"
+                            >
+                                o
+                            </span>
                         </span>
                     </h1>
 
@@ -340,18 +389,35 @@ onBeforeUnmount(() => {
             <!-- Metade Inferior: Os 4 Quadrados Clicáveis (abrem overlay instantâneo sobre a capa) -->
             <main class="ed-home-portals" aria-label="Navegação principal">
                 <button
-                    v-for="portal in EDUCLICK_PORTALS_LIST"
+                    v-for="(portal, pIdx) in EDUCLICK_PORTALS_LIST"
                     :key="portal.slug"
                     type="button"
                     class="ed-portal-card group"
+                    :style="{ '--card-idx': pIdx }"
                     @click="openPortal(portal.slug)"
                 >
                     <div class="ed-portal-heading ed-home-serif">
                         <span class="ed-portal-num">{{ portal.num }}</span>
-                        <span>{{ portal.title }}</span>
+                        <span class="ed-roll-word" :aria-label="portal.title">
+                            <span
+                                v-for="(ch, cIdx) in splitChars(portal.title)"
+                                :key="cIdx"
+                                class="ed-roll-char"
+                                :style="{ '--ci': cIdx }"
+                            >
+                                {{ ch === " " ? "\u00A0" : ch }}
+                            </span>
+                        </span>
                     </div>
 
-                    <div class="ed-portal-frame">
+                    <div class="ed-portal-frame-wrap">
+                        <!-- 4 micro-alças vetoriais de prancheta nos cantos -->
+                        <span class="ed-handle ed-handle--tl" aria-hidden="true" />
+                        <span class="ed-handle ed-handle--tr" aria-hidden="true" />
+                        <span class="ed-handle ed-handle--bl" aria-hidden="true" />
+                        <span class="ed-handle ed-handle--br" aria-hidden="true" />
+
+                        <div class="ed-portal-frame">
                         <!-- 1. Para quem: Multidão geométrica quadradinha com 4 avatares em destaque -->
                         <svg
                             v-if="portal.slug === 'para-quem'"
@@ -701,6 +767,7 @@ onBeforeUnmount(() => {
                                 casa/0 · sob medida
                             </text>
                         </svg>
+                        </div>
                     </div>
                 </button>
             </main>
@@ -782,6 +849,7 @@ onBeforeUnmount(() => {
 
 .ed-home-canvas {
     position: relative;
+    z-index: 1;
     width: 100%;
     max-width: 1480px;
     margin: 0 auto;
@@ -834,6 +902,7 @@ onBeforeUnmount(() => {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
     gap: 14px 14px;
     align-items: start;
+    animation: edRiseIn 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @media (min-width: 1024px) {
@@ -1011,7 +1080,17 @@ onBeforeUnmount(() => {
     justify-content: center;
     padding: 0 3px;
     min-width: 0.48em;
-    transition: background-color 420ms ease-in-out;
+    transition:
+        background-color 360ms ease-in-out,
+        transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ed-letter-interactive {
+    cursor: default;
+}
+
+.ed-letter-interactive:hover {
+    transform: translateY(-4px) rotate(-1.5deg);
 }
 
 .ed-letter-box--slate {
@@ -1147,6 +1226,8 @@ onBeforeUnmount(() => {
     border: none;
     color: var(--ec-ink);
     cursor: pointer;
+    animation: edRiseIn 0.58s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation-delay: calc(90ms + var(--card-idx, 0) * 55ms);
 }
 
 @media (min-width: 1024px) {
@@ -1160,7 +1241,7 @@ onBeforeUnmount(() => {
     align-items: baseline;
     gap: 5px;
     font-size: 16px;
-    line-height: 1.15;
+    line-height: 1.25;
     color: var(--ec-ink);
     transition: color 140ms ease-out;
 }
@@ -1174,6 +1255,107 @@ onBeforeUnmount(() => {
 
 .ed-portal-num {
     font-variant-numeric: tabular-nums;
+}
+
+/* Efeito letter-roll em cascata no hover do título */
+.ed-roll-word {
+    display: inline-flex;
+    overflow: hidden;
+    line-height: 1.22;
+}
+
+.ed-roll-char {
+    display: inline-block;
+    text-shadow: 0 1.22em 0 var(--ec-purple);
+    transition: transform 320ms cubic-bezier(0.16, 1, 0.3, 1);
+    transition-delay: calc(var(--ci, 0) * 18ms);
+}
+
+.ed-portal-card:hover .ed-roll-char {
+    transform: translateY(-1.22em);
+}
+
+/* Wrapper + 4 micro-alças vetoriais de prancheta nos cantos */
+.ed-portal-frame-wrap {
+    position: relative;
+    width: 100%;
+}
+
+.ed-handle {
+    position: absolute;
+    width: 6px;
+    height: 6px;
+    background-color: var(--ec-card);
+    border: 1px solid var(--ec-line);
+    z-index: 3;
+    pointer-events: none;
+    transition:
+        transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
+        background-color 180ms ease-out,
+        border-color 180ms ease-out;
+}
+
+.ed-handle--tl {
+    top: -3px;
+    left: -3px;
+}
+
+.ed-handle--tr {
+    top: -3px;
+    right: -3px;
+}
+
+.ed-handle--bl {
+    bottom: -3px;
+    left: -3px;
+}
+
+.ed-handle--br {
+    bottom: -3px;
+    right: -3px;
+}
+
+.ed-portal-card:hover .ed-handle {
+    background-color: var(--ec-purple);
+    border-color: var(--ec-purple);
+}
+
+.ed-portal-card:hover .ed-handle--tl {
+    transform: translate(-3px, -5px);
+}
+
+.ed-portal-card:hover .ed-handle--tr {
+    transform: translate(3px, -5px);
+}
+
+.ed-portal-card:hover .ed-handle--bl {
+    transform: translate(-3px, 1px);
+}
+
+.ed-portal-card:hover .ed-handle--br {
+    transform: translate(3px, 1px);
+}
+
+@keyframes edRiseIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ed-home-top,
+    .ed-portal-card {
+        animation: none;
+    }
+
+    .ed-roll-char {
+        transition: none;
+    }
 }
 
 .ed-portal-frame {
